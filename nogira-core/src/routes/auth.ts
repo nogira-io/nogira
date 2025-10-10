@@ -75,6 +75,120 @@ router.post('/register', async (req, res) => {
   });
 });
 
+// Validate activation token
+router.get('/validate-token/:token', async (req, res) => {
+  try {
+    const { token } = req.params;
+
+    const passwordToken = await prisma.passwordToken.findFirst({
+      where: {
+        token,
+        purpose: 'ACCOUNT_ACTIVATION',
+        used: false,
+        expiresAt: { gte: new Date() },
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    if (!passwordToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired activation token',
+      });
+    }
+
+    res.json({
+      success: true,
+      email: passwordToken.user.email,
+    });
+  } catch (error) {
+    console.error('Validate token error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Activate account with password
+router.post('/activate', async (req, res) => {
+  try {
+    const { token, password } = req.body as {
+      token?: string;
+      password?: string;
+    };
+
+    if (!token || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token and password are required',
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long',
+      });
+    }
+
+    // Find valid token
+    const passwordToken = await prisma.passwordToken.findFirst({
+      where: {
+        token,
+        purpose: 'ACCOUNT_ACTIVATION',
+        used: false,
+        expiresAt: { gte: new Date() },
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (!passwordToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired activation token',
+      });
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Update user with password and verify email
+    await prisma.user.update({
+      where: { id: passwordToken.userId },
+      data: {
+        password: hashedPassword,
+        emailVerified: true,
+      },
+    });
+
+    // Mark token as used
+    await prisma.passwordToken.update({
+      where: { id: passwordToken.id },
+      data: {
+        used: true,
+        usedAt: new Date(),
+      },
+    });
+
+    console.log(`[AUTH] Account activated for user: ${passwordToken.user.email}`);
+
+    res.json({
+      success: true,
+      message: 'Account activated successfully',
+    });
+  } catch (error) {
+    console.error('Activate account error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
 export default router;
 
 

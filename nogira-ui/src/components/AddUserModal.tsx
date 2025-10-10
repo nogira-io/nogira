@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 
 interface AddUserModalProps {
@@ -16,6 +16,28 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
   const [sendEmail, setSendEmail] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [smtpEnabled, setSmtpEnabled] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchSmtpStatus();
+    }
+  }, [isOpen]);
+
+  const fetchSmtpStatus = async () => {
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const response = await fetch(`${base}/api/settings`, {
+        credentials: 'include',
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSmtpEnabled(data?.smtpEnabled || false);
+      }
+    } catch (err) {
+      console.error('Failed to fetch SMTP status:', err);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,18 +169,20 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
             </div>
           )}
 
-          <div style={{ ...checkboxRowStyle, opacity: 0.5 }}>
-            <input
-              type="checkbox"
-              checked={sendEmail}
-              onChange={(e) => setSendEmail(e.target.checked)}
-              id="sendEmail"
-              disabled
-            />
-            <label htmlFor="sendEmail" style={{ fontSize: 14, cursor: 'not-allowed' }}>
-              Send email invitation (disabled - SMTP not configured)
-            </label>
-          </div>
+          {!setPasswordNow && (
+            <div style={{ ...checkboxRowStyle, opacity: smtpEnabled ? 1 : 0.5 }}>
+              <input
+                type="checkbox"
+                checked={sendEmail}
+                onChange={(e) => setSendEmail(e.target.checked)}
+                id="sendEmail"
+                disabled={!smtpEnabled}
+              />
+              <label htmlFor="sendEmail" style={{ fontSize: 14, cursor: smtpEnabled ? 'pointer' : 'not-allowed' }}>
+                {smtpEnabled ? 'Send email invitation' : 'Send email invitation (SMTP not configured)'}
+              </label>
+            </div>
+          )}
 
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
             <button type="button" onClick={onClose} style={cancelBtnStyle} disabled={loading}>

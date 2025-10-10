@@ -5,6 +5,7 @@ import SMTPConfigModal from '../components/SMTPConfigModal';
 type InstanceSettings = {
   id: string;
   applicationName?: string;
+  passwordTokenTTLHours?: number;
   smtpEnabled: boolean;
   smtpHost?: string;
   smtpPort?: number;
@@ -18,7 +19,9 @@ type InstanceSettings = {
 export default function SystemSettings() {
   const [settings, setSettings] = useState<InstanceSettings | null>(null);
   const [applicationName, setApplicationName] = useState('NoGira');
+  const [tokenTTL, setTokenTTL] = useState(48);
   const [editingName, setEditingName] = useState(false);
+  const [editingTokenTTL, setEditingTokenTTL] = useState(false);
   const [smtpModalOpen, setSmtpModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -33,6 +36,7 @@ export default function SystemSettings() {
       const data = await response.json();
       setSettings(data);
       setApplicationName(data?.applicationName || 'NoGira');
+      setTokenTTL(data?.passwordTokenTTLHours || 48);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
     } finally {
@@ -46,12 +50,51 @@ export default function SystemSettings() {
     setEditingName(false);
   };
 
+  const handleSaveTokenTTL = async () => {
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const response = await fetch(`${base}/api/settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ passwordTokenTTLHours: tokenTTL }),
+      });
+
+      if (!response.ok) {
+        alert('Failed to update token duration');
+        return;
+      }
+
+      setEditingTokenTTL(false);
+      fetchSettings();
+    } catch (error) {
+      console.error('Failed to update token duration:', error);
+      alert('Network error. Please try again.');
+    }
+  };
+
   const handleDeleteSMTP = async () => {
     if (!confirm('Are you sure you want to delete SMTP configuration?')) {
       return;
     }
-    // TODO: API call to delete SMTP settings
-    console.log('Delete SMTP configuration');
+
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const response = await fetch(`${base}/api/settings/smtp`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        alert('Failed to delete SMTP configuration');
+        return;
+      }
+
+      fetchSettings();
+    } catch (error) {
+      console.error('Failed to delete SMTP:', error);
+      alert('Network error. Please try again.');
+    }
   };
 
   if (loading) {
@@ -84,6 +127,41 @@ export default function SystemSettings() {
             <>
               <span style={{ fontSize: 16, fontWeight: 500 }}>{applicationName}</span>
               <button onClick={() => setEditingName(true)} style={iconBtnStyle}>
+                <Edit size={16} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Token Duration */}
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Password Token Duration</h3>
+        <p style={{ fontSize: 13, color: '#667085', marginBottom: 12 }}>
+          Time (in hours) before activation/reset tokens expire
+        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {editingTokenTTL ? (
+            <>
+              <input
+                type="number"
+                value={tokenTTL}
+                onChange={(e) => setTokenTTL(parseInt(e.target.value) || 48)}
+                style={{ ...inputStyle, width: 100 }}
+                min="1"
+                max="720"
+                autoFocus
+              />
+              <span style={{ fontSize: 14, color: '#667085' }}>hours</span>
+              <button onClick={handleSaveTokenTTL} style={iconBtnStyle}>
+                <Save size={18} color="#10B981" />
+              </button>
+              <button onClick={() => { setEditingTokenTTL(false); setTokenTTL(settings?.passwordTokenTTLHours || 48); }} style={cancelTextStyle}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <span style={{ fontSize: 16, fontWeight: 500 }}>{tokenTTL} hours</span>
+              <button onClick={() => setEditingTokenTTL(true)} style={iconBtnStyle}>
                 <Edit size={16} />
               </button>
             </>

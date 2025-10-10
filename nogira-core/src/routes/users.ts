@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import prisma from '../prisma.js';
+import { sendActivationEmail } from '../services/email.js';
 
 const router = Router();
 
@@ -85,8 +86,44 @@ router.post('/', async (req, res) => {
       },
     });
 
-    // TODO: If no password provided, create PasswordToken
-    // TODO: If sendEmail and SMTP enabled, send activation email
+    // If no password provided, create activation token
+    if (!password) {
+      const settings = await prisma.instanceSettings.findUnique({
+        where: { id: 'INSTANCE' },
+        select: { passwordTokenTTLHours: true, smtpEnabled: true },
+      });
+
+      const tokenTTLHours = settings?.passwordTokenTTLHours || 48;
+      const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + tokenTTLHours);
+
+      await prisma.passwordToken.create({
+        data: {
+          userId: user.id,
+          token,
+          purpose: 'ACCOUNT_ACTIVATION',
+          expiresAt,
+          used: false,
+        },
+      });
+
+      // Send activation email if SMTP is enabled
+      if (settings?.smtpEnabled) {
+        console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
+        
+        const emailSent = await sendActivationEmail(email, token, tokenTTLHours);
+        
+        if (emailSent) {
+          console.log(`[EMAIL] Activation email sent successfully to ${email}`);
+        } else {
+          console.warn(`[EMAIL] Failed to send activation email to ${email} - token is still valid for ${tokenTTLHours}h`);
+        }
+      } else {
+        console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
+        console.log(`[INFO] SMTP not configured - activation link: http://localhost:3003/activate/${token}`);
+      }
+    }
 
     res.status(201).json({
       success: true,
@@ -103,8 +140,62 @@ router.post('/', async (req, res) => {
   }
 });
 
-// TODO: Add PATCH /api/users/:id (update user)
-// TODO: Add DELETE /api/users/:id (delete user)
+// Update user
+router.patch('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { email, globalRole, emailVerified } = req.body as {
+      email?: string;
+      globalRole?: string;
+      emailVerified?: boolean;
+    };
+
+    const updateData: any = {};
+    
+    if (email) updateData.email = email;
+    if (globalRole) updateData.globalRole = (globalRole === 'SYSTEM_ADMIN' ? 'SYSTEM_ADMIN' : 'USER') as any;
+    if (emailVerified !== undefined) updateData.emailVerified = emailVerified;
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: updateData,
+      select: {
+        id: true,
+        email: true,
+        globalRole: true,
+        emailVerified: true,
+      },
+    });
+
+    res.json({
+      success: true,
+      message: 'User updated successfully',
+      user,
+    });
+  } catch (error) {
+    console.error('Update user error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Delete user
+router.delete('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    await prisma.user.delete({
+      where: { id },
+    });
+
+    res.json({
+      success: true,
+      message: 'User deleted successfully',
+    });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
 
 export default router;
 

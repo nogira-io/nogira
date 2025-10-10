@@ -134,6 +134,71 @@ router.get('/:id', async (req, res) => {
   }
 });
 
+// Update workspace
+router.patch('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, key, type, description } = req.body as {
+      name?: string;
+      key?: string;
+      type?: string;
+      description?: string;
+    };
+
+    const updateData: any = {};
+    
+    if (name) updateData.name = name;
+    if (key) updateData.slug = key;
+    if (type) updateData.type = type as any;
+    // TODO: Add description field to schema if needed
+
+    const workspace = await prisma.workspace.update({
+      where: { id },
+      data: updateData,
+    });
+
+    res.json({
+      success: true,
+      message: 'Workspace updated successfully',
+      workspace,
+    });
+  } catch (error) {
+    console.error('Update workspace error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Delete workspace
+router.delete('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Check if workspace has children
+    const children = await prisma.workspace.count({
+      where: { parentId: id },
+    });
+
+    if (children > 0) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Cannot delete workspace with child workspaces' 
+      });
+    }
+
+    await prisma.workspace.delete({
+      where: { id },
+    });
+
+    res.json({
+      success: true,
+      message: 'Workspace deleted successfully',
+    });
+  } catch (error) {
+    console.error('Delete workspace error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
 export default router;
 
 

@@ -1,16 +1,31 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Package } from 'lucide-react';
+import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Package, User, LogOut } from 'lucide-react';
 import CreateWorkspaceModal from '../CreateWorkspaceModal';
 
 export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const navigate = useNavigate();
 
   const handleMenuClick = (path: string) => {
     setSettingsOpen(false);
     navigate(path);
+  };
+
+  const handleProfileClick = (path: string) => {
+    setProfileOpen(false);
+    navigate(path);
+  };
+
+  const handleLogout = () => {
+    setProfileOpen(false);
+    // Clear any stored auth tokens
+    localStorage.removeItem('token');
+    sessionStorage.clear();
+    // Redirect to login
+    navigate('/login');
   };
 
   return (
@@ -53,7 +68,31 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
           )}
         </div>
 
-        <img src={`https://api.dicebear.com/9.x/identicon/svg?seed=nogira`} alt="avatar" width={32} height={32} style={{ borderRadius: '50%', cursor: 'pointer' }} />
+        {/* Profile dropdown */}
+        <div style={{ position: 'relative' }}>
+          <img
+            src={`https://api.dicebear.com/9.x/identicon/svg?seed=nogira`}
+            alt="avatar"
+            width={32}
+            height={32}
+            style={{ borderRadius: '50%', cursor: 'pointer' }}
+            onClick={() => setProfileOpen(!profileOpen)}
+          />
+          {profileOpen && (
+            <div style={dropdownStyle}>
+              <div style={menuItem} onClick={() => handleProfileClick('/home/my-work')}>
+                <Briefcase size={16} /> My Work
+              </div>
+              <div style={menuItem} onClick={() => handleProfileClick('/account')}>
+                <User size={16} /> Manage Account
+              </div>
+              <div style={menuDivider} />
+              <div style={menuItem} onClick={handleLogout}>
+                <LogOut size={16} /> Log out
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <CreateWorkspaceModal

@@ -13,14 +13,17 @@ import ManageWorkspaces from './pages/ManageWorkspaces';
 import SystemSettings from './pages/SystemSettings';
 import ManageUsers from './pages/ManageUsers';
 import ManageApps from './pages/ManageApps';
+import ManageAccount from './pages/ManageAccount';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import Activate from './pages/auth/Activate';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/activate/:token" element={<Activate />} />
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<Home />} />
@@ -36,6 +39,7 @@ export default function App() {
         <Route path="/settings/system" element={<SystemSettings />} />
         <Route path="/settings/users" element={<ManageUsers />} />
         <Route path="/settings/apps" element={<ManageApps />} />
+        <Route path="/account" element={<ManageAccount />} />
       </Route>
     </Routes>
   );

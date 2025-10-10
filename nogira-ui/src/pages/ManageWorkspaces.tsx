@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Settings, Trash2, Plus } from 'lucide-react';
 import CreateWorkspaceModal from '../components/CreateWorkspaceModal';
+import EditWorkspaceModal from '../components/EditWorkspaceModal';
 
 type Workspace = {
   id: string;
@@ -52,11 +53,27 @@ export default function ManageWorkspaces() {
     if (!deleteWorkspace || deleteConfirmText !== deleteWorkspace.name) {
       return;
     }
-    // TODO: Implement delete API call
-    console.log('Delete workspace:', deleteWorkspace);
-    setDeleteWorkspace(null);
-    setDeleteConfirmText('');
-    fetchWorkspaces();
+
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const response = await fetch(`${base}/api/workspaces/${deleteWorkspace.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        alert(data?.message || 'Failed to delete workspace');
+        return;
+      }
+
+      setDeleteWorkspace(null);
+      setDeleteConfirmText('');
+      fetchWorkspaces();
+    } catch (err) {
+      console.error('Delete workspace error:', err);
+      alert('Network error. Please try again.');
+    }
   };
 
   if (loading) {
@@ -129,19 +146,16 @@ export default function ManageWorkspaces() {
         }}
       />
 
-      {/* Edit Workspace Modal (reuse CreateWorkspaceModal for now) */}
-      {editWorkspace && (
-        <div style={overlayStyle} onClick={() => setEditWorkspace(null)}>
-          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 16 }}>Edit Workspace</h3>
-            <p style={{ color: '#667085', marginBottom: 8 }}>Name: <strong>{editWorkspace.name}</strong></p>
-            <p style={{ color: '#667085', marginBottom: 8 }}>Key: <strong>{editWorkspace.slug}</strong></p>
-            <p style={{ color: '#667085', marginBottom: 8 }}>Type: <strong>{formatType(editWorkspace.type)}</strong></p>
-            <p style={{ color: '#667085', marginBottom: 16 }}>Path: <code>{editWorkspace.path}</code></p>
-            <button onClick={() => setEditWorkspace(null)} style={createBtnStyle}>Close</button>
-          </div>
-        </div>
-      )}
+      {/* Edit Workspace Modal */}
+      <EditWorkspaceModal
+        isOpen={!!editWorkspace}
+        onClose={() => setEditWorkspace(null)}
+        onUpdated={() => {
+          fetchWorkspaces();
+          setEditWorkspace(null);
+        }}
+        workspace={editWorkspace}
+      />
 
       {/* Delete Confirmation Modal */}
       {deleteWorkspace && (

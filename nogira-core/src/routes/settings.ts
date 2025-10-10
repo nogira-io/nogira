@@ -32,6 +32,28 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Update general settings
+router.patch('/', async (req, res) => {
+  try {
+    const { applicationName, passwordTokenTTLHours } = req.body;
+
+    const updateData: any = {};
+    
+    if (applicationName) updateData.applicationName = applicationName;
+    if (passwordTokenTTLHours !== undefined) updateData.passwordTokenTTLHours = parseInt(passwordTokenTTLHours);
+
+    await prisma.instanceSettings.update({
+      where: { id: 'INSTANCE' },
+      data: updateData,
+    });
+
+    res.json({ success: true, message: 'Settings updated' });
+  } catch (error) {
+    console.error('Update settings error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
 // Update SMTP configuration
 router.patch('/smtp', async (req, res) => {
   try {

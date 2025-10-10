@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Edit, Trash2, Plus, ShieldCheck } from 'lucide-react';
 import AddUserModal from '../components/AddUserModal';
+import EditUserModal from '../components/EditUserModal';
 
 type User = {
   id: string;
@@ -49,11 +50,26 @@ export default function ManageUsers() {
     if (!deleteUser || deleteConfirmText !== deleteUser.email) {
       return;
     }
-    // TODO: Implement delete API call
-    console.log('Delete user:', deleteUser);
-    setDeleteUser(null);
-    setDeleteConfirmText('');
-    fetchUsers();
+
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const response = await fetch(`${base}/api/users/${deleteUser.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        alert('Failed to delete user');
+        return;
+      }
+
+      setDeleteUser(null);
+      setDeleteConfirmText('');
+      fetchUsers();
+    } catch (err) {
+      console.error('Delete user error:', err);
+      alert('Network error. Please try again.');
+    }
   };
 
   if (loading) {
@@ -139,18 +155,15 @@ export default function ManageUsers() {
       />
 
       {/* Edit User Modal */}
-      {editUser && (
-        <div style={overlayStyle} onClick={() => setEditUser(null)}>
-          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 16 }}>Edit User</h3>
-            <p style={{ color: '#667085', marginBottom: 8 }}>Email: <strong>{editUser.email}</strong></p>
-            <p style={{ color: '#667085', marginBottom: 8 }}>Role: <strong>{editUser.globalRole === 'SYSTEM_ADMIN' ? 'System Admin' : 'User'}</strong></p>
-            <p style={{ color: '#667085', marginBottom: 16 }}>Status: <strong>{editUser.emailVerified ? 'Active' : 'Pending'}</strong></p>
-            <p style={{ fontSize: 13, color: '#667085', marginBottom: 16 }}>Full edit functionality coming soon.</p>
-            <button onClick={() => setEditUser(null)} style={createBtnStyle}>Close</button>
-          </div>
-        </div>
-      )}
+      <EditUserModal
+        isOpen={!!editUser}
+        onClose={() => setEditUser(null)}
+        onUpdated={() => {
+          fetchUsers();
+          setEditUser(null);
+        }}
+        user={editUser}
+      />
 
       {/* Delete User Confirmation Modal */}
       {deleteUser && (
