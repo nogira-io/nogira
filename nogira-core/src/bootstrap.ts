@@ -1,0 +1,101 @@
+import bcrypt from 'bcrypt';
+import prisma from './prisma.js';
+
+// Generate random string with specified charset and length
+function generateRandom(length: number, charset: string): string {
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += charset.charAt(Math.floor(Math.random() * charset.length));
+  }
+  return result;
+}
+
+// Generate random email: 8 chars (lowercase alphanumeric) + @nogira.local
+function generateAdminEmail(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const randomPart = generateRandom(8, chars);
+  return `${randomPart}@nogira.local`;
+}
+
+// Generate random password: 12 chars (alphanumeric + special chars)
+function generatePassword(): string {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$%&!+=';
+  return generateRandom(12, chars);
+}
+
+export async function bootstrapInstance() {
+  console.log('🔍 Checking instance initialization...');
+
+  // Check if InstanceSettings exists
+  const settings = await prisma.instanceSettings.findUnique({
+    where: { id: 'INSTANCE' },
+  });
+
+  if (settings) {
+    console.log('✅ Instance already initialized');
+    return;
+  }
+
+  console.log('🚀 First startup detected - initializing instance...\n');
+
+  // 1. Create InstanceSettings singleton
+  await prisma.instanceSettings.create({
+    data: {
+      id: 'INSTANCE',
+      auditRetentionDays: null,
+      passwordTokenTTLHours: 48,
+      smtpEnabled: false,
+    },
+  });
+  console.log('✅ Created InstanceSettings');
+
+  // 2. Create default INTERNAL directory
+  const localDir = await prisma.directory.create({
+    data: {
+      name: 'Local',
+      type: 'INTERNAL',
+      isDefault: true,
+      isActive: true,
+    },
+  });
+  console.log('✅ Created default Local directory');
+
+  // 3. Generate SYSTEM_ADMIN credentials
+  const adminEmail = generateAdminEmail();
+  const adminPassword = generatePassword();
+  const hashedPassword = await bcrypt.hash(adminPassword, 10);
+
+  // 4. Create SYSTEM_ADMIN user
+  const adminUser = await prisma.user.create({
+    data: {
+      email: adminEmail,
+      password: hashedPassword,
+      emailVerified: true,
+      globalRole: 'SYSTEM_ADMIN',
+    },
+  });
+  console.log('✅ Created SYSTEM_ADMIN user');
+
+  // 5. Create UserDirectoryAccount for admin in Local directory
+  await prisma.userDirectoryAccount.create({
+    data: {
+      userId: adminUser.id,
+      directoryId: localDir.id,
+      username: adminEmail,
+      isActive: true,
+    },
+  });
+  console.log('✅ Linked SYSTEM_ADMIN to Local directory');
+
+  // 6. Print credentials
+  console.log('\n========================================');
+  console.log('   NoGira Instance Initialized');
+  console.log('========================================');
+  console.log('SYSTEM ADMIN CREDENTIALS (save these!)');
+  console.log(`Email:    ${adminEmail}`);
+  console.log(`Password: ${adminPassword}`);
+  console.log('========================================\n');
+  console.log('⚠️  IMPORTANT: Save these credentials now!');
+  console.log('   SMTP is disabled. Enable it in settings to send password reset emails.\n');
+}
+

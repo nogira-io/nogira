@@ -1,0 +1,266 @@
+import { useState } from 'react';
+import { X } from 'lucide-react';
+
+interface AddUserModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreated?: () => void;
+}
+
+export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModalProps) {
+  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [password, setPassword] = useState('');
+  const [setPasswordNow, setSetPasswordNow] = useState(true);
+  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+  const [sendEmail, setSendEmail] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!email) {
+      setError('Email is required');
+      return;
+    }
+
+    if (setPasswordNow && !password) {
+      setError('Password is required when "Set password now" is checked');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const response = await fetch(`${base}/api/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email,
+          fullName,
+          password: setPasswordNow ? password : null,
+          globalRole: isSystemAdmin ? 'SYSTEM_ADMIN' : 'USER',
+          sendEmail,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setError(data?.message || 'Failed to create user');
+        setLoading(false);
+        return;
+      }
+
+      // Success
+      setEmail('');
+      setFullName('');
+      setPassword('');
+      setSetPasswordNow(true);
+      setIsSystemAdmin(false);
+      setSendEmail(false);
+      setLoading(false);
+      onCreated?.();
+      onClose();
+    } catch (err) {
+      setError('Network error. Please try again.');
+      setLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div style={overlayStyle} onClick={onClose}>
+      <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+        <div style={headerStyle}>
+          <h3 style={{ fontSize: 18, fontWeight: 600 }}>Add User</h3>
+          <button onClick={onClose} style={closeBtnStyle}>
+            <X size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
+          {error && <div style={errorStyle}>{error}</div>}
+
+          <div>
+            <label style={labelStyle}>Email *</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="user@example.com"
+              style={inputStyle}
+              required
+            />
+          </div>
+
+          <div>
+            <label style={labelStyle}>Full Name</label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="John Doe"
+              style={inputStyle}
+            />
+          </div>
+
+          <div style={checkboxRowStyle}>
+            <input
+              type="checkbox"
+              checked={isSystemAdmin}
+              onChange={(e) => setIsSystemAdmin(e.target.checked)}
+              id="isSystemAdmin"
+            />
+            <label htmlFor="isSystemAdmin" style={{ fontSize: 14, cursor: 'pointer' }}>
+              System Administrator
+            </label>
+          </div>
+
+          <div style={checkboxRowStyle}>
+            <input
+              type="checkbox"
+              checked={setPasswordNow}
+              onChange={(e) => setSetPasswordNow(e.target.checked)}
+              id="setPasswordNow"
+            />
+            <label htmlFor="setPasswordNow" style={{ fontSize: 14, cursor: 'pointer' }}>
+              Set password now
+            </label>
+          </div>
+
+          {setPasswordNow && (
+            <div>
+              <label style={labelStyle}>Password *</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                style={inputStyle}
+                required
+              />
+            </div>
+          )}
+
+          <div style={{ ...checkboxRowStyle, opacity: 0.5 }}>
+            <input
+              type="checkbox"
+              checked={sendEmail}
+              onChange={(e) => setSendEmail(e.target.checked)}
+              id="sendEmail"
+              disabled
+            />
+            <label htmlFor="sendEmail" style={{ fontSize: 14, cursor: 'not-allowed' }}>
+              Send email invitation (disabled - SMTP not configured)
+            </label>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
+            <button type="button" onClick={onClose} style={cancelBtnStyle} disabled={loading}>
+              Cancel
+            </button>
+            <button type="submit" style={submitBtnStyle} disabled={loading}>
+              {loading ? 'Creating...' : 'Add User'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const overlayStyle: React.CSSProperties = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  background: 'rgba(0, 0, 0, 0.5)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 2000,
+};
+
+const modalStyle: React.CSSProperties = {
+  background: '#fff',
+  borderRadius: 12,
+  padding: 24,
+  width: '90%',
+  maxWidth: 500,
+  boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
+};
+
+const headerStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  marginBottom: 20,
+};
+
+const closeBtnStyle: React.CSSProperties = {
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  padding: 4,
+  color: '#667085',
+};
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: 14,
+  fontWeight: 500,
+  marginBottom: 6,
+  color: '#344054',
+};
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '10px 12px',
+  border: '1px solid #EAECF0',
+  borderRadius: 8,
+  fontSize: 14,
+  outline: 'none',
+};
+
+const checkboxRowStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+};
+
+const cancelBtnStyle: React.CSSProperties = {
+  padding: '10px 20px',
+  border: '1px solid #EAECF0',
+  borderRadius: 8,
+  background: '#fff',
+  color: '#344054',
+  fontSize: 14,
+  fontWeight: 500,
+  cursor: 'pointer',
+};
+
+const submitBtnStyle: React.CSSProperties = {
+  padding: '10px 20px',
+  border: 'none',
+  borderRadius: 8,
+  background: '#111827',
+  color: '#fff',
+  fontSize: 14,
+  fontWeight: 500,
+  cursor: 'pointer',
+};
+
+const errorStyle: React.CSSProperties = {
+  background: '#FEF3F2',
+  color: '#B42318',
+  padding: '10px 12px',
+  borderRadius: 8,
+  fontSize: 13,
+};
+

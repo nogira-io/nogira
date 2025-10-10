@@ -1,40 +1,78 @@
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { v4 as uuidv4 } from 'uuid';
-import { db } from '../storage/db.js';
-import { seedDefaultWorkspaces } from '../storage/seed.js';
+import prisma from '../prisma.js';
 
 const router = Router();
 
-router.post('/register', async (req, res) => {
-  const { email, password } = req.body as { email?: string; password?: string };
-  if (!email || !password) return res.status(400).json({ success: false, message: 'Email and password are required' });
-
-  const exists = db.users.find(u => u.email === email);
-  if (exists) return res.status(409).json({ success: false, message: 'User with this email already exists' });
-
-  const id = uuidv4();
-  const hashed = await bcrypt.hash(password, 10);
-  db.users.push({ id, email, password: hashed, emailVerified: true });
-
-  seedDefaultWorkspaces(id);
-
-  return res.status(201).json({ success: true, message: 'Account created', user: { id, email } });
-});
-
+// Login endpoint - authenticates user via INTERNAL directory
 router.post('/login', async (req, res) => {
   const { email, password } = req.body as { email?: string; password?: string };
-  if (!email || !password) return res.status(400).json({ success: false, message: 'Email and password are required' });
+  if (!email || !password) {
+    return res.status(400).json({ success: false, message: 'Email and password are required' });
+  }
 
-  const user = db.users.find(u => u.email === email);
-  if (!user) return res.status(401).json({ success: false, message: 'Invalid email or password' });
+  try {
+    // Find user by email
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: {
+        directoryAccounts: {
+          where: { isActive: true },
+          include: { directory: true },
+        },
+      },
+    });
 
-  const ok = await bcrypt.compare(password, user.password);
-  if (!ok) return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    if (!user) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
 
-  const token = jwt.sign({ userId: user.id, email: user.email }, process.env.JWT_SECRET || 'dev-secret', { expiresIn: '24h' });
-  return res.json({ success: true, message: 'Login successful', token, user: { id: user.id, email: user.email } });
+    // Find INTERNAL directory account
+    const internalAccount = user.directoryAccounts.find(
+      (acc) => acc.directory.type === 'INTERNAL' && acc.directory.isActive
+    );
+
+    if (!internalAccount || !user.password) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    // Verify password
+    const passwordValid = await bcrypt.compare(password, user.password);
+    if (!passwordValid) {
+      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    // Generate JWT
+    const token = jwt.sign(
+      { userId: user.id, email: user.email, globalRole: user.globalRole },
+      process.env.JWT_SECRET || 'dev-secret',
+      { expiresIn: '24h' }
+    );
+
+    return res.json({
+      success: true,
+      message: 'Login successful',
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        globalRole: user.globalRole,
+        emailVerified: user.emailVerified,
+      },
+    });
+  } catch (error) {
+    console.error('Login error:', error);
+    return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Register endpoint - placeholder/disabled (users created by SYSTEM_ADMIN)
+router.post('/register', async (req, res) => {
+  return res.status(403).json({
+    success: false,
+    message: 'Self-registration is disabled. Contact system administrator.',
+  });
 });
 
 export default router;

@@ -1,4 +1,4 @@
-// Prisma schema for NoGira Core
+// Prisma schema for NoGira Core - Single Instance Multi-User
 
 generator client {
   provider = "prisma-client-js"
@@ -9,27 +9,172 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id            String      @id @default(uuid())
-  email         String      @unique
-  password      String
-  emailVerified Boolean     @default(false)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-
-  // Relations
-  workspaces    Workspace[]
+// ========== Enums ==========
+enum GlobalRole {
+  USER
+  SYSTEM_ADMIN
 }
 
+enum WorkspaceType {
+  PORTFOLIO
+  PROGRAM
+  DEVELOPMENT
+  SERVICE_DESK
+  CUSTOM
+}
+
+enum WorkspaceRole {
+  ADMIN
+  USER
+  GUEST
+}
+
+enum DirectoryType {
+  INTERNAL
+  LDAP
+}
+
+enum TokenPurpose {
+  ACCOUNT_ACTIVATION
+  PASSWORD_RESET
+}
+
+// ========== Core ==========
+model User {
+  id            String        @id @default(uuid())
+  email         String        @unique
+  password      String?       // bcrypt; only for INTERNAL directory users
+  emailVerified Boolean       @default(false)
+  globalRole    GlobalRole    @default(USER)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  memberships       WorkspaceMembership[]
+  directoryAccounts UserDirectoryAccount[]
+  tokens            PasswordToken[]
+  auditLogs         AuditLog[]    @relation("AuditActor")
+}
+
+// Singleton row with instance-wide policies and SMTP
+model InstanceSettings {
+  id                    String   @id @default("INSTANCE") // fixed id for singleton
+  auditRetentionDays    Int?     // if null, no auto-prune
+  passwordTokenTTLHours Int      @default(48)
+
+  smtpEnabled           Boolean  @default(false)
+  smtpHost              String?
+  smtpPort              Int?
+  smtpUsername          String?
+  smtpPassword          String?  // store encrypted or reference a secret
+  smtpSecure            Boolean? // TLS
+  fromEmail             String?
+  fromName              String?
+  replyToEmail          String?
+  smtpUpdatedAt         DateTime?
+  smtpUpdatedByUserId   String?
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+// ========== Directories ==========
+model Directory {
+  id        String        @id @default(uuid())
+  name      String
+  type      DirectoryType
+  isDefault Boolean       @default(false)
+  isActive  Boolean       @default(true)
+  config    Json?         // LDAP: { url, bindDN, baseDN, mapping, ... }
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  accounts  UserDirectoryAccount[]
+
+  @@unique([name]) // directory names unique per instance
+  @@index([type, isActive])
+}
+
+model UserDirectoryAccount {
+  id          String     @id @default(uuid())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  directory   Directory  @relation(fields: [directoryId], references: [id], onDelete: Cascade)
+  directoryId String
+  username    String
+  externalId  String?
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([directoryId, username])
+  @@index([userId, directoryId])
+}
+
+// ========== Workspaces & Membership ==========
 model Workspace {
-  id        String   @id @default(uuid())
+  id        String         @id @default(uuid())
   name      String
   slug      String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  type      WorkspaceType
+  parent    Workspace?     @relation("WorkspaceHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId  String?
+  children  Workspace[]    @relation("WorkspaceHierarchy")
+  rootId    String?
+  path      String         @default("/") // e.g., /P1/PG1/D1
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 
-  @@unique([userId, slug])
+  memberships WorkspaceMembership[]
+
+  @@unique([slug])
+  @@index([parentId])
+  @@index([rootId])
+  @@index([type])
+  @@index([path])
+}
+
+model WorkspaceMembership {
+  id          String        @id @default(uuid())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now())
+  createdBy   String?       // userId of the grantor (optional)
+
+  @@unique([workspaceId, userId])
+  @@index([userId, role])
+  @@index([workspaceId, role])
+}
+
+// ========== Password Tokens ==========
+model PasswordToken {
+  id        String       @id @default(uuid())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  token     String       @unique
+  purpose   TokenPurpose
+  expiresAt DateTime
+  used      Boolean      @default(false)
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([userId, purpose, expiresAt, used])
+}
+
+// ========== Audit ==========
+model AuditLog {
+  id         String    @id @default(uuid())
+  actor      User?     @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String?
+  data       Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([actorId])
+  @@index([targetType, targetId])
 }
 
