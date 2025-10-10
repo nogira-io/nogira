@@ -5,6 +5,25 @@ import prisma from '../prisma.js';
 
 const router = Router();
 
+// Middleware to authenticate JWT token
+function authenticateToken(req: any, res: any, next: any) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'No token provided' });
+  }
+
+  try {
+    const secret = process.env.JWT_SECRET || 'change-me-in-dev';
+    const decoded = jwt.verify(token, secret) as any;
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(403).json({ success: false, message: 'Invalid token' });
+  }
+}
+
 // Login endpoint - authenticates user via INTERNAL directory
 router.post('/login', async (req, res) => {
   const { email, password } = req.body as { email?: string; password?: string };
@@ -64,6 +83,91 @@ router.post('/login', async (req, res) => {
   } catch (error) {
     console.error('Login error:', error);
     return res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Get current user profile
+router.get('/me', authenticateToken, async (req: any, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        timezone: true,
+        emailVerified: true,
+        globalRole: true,
+        createdAt: true,
+        updatedAt: true,
+        directoryAccounts: {
+          include: {
+            directory: {
+              select: {
+                type: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    // Get directory type (INTERNAL or LDAP)
+    const directoryType = user.directoryAccounts[0]?.directory?.type || 'INTERNAL';
+
+    res.json({
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      timezone: user.timezone,
+      emailVerified: user.emailVerified,
+      globalRole: user.globalRole,
+      directoryType,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    });
+  } catch (error) {
+    console.error('Get current user error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Update current user profile
+router.patch('/me', authenticateToken, async (req: any, res) => {
+  try {
+    const { fullName, timezone } = req.body as {
+      fullName?: string;
+      timezone?: string;
+    };
+
+    const updateData: any = {};
+    if (fullName !== undefined) updateData.fullName = fullName;
+    if (timezone) updateData.timezone = timezone;
+
+    const user = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: updateData,
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        timezone: true,
+        globalRole: true,
+      },
+    });
+
+    res.json({
+      success: true,
+      message: 'Profile updated',
+      user,
+    });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 

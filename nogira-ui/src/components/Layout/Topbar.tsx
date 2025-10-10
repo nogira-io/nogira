@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Package, User, LogOut } from 'lucide-react';
+import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Package, User, LogOut, Folders, FolderPlus } from 'lucide-react';
 import CreateWorkspaceModal from '../CreateWorkspaceModal';
 
 export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean }) {
@@ -49,10 +49,10 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
           {settingsOpen && (
             <div style={dropdownStyle} onMouseLeave={() => setSettingsOpen(false)}>
               <div style={menuItem} onClick={() => { setSettingsOpen(false); setCreateModalOpen(true); }}>
-                <Briefcase size={16} /> Create workspace
+                <FolderPlus size={16} /> Create workspace
               </div>
               <div style={menuItem} onClick={() => handleMenuClick('/settings/workspaces')}>
-                <Briefcase size={16} /> Manage workspaces
+                <Folders size={16} /> Manage workspaces
               </div>
               <div style={{ ...menuDivider }} />
               <div style={menuItem} onClick={() => handleMenuClick('/settings/system')}>

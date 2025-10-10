@@ -6,6 +6,7 @@ type InstanceSettings = {
   id: string;
   applicationName?: string;
   passwordTokenTTLHours?: number;
+  defaultTimezone?: string;
   smtpEnabled: boolean;
   smtpHost?: string;
   smtpPort?: number;
@@ -20,8 +21,10 @@ export default function SystemSettings() {
   const [settings, setSettings] = useState<InstanceSettings | null>(null);
   const [applicationName, setApplicationName] = useState('NoGira');
   const [tokenTTL, setTokenTTL] = useState(48);
+  const [defaultTimezone, setDefaultTimezone] = useState('UTC');
   const [editingName, setEditingName] = useState(false);
   const [editingTokenTTL, setEditingTokenTTL] = useState(false);
+  const [editingTimezone, setEditingTimezone] = useState(false);
   const [smtpModalOpen, setSmtpModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -37,6 +40,7 @@ export default function SystemSettings() {
       setSettings(data);
       setApplicationName(data?.applicationName || 'NoGira');
       setTokenTTL(data?.passwordTokenTTLHours || 48);
+      setDefaultTimezone(data?.defaultTimezone || 'UTC');
     } catch (error) {
       console.error('Failed to fetch settings:', error);
     } finally {
@@ -69,6 +73,29 @@ export default function SystemSettings() {
       fetchSettings();
     } catch (error) {
       console.error('Failed to update token duration:', error);
+      alert('Network error. Please try again.');
+    }
+  };
+
+  const handleSaveTimezone = async () => {
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const response = await fetch(`${base}/api/settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ defaultTimezone }),
+      });
+
+      if (!response.ok) {
+        alert('Failed to update default timezone');
+        return;
+      }
+
+      setEditingTimezone(false);
+      fetchSettings();
+    } catch (error) {
+      console.error('Failed to update default timezone:', error);
       alert('Network error. Please try again.');
     }
   };
@@ -162,6 +189,48 @@ export default function SystemSettings() {
             <>
               <span style={{ fontSize: 16, fontWeight: 500 }}>{tokenTTL} hours</span>
               <button onClick={() => setEditingTokenTTL(true)} style={iconBtnStyle}>
+                <Edit size={16} />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Default Timezone */}
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Default Timezone</h3>
+        <p style={{ fontSize: 13, color: '#667085', marginBottom: 12 }}>
+          Default timezone for new users (users can change their own timezone in account settings)
+        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {editingTimezone ? (
+            <>
+              <select
+                value={defaultTimezone}
+                onChange={(e) => setDefaultTimezone(e.target.value)}
+                style={{ ...inputStyle, width: 250 }}
+                autoFocus
+              >
+                <option value="UTC">UTC</option>
+                <option value="America/New_York">America/New_York (EST)</option>
+                <option value="America/Chicago">America/Chicago (CST)</option>
+                <option value="America/Denver">America/Denver (MST)</option>
+                <option value="America/Los_Angeles">America/Los_Angeles (PST)</option>
+                <option value="Europe/London">Europe/London (GMT)</option>
+                <option value="Europe/Paris">Europe/Paris (CET)</option>
+                <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+                <option value="Asia/Shanghai">Asia/Shanghai (CST)</option>
+                <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
+              </select>
+              <button onClick={handleSaveTimezone} style={iconBtnStyle}>
+                <Save size={18} color="#10B981" />
+              </button>
+              <button onClick={() => { setEditingTimezone(false); setDefaultTimezone(settings?.defaultTimezone || 'UTC'); }} style={cancelTextStyle}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <span style={{ fontSize: 16, fontWeight: 500 }}>{defaultTimezone}</span>
+              <button onClick={() => setEditingTimezone(true)} style={iconBtnStyle}>
                 <Edit size={16} />
               </button>
             </>

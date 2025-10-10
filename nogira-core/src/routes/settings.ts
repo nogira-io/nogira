@@ -12,6 +12,7 @@ router.get('/', async (req, res) => {
         id: true,
         auditRetentionDays: true,
         passwordTokenTTLHours: true,
+        defaultTimezone: true,
         smtpEnabled: true,
         smtpHost: true,
         smtpPort: true,
@@ -35,12 +36,13 @@ router.get('/', async (req, res) => {
 // Update general settings
 router.patch('/', async (req, res) => {
   try {
-    const { applicationName, passwordTokenTTLHours } = req.body;
+    const { applicationName, passwordTokenTTLHours, defaultTimezone } = req.body;
 
     const updateData: any = {};
     
     if (applicationName) updateData.applicationName = applicationName;
     if (passwordTokenTTLHours !== undefined) updateData.passwordTokenTTLHours = parseInt(passwordTokenTTLHours);
+    if (defaultTimezone) updateData.defaultTimezone = defaultTimezone;
 
     await prisma.instanceSettings.update({
       where: { id: 'INSTANCE' },

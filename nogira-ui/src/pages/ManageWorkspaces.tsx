@@ -1,7 +1,25 @@
 import { useEffect, useState } from 'react';
-import { Settings, Trash2, Plus } from 'lucide-react';
+import { Settings, Trash2, Plus, FolderCode, FolderGit2, FolderRoot, FolderCog, FolderClock } from 'lucide-react';
 import CreateWorkspaceModal from '../components/CreateWorkspaceModal';
 import EditWorkspaceModal from '../components/EditWorkspaceModal';
+
+// Helper function to get workspace type icon
+const getWorkspaceIcon = (type: string) => {
+  switch (type) {
+    case 'DEVELOPMENT':
+      return <FolderCode size={16} color="#3B82F6" />;
+    case 'PROGRAM':
+      return <FolderGit2 size={16} color="#8B5CF6" />;
+    case 'PORTFOLIO':
+      return <FolderRoot size={16} color="#10B981" />;
+    case 'CUSTOM':
+      return <FolderCog size={16} color="#F59E0B" />;
+    case 'SERVICE_DESK':
+      return <FolderClock size={16} color="#EF4444" />;
+    default:
+      return <FolderCode size={16} color="#6B7280" />;
+  }
+};
 
 type Workspace = {
   id: string;
@@ -99,9 +117,9 @@ export default function ManageWorkspaces() {
           <table style={tableStyle}>
             <thead>
               <tr style={headerRowStyle}>
+                <th style={{ ...headerCellStyle, width: 40 }}>Type</th>
                 <th style={headerCellStyle}>Name</th>
                 <th style={headerCellStyle}>Key</th>
-                <th style={headerCellStyle}>Type</th>
                 <th style={headerCellStyle}>Path</th>
                 <th style={headerCellStyle}>Created</th>
                 <th style={{ ...headerCellStyle, textAlign: 'right' }}>Actions</th>
@@ -110,11 +128,11 @@ export default function ManageWorkspaces() {
             <tbody>
               {workspaces.map((workspace) => (
                 <tr key={workspace.id} style={rowStyle}>
+                  <td style={{ ...cellStyle, textAlign: 'center' }}>{getWorkspaceIcon(workspace.type)}</td>
                   <td style={cellStyle}>{workspace.name}</td>
                   <td style={cellStyle}>
                     <span style={keyBadgeStyle}>{workspace.slug}</span>
                   </td>
-                  <td style={cellStyle}>{formatType(workspace.type)}</td>
                   <td style={cellStyle}>
                     <code style={{ fontSize: 12, color: '#667085' }}>{workspace.path}</code>
                   </td>

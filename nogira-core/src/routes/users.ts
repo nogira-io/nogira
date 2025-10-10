@@ -66,10 +66,19 @@ router.post('/', async (req, res) => {
       return res.status(500).json({ success: false, message: 'Default directory not found' });
     }
 
+    // Get system default timezone
+    const settings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: { defaultTimezone: true },
+    });
+    const defaultTimezone = settings?.defaultTimezone || 'UTC';
+
     // Create user
     const user = await prisma.user.create({
       data: {
         email,
+        fullName: fullName || null,
+        timezone: defaultTimezone,
         password: hashedPassword,
         emailVerified: password ? true : false,
         globalRole: (globalRole === 'SYSTEM_ADMIN' ? 'SYSTEM_ADMIN' : 'USER') as any,

@@ -44,6 +44,8 @@ model User {
   id            String        @id @default(uuid())
   email         String        @unique
   password      String?       // bcrypt; only for INTERNAL directory users
+  fullName      String?
+  timezone      String        @default("UTC")
   emailVerified Boolean       @default(false)
   globalRole    GlobalRole    @default(USER)
   createdAt     DateTime      @default(now())
@@ -60,6 +62,7 @@ model InstanceSettings {
   id                    String   @id @default("INSTANCE") // fixed id for singleton
   auditRetentionDays    Int?     // if null, no auto-prune
   passwordTokenTTLHours Int      @default(48)
+  defaultTimezone       String   @default("UTC")
 
   smtpEnabled           Boolean  @default(false)
   smtpHost              String?

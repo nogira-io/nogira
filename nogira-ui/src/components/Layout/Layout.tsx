@@ -1,10 +1,28 @@
 import { Outlet, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { Home, LayoutDashboard, Kanban, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu } from 'lucide-react';
+import { Home, LayoutDashboard, Kanban, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu, FolderCode, FolderGit2, FolderRoot, FolderCog, FolderClock } from 'lucide-react';
 import Topbar from './Topbar';
 import ChatWidget from '../chat/ChatWidget';
 
-type Workspace = { id: string; name: string; slug: string };
+type Workspace = { id: string; name: string; slug: string; type: string };
+
+// Helper function to get workspace type icon
+const getWorkspaceIcon = (type: string, size = 16) => {
+  switch (type) {
+    case 'DEVELOPMENT':
+      return <FolderCode size={size} color="#3B82F6" />;
+    case 'PROGRAM':
+      return <FolderGit2 size={size} color="#8B5CF6" />;
+    case 'PORTFOLIO':
+      return <FolderRoot size={size} color="#10B981" />;
+    case 'CUSTOM':
+      return <FolderCog size={size} color="#F59E0B" />;
+    case 'SERVICE_DESK':
+      return <FolderClock size={size} color="#EF4444" />;
+    default:
+      return <FolderCode size={size} color="#6B7280" />;
+  }
+};
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -106,8 +124,13 @@ export default function Layout() {
                               background: ws.id === selected?.id ? '#F2F4F7' : 'transparent',
                             }}
                           >
-                            <div style={{ fontWeight: 500 }}>{ws.name}</div>
-                            <div style={{ fontSize: 11, color: '#667085', fontFamily: 'monospace' }}>{ws.slug}</div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              {getWorkspaceIcon(ws.type, 14)}
+                              <div>
+                                <div style={{ fontWeight: 500 }}>{ws.name}</div>
+                                <div style={{ fontSize: 11, color: '#667085', fontFamily: 'monospace' }}>{ws.slug}</div>
+                              </div>
+                            </div>
                           </div>
                         ))
                       )}

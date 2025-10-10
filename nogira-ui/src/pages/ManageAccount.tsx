@@ -27,20 +27,25 @@ export default function ManageAccount() {
 
   const fetchProfile = async () => {
     try {
-      // TODO: Implement actual API endpoint
-      // For now, using mock data
-      setProfile({
-        id: '123',
-        email: 'user@example.com',
-        fullName: 'John Doe',
-        timezone: 'America/New_York',
-        globalRole: 'USER',
-        emailVerified: true,
-        directoryType: 'INTERNAL',
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${base}/api/auth/me`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        credentials: 'include',
       });
-      setEmail('user@example.com');
-      setFullName('John Doe');
-      setTimezone('America/New_York');
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch profile');
+      }
+
+      const data = await response.json();
+      setProfile(data);
+      setEmail(data.email);
+      setFullName(data.fullName || '');
+      setTimezone(data.timezone || 'UTC');
     } catch (error) {
       console.error('Failed to fetch profile:', error);
     } finally {
@@ -49,21 +54,65 @@ export default function ManageAccount() {
   };
 
   const handleSaveName = async () => {
-    // TODO: API call to update full name
-    console.log('Save full name:', fullName);
-    setEditingName(false);
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${base}/api/auth/me`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ fullName }),
+      });
+
+      if (!response.ok) {
+        alert('Failed to update name');
+        return;
+      }
+
+      setEditingName(false);
+      fetchProfile();
+    } catch (error) {
+      console.error('Failed to update name:', error);
+      alert('Network error. Please try again.');
+    }
   };
 
   const handleSaveEmail = async () => {
-    // TODO: API call to update email (only for INTERNAL directory users)
+    // TODO: Email update requires directory check
     console.log('Save email:', email);
     setEditingEmail(false);
   };
 
   const handleSaveTimezone = async () => {
-    // TODO: API call to update timezone
-    console.log('Save timezone:', timezone);
-    setEditingTimezone(false);
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const token = localStorage.getItem('token');
+      
+      const response = await fetch(`${base}/api/auth/me`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ timezone }),
+      });
+
+      if (!response.ok) {
+        alert('Failed to update timezone');
+        return;
+      }
+
+      setEditingTimezone(false);
+      fetchProfile();
+    } catch (error) {
+      console.error('Failed to update timezone:', error);
+      alert('Network error. Please try again.');
+    }
   };
 
   if (loading) {
