@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Package, User, LogOut, Folders, FolderPlus } from 'lucide-react';
+import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Package, User, LogOut, Folders, FolderPlus, FolderCog } from 'lucide-react';
 import CreateWorkspaceModal from '../CreateWorkspaceModal';
 
 export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean }) {
@@ -63,6 +63,10 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
               </div>
               <div style={menuItem} onClick={() => handleMenuClick('/settings/apps')}>
                 <Package size={16} /> Manage apps
+              </div>
+              <div style={{ ...menuDivider }} />
+              <div style={menuItem} onClick={() => handleMenuClick('/settings/activity-types')}>
+                <FolderCog size={16} /> Workspace Settings
               </div>
             </div>
           )}

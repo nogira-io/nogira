@@ -115,17 +115,19 @@ model UserDirectoryAccount {
 
 // ========== Workspaces & Membership ==========
 model Workspace {
-  id        String         @id @default(uuid())
-  name      String
-  slug      String
-  type      WorkspaceType
-  parent    Workspace?     @relation("WorkspaceHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  parentId  String?
-  children  Workspace[]    @relation("WorkspaceHierarchy")
-  rootId    String?
-  path      String         @default("/") // e.g., /P1/PG1/D1
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  id                     String                  @id @default(uuid())
+  name                   String
+  slug                   String
+  type                   WorkspaceType
+  parent                 Workspace?              @relation("WorkspaceHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  parentId               String?
+  children               Workspace[]             @relation("WorkspaceHierarchy")
+  rootId                 String?
+  path                   String                  @default("/") // e.g., /P1/PG1/D1
+  activityTypeScheme     ActivityTypeScheme?     @relation(fields: [activityTypeSchemeId], references: [id], onDelete: SetNull)
+  activityTypeSchemeId   String?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
 
   memberships WorkspaceMembership[]
 
@@ -134,6 +136,7 @@ model Workspace {
   @@index([rootId])
   @@index([type])
   @@index([path])
+  @@index([activityTypeSchemeId])
 }
 
 model WorkspaceMembership {
@@ -179,5 +182,70 @@ model AuditLog {
 
   @@index([actorId])
   @@index([targetType, targetId])
+}
+
+// ========== Activity Types ==========
+// Global catalogue of activity types (like Jira issue types)
+model ActivityType {
+  id          String   @id @default(uuid())
+  key         String   @unique          // e.g., STORY, BUG, THEME
+  name        String                    // e.g., "Story", "Bug"
+  description String?
+  icon        String?                   // Lucide icon name
+  color       String?                   // Hex color
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  assignments ActivityTypeSchemeAssignment[]
+
+  @@index([key])
+}
+
+// Named schemes that define activity type hierarchies for workspaces
+model ActivityTypeScheme {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  maxLevels   Int      @default(4)      // Number of levels (1-5)
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  levels     ActivityTypeSchemeLevel[]
+  workspaces Workspace[]
+
+  @@index([name])
+}
+
+// Levels inside a scheme (0..N, contiguous)
+model ActivityTypeSchemeLevel {
+  id        String             @id @default(uuid())
+  scheme    ActivityTypeScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  schemeId  String
+  level     Int                // 0..N (must be contiguous from 0)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  assignments ActivityTypeSchemeAssignment[]
+
+  // Each scheme has at most one row per level
+  @@unique([schemeId, level])
+  @@index([schemeId, level])
+}
+
+// Assign types to a level with ordering
+model ActivityTypeSchemeAssignment {
+  id            String                  @id @default(uuid())
+  schemeLevel   ActivityTypeSchemeLevel @relation(fields: [schemeLevelId], references: [id], onDelete: Cascade)
+  schemeLevelId String
+  type          ActivityType            @relation(fields: [typeId], references: [id], onDelete: Restrict)
+  typeId        String
+  orderIndex    Int                     @default(0) // Position within the level
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  // A type appears at most once per level
+  @@unique([schemeLevelId, typeId])
+  @@index([schemeLevelId, orderIndex])
 }
 

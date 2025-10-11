@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import prisma from './prisma.js';
+import { seedActivityTypes } from './seed-activity-types.js';
 
 // Generate random string with specified charset and length
 function generateRandom(length: number, charset: string): string {
@@ -97,5 +98,8 @@ export async function bootstrapInstance() {
   console.log('========================================\n');
   console.log('⚠️  IMPORTANT: Save these credentials now!');
   console.log('   SMTP is disabled. Enable it in settings to send password reset emails.\n');
+
+  // 7. Seed default activity types
+  await seedActivityTypes();
 }
 

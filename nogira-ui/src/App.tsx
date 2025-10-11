@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout/Layout';
+import SettingsLayout from './components/Layout/SettingsLayout';
 import Home from './pages/Home';
 import MyWork from './pages/MyWork';
 import Dashboards from './pages/Dashboards';
@@ -14,6 +15,15 @@ import SystemSettings from './pages/SystemSettings';
 import ManageUsers from './pages/ManageUsers';
 import ManageApps from './pages/ManageApps';
 import ManageAccount from './pages/ManageAccount';
+import ActivityTypes from './pages/ActivityTypes';
+import ActivityTypeSchemes from './pages/ActivityTypeSchemes';
+import SchemeBuilderLevels from './pages/SchemeBuilderLevels';
+import ActivityFlows from './pages/ActivityFlows';
+import ActivityFlowSchemes from './pages/ActivityFlowSchemes';
+import ActivityFields from './pages/ActivityFields';
+import ActivityFieldSchemes from './pages/ActivityFieldSchemes';
+import ActivityScreens from './pages/ActivityScreens';
+import ActivityScreenSchemes from './pages/ActivityScreenSchemes';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Activate from './pages/auth/Activate';
@@ -36,10 +46,24 @@ export default function App() {
         <Route path="/workspaces/:id/report" element={<Report />} />
         <Route path="/workspaces/:id/settings" element={<Settings />} />
         <Route path="/settings/workspaces" element={<ManageWorkspaces />} />
+        <Route path="/account" element={<ManageAccount />} />
+      </Route>
+      
+      {/* Settings pages with custom sidebar */}
+      <Route element={<SettingsLayout />}>
         <Route path="/settings/system" element={<SystemSettings />} />
         <Route path="/settings/users" element={<ManageUsers />} />
         <Route path="/settings/apps" element={<ManageApps />} />
-        <Route path="/account" element={<ManageAccount />} />
+        <Route path="/settings/activity-types" element={<ActivityTypes />} />
+        <Route path="/settings/activity-schemes" element={<ActivityTypeSchemes />} />
+        <Route path="/settings/activity-schemes/new" element={<SchemeBuilderLevels />} />
+        <Route path="/settings/activity-schemes/:id" element={<SchemeBuilderLevels />} />
+        <Route path="/settings/activity-flows" element={<ActivityFlows />} />
+        <Route path="/settings/activity-flow-schemes" element={<ActivityFlowSchemes />} />
+        <Route path="/settings/activity-fields" element={<ActivityFields />} />
+        <Route path="/settings/activity-field-schemes" element={<ActivityFieldSchemes />} />
+        <Route path="/settings/activity-screens" element={<ActivityScreens />} />
+        <Route path="/settings/activity-screen-schemes" element={<ActivityScreenSchemes />} />
       </Route>
     </Routes>
   );

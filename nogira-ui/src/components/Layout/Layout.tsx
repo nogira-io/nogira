@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { Home, LayoutDashboard, Kanban, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu, FolderCode, FolderGit2, FolderRoot, FolderCog, FolderClock } from 'lucide-react';
+import { Home, LayoutDashboard, Kanban, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu, FolderCode, FolderGit2, FolderRoot, FolderDot, FolderClock } from 'lucide-react';
 import Topbar from './Topbar';
 import ChatWidget from '../chat/ChatWidget';
 
@@ -10,17 +10,17 @@ type Workspace = { id: string; name: string; slug: string; type: string };
 const getWorkspaceIcon = (type: string, size = 16) => {
   switch (type) {
     case 'DEVELOPMENT':
-      return <FolderCode size={size} color="#3B82F6" />;
+      return <FolderCode size={size} />;
     case 'PROGRAM':
-      return <FolderGit2 size={size} color="#8B5CF6" />;
+      return <FolderGit2 size={size} />;
     case 'PORTFOLIO':
-      return <FolderRoot size={size} color="#10B981" />;
+      return <FolderRoot size={size} />;
     case 'CUSTOM':
-      return <FolderCog size={size} color="#F59E0B" />;
+      return <FolderDot size={size} />;
     case 'SERVICE_DESK':
-      return <FolderClock size={size} color="#EF4444" />;
+      return <FolderClock size={size} />;
     default:
-      return <FolderCode size={size} color="#6B7280" />;
+      return <FolderCode size={size} />;
   }
 };
 

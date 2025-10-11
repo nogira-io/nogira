@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Settings, Trash2, Plus, FolderCode, FolderGit2, FolderRoot, FolderCog, FolderClock } from 'lucide-react';
+import { Settings, Trash2, Plus, FolderCode, FolderGit2, FolderRoot, FolderDot, FolderClock } from 'lucide-react';
 import CreateWorkspaceModal from '../components/CreateWorkspaceModal';
 import EditWorkspaceModal from '../components/EditWorkspaceModal';
 
@@ -7,17 +7,17 @@ import EditWorkspaceModal from '../components/EditWorkspaceModal';
 const getWorkspaceIcon = (type: string) => {
   switch (type) {
     case 'DEVELOPMENT':
-      return <FolderCode size={16} color="#3B82F6" />;
+      return <FolderCode size={16} />;
     case 'PROGRAM':
-      return <FolderGit2 size={16} color="#8B5CF6" />;
+      return <FolderGit2 size={16} />;
     case 'PORTFOLIO':
-      return <FolderRoot size={16} color="#10B981" />;
+      return <FolderRoot size={16} />;
     case 'CUSTOM':
-      return <FolderCog size={16} color="#F59E0B" />;
+      return <FolderDot size={16} />;
     case 'SERVICE_DESK':
-      return <FolderClock size={16} color="#EF4444" />;
+      return <FolderClock size={16} />;
     default:
-      return <FolderCode size={16} color="#6B7280" />;
+      return <FolderCode size={16} />;
   }
 };
 
