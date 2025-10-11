@@ -24,6 +24,10 @@ import ActivityFields from './pages/ActivityFields';
 import ActivityFieldSchemes from './pages/ActivityFieldSchemes';
 import ActivityScreens from './pages/ActivityScreens';
 import ActivityScreenSchemes from './pages/ActivityScreenSchemes';
+import NotificationTemplates from './pages/NotificationTemplates';
+import NotificationSchemes from './pages/NotificationSchemes';
+import ActivityStatuses from './pages/ActivityStatuses';
+import PermissionSchemes from './pages/PermissionSchemes';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Activate from './pages/auth/Activate';
@@ -64,6 +68,10 @@ export default function App() {
         <Route path="/settings/activity-field-schemes" element={<ActivityFieldSchemes />} />
         <Route path="/settings/activity-screens" element={<ActivityScreens />} />
         <Route path="/settings/activity-screen-schemes" element={<ActivityScreenSchemes />} />
+        <Route path="/settings/notification-templates" element={<NotificationTemplates />} />
+        <Route path="/settings/notification-schemes" element={<NotificationSchemes />} />
+        <Route path="/settings/activity-statuses" element={<ActivityStatuses />} />
+        <Route path="/settings/permission-schemes" element={<PermissionSchemes />} />
       </Route>
     </Routes>
   );

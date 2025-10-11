@@ -1,0 +1,93 @@
+erDiagram
+  %% Global catalogue of statuses
+  ACTIVITY_STATUS ||--o{ ACTIVITY_FLOW_NODE : used_in
+
+  %% A flow (workflow) is a graph of nodes+transitions
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_NODE : has_nodes
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_TRANSITION : has_transitions
+
+  %% Flow schema: pick an Activity Type Schema and map each type to a flow
+  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_FLOW_SCHEMA : has_flow_schema
+  ACTIVITY_FLOW_SCHEMA ||--o{ ACTIVITY_FLOW_ASSIGNMENT : maps_types_to_flows
+  ACTIVITY_TYPE ||--o{ ACTIVITY_FLOW_ASSIGNMENT : assigned_type
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_ASSIGNMENT : selected_flow
+
+  %% Workspaces can use both schemas
+  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : uses_types
+  WORKSPACE }o--|| ACTIVITY_FLOW_SCHEMA : uses_flows
+
+  ACTIVITY_STATUS {
+    string id
+    string key            // unique: TODO, IN_PROGRESS, DONE, ...
+    string name
+    string category       // TODO | IN_PROGRESS | DONE (reporting)
+    string color          // optional hex
+    string defaultDescription
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW {
+    string id
+    string name
+    string description
+    int    version
+    boolean isDraft
+    json   definitionJson // optional: raw ReactFlow nodes/edges snapshot
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_NODE {
+    string id
+    string flowId
+    string statusId          // FK to global status
+    boolean isInitial
+    string description       // overrides status.defaultDescription for this flow
+    int     posX             // canvas x
+    int     posY             // canvas y
+    int     width            // optional, for precise layout
+    int     height           // optional
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_TRANSITION {
+    string id
+    string flowId
+    string fromNodeId
+    string toNodeId
+    string fromPort         // 12 anchors: TOP_LEFT..LEFT_BOTTOM
+    string toPort
+    string label            // optional label shown on edge
+    string style            // DASHED or SOLID (edit defaults; runtime may override)
+    json   rules            // conditions/validators/post-functions (later)
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_SCHEMA {
+    string id
+    string name
+    string description
+    string activityTypeSchemeId
+    boolean isDefault
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_ASSIGNMENT {
+    string id
+    string flowSchemaId
+    string activityTypeId
+    string flowId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  WORKSPACE {
+    string id
+    string name
+    string activityTypeSchemeId
+    string activityFlowSchemaId
+  }

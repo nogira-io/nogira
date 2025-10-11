@@ -1,0 +1,42 @@
+erDiagram
+  ACTIVITY_TYPE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : used_by
+  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_TYPE_SCHEME_NODE : contains
+  ACTIVITY_TYPE_SCHEME_NODE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : children
+  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : "assigned_to (optional)"
+
+  ACTIVITY_TYPE {
+    string id
+    string key            // e.g. STORY, BUG
+    string name           // display name
+    string category       // e.g. SOFTWARE, SERVICE, PORTFOLIO (optional)
+    string icon           // optional icon key
+    string color          // optional hex
+    boolean isSubtaskCapable // if it can be a child
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_TYPE_SCHEME {
+    string id
+    string name
+    string description
+    boolean isDefault
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_TYPE_SCHEME_NODE {
+    string id
+    string schemeId
+    string typeId
+    string parentId
+    int    orderIndex     // sibling ordering for drag&drop
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  WORKSPACE {
+    string id
+    string name
+    string activityTypeSchemeId
+  }

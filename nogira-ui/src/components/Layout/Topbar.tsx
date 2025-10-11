@@ -55,6 +55,9 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
                 <Folders size={16} /> Manage workspaces
               </div>
               <div style={{ ...menuDivider }} />
+              <div style={menuItem} onClick={() => handleMenuClick('/settings/activity-types')}>
+                <FolderCog size={16} /> Workspace Settings
+              </div>
               <div style={menuItem} onClick={() => handleMenuClick('/settings/system')}>
                 <Gauge size={16} /> System settings
               </div>
@@ -63,10 +66,6 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
               </div>
               <div style={menuItem} onClick={() => handleMenuClick('/settings/apps')}>
                 <Package size={16} /> Manage apps
-              </div>
-              <div style={{ ...menuDivider }} />
-              <div style={menuItem} onClick={() => handleMenuClick('/settings/activity-types')}>
-                <FolderCog size={16} /> Workspace Settings
               </div>
             </div>
           )}

@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Gauge, Users, Package, Grid2x2, ListTree, Menu, Workflow, Table2, Monitor } from 'lucide-react';
+import { Gauge, Users, Package, Grid2x2, ListTree, Menu, Workflow, Table2, Monitor, Bell, GitBranch, Shield } from 'lucide-react';
 import { useState } from 'react';
 import Topbar from './Topbar';
 
@@ -114,6 +114,31 @@ export default function SettingsLayout() {
             <NavLink to="/settings/activity-screen-schemes" style={({ isActive }) => collapsed ? iconOnlyStyle(isActive) : linkStyle(isActive)} title="Activity Screen Schemes">
               <ListTree size={18} />
               {!collapsed && <span>Activity Screen Schemes</span>}
+            </NavLink>
+            
+            {!collapsed && <div style={separatorStyle} />}
+            
+            <NavLink to="/settings/notification-templates" style={({ isActive }) => collapsed ? iconOnlyStyle(isActive) : linkStyle(isActive)} title="Notification Templates">
+              <Bell size={18} />
+              {!collapsed && <span>Notification Templates</span>}
+            </NavLink>
+            <NavLink to="/settings/notification-schemes" style={({ isActive }) => collapsed ? iconOnlyStyle(isActive) : linkStyle(isActive)} title="Notification Schemes">
+              <ListTree size={18} />
+              {!collapsed && <span>Notification Schemes</span>}
+            </NavLink>
+            
+            {!collapsed && <div style={separatorStyle} />}
+            
+            <NavLink to="/settings/activity-statuses" style={({ isActive }) => collapsed ? iconOnlyStyle(isActive) : linkStyle(isActive)} title="Activity Statuses">
+              <GitBranch size={18} />
+              {!collapsed && <span>Activity Statuses</span>}
+            </NavLink>
+            
+            {!collapsed && <div style={separatorStyle} />}
+            
+            <NavLink to="/settings/permission-schemes" style={({ isActive }) => collapsed ? iconOnlyStyle(isActive) : linkStyle(isActive)} title="Permission Schemes">
+              <Shield size={18} />
+              {!collapsed && <span>Permission Schemes</span>}
             </NavLink>
           </div>
       </aside>
