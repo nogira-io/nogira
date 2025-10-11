@@ -19,6 +19,7 @@ import ActivityTypes from './pages/ActivityTypes';
 import ActivityTypeSchemes from './pages/ActivityTypeSchemes';
 import SchemeBuilderLevels from './pages/SchemeBuilderLevels';
 import ActivityFlows from './pages/ActivityFlows';
+import FlowEditor from './pages/FlowEditor';
 import ActivityFlowSchemes from './pages/ActivityFlowSchemes';
 import ActivityFields from './pages/ActivityFields';
 import ActivityFieldSchemes from './pages/ActivityFieldSchemes';
@@ -71,6 +72,8 @@ export default function App() {
         <Route path="/settings/notification-templates" element={<NotificationTemplates />} />
         <Route path="/settings/notification-schemes" element={<NotificationSchemes />} />
         <Route path="/settings/activity-statuses" element={<ActivityStatuses />} />
+        <Route path="/settings/activity-flows" element={<ActivityFlows />} />
+        <Route path="/settings/activity-flows/:id" element={<FlowEditor />} />
         <Route path="/settings/permission-schemes" element={<PermissionSchemes />} />
       </Route>
     </Routes>

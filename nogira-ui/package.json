@@ -18,7 +18,8 @@
     "lucide-react": "^0.525.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.7.1"
+    "react-router-dom": "^7.7.1",
+    "reactflow": "^11.11.4"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

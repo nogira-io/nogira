@@ -49,7 +49,7 @@ router.post('/login', async (req, res) => {
 
     // Find INTERNAL directory account
     const internalAccount = user.directoryAccounts.find(
-      (acc) => acc.directory.type === 'INTERNAL' && acc.directory.isActive
+      (acc: any) => acc.directory.type === 'INTERNAL' && acc.directory.isActive
     );
 
     if (!internalAccount || !user.password) {

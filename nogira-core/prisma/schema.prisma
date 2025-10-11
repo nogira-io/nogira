@@ -39,6 +39,32 @@ enum TokenPurpose {
   PASSWORD_RESET
 }
 
+enum ActivityStatusCategory {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum FlowPort {
+  TOP_LEFT
+  TOP_CENTER
+  TOP_RIGHT
+  RIGHT_TOP
+  RIGHT_CENTER
+  RIGHT_BOTTOM
+  BOTTOM_RIGHT
+  BOTTOM_CENTER
+  BOTTOM_LEFT
+  LEFT_BOTTOM
+  LEFT_CENTER
+  LEFT_TOP
+}
+
+enum FlowEdgeStyle {
+  DASHED
+  SOLID
+}
+
 // ========== Core ==========
 model User {
   id            String        @id @default(uuid())
@@ -126,6 +152,8 @@ model Workspace {
   path                   String                  @default("/") // e.g., /P1/PG1/D1
   activityTypeScheme     ActivityTypeScheme?     @relation(fields: [activityTypeSchemeId], references: [id], onDelete: SetNull)
   activityTypeSchemeId   String?
+  activityFlowSchema     ActivityFlowSchema?     @relation(fields: [activityFlowSchemaId], references: [id], onDelete: SetNull)
+  activityFlowSchemaId   String?
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
 
@@ -196,7 +224,8 @@ model ActivityType {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  assignments ActivityTypeSchemeAssignment[]
+  assignments     ActivityTypeSchemeAssignment[]
+  flowAssignments ActivityFlowAssignment[]
 
   @@index([key])
 }
@@ -211,8 +240,9 @@ model ActivityTypeScheme {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  levels     ActivityTypeSchemeLevel[]
-  workspaces Workspace[]
+  levels         ActivityTypeSchemeLevel[]
+  workspaces     Workspace[]
+  flowSchemas    ActivityFlowSchema[]
 
   @@index([name])
 }
@@ -247,5 +277,134 @@ model ActivityTypeSchemeAssignment {
   // A type appears at most once per level
   @@unique([schemeLevelId, typeId])
   @@index([schemeLevelId, orderIndex])
+}
+
+// ========== Activity Flow System ==========
+
+// Global Status Catalogue
+model ActivityStatus {
+  id                 String                  @id @default(uuid())
+  key                String                  @unique      // e.g., TODO, IN_PROGRESS
+  name               String
+  category           ActivityStatusCategory
+  color              String?                 // gray, blue, green
+  defaultDescription String                  @default("")
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  nodes ActivityFlowNode[]
+
+  @@index([key])
+  @@index([category])
+}
+
+// Activity Flow (workflow graph)
+model ActivityFlow {
+  id             String                   @id @default(uuid())
+  name           String
+  description    String?
+  version        Int                      @default(1)
+  isDraft        Boolean                  @default(true)
+  definitionJson Json?                    // ReactFlow snapshot for round-tripping
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  nodes          ActivityFlowNode[]
+  transitions    ActivityFlowTransition[]
+  assignments    ActivityFlowAssignment[]
+
+  @@index([name])
+  @@index([isDraft])
+}
+
+// Nodes in the flow (can have multiple instances of same status)
+model ActivityFlowNode {
+  id          String         @id @default(uuid())
+  flow        ActivityFlow   @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  flowId      String
+  status      ActivityStatus? @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  statusId    String?        // Nullable for Start node (black circle)
+  isInitial   Boolean        @default(false)
+
+  // Per-node label (auto "A", "B", "C"... on create; user-editable)
+  label       String         @default("")
+
+  // Per-flow override of the status description
+  description String         @default("")
+
+  // Canvas placement (React Flow)
+  posX        Int            @default(0)
+  posY        Int            @default(0)
+  width       Int?
+  height      Int?
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  transitionsFrom ActivityFlowTransition[] @relation("TransitionFromNode")
+  transitionsTo   ActivityFlowTransition[] @relation("TransitionToNode")
+
+  // Removed @@unique([flowId, statusId]) to allow multiple instances
+  @@index([flowId])
+  @@index([statusId])
+}
+
+// Directed edges between nodes with explicit ports
+model ActivityFlowTransition {
+  id          String          @id @default(uuid())
+  flow        ActivityFlow    @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  flowId      String
+
+  fromNode    ActivityFlowNode @relation("TransitionFromNode", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  fromNodeId  String
+  fromPort    FlowPort
+
+  toNode      ActivityFlowNode @relation("TransitionToNode", fields: [toNodeId], references: [id], onDelete: Cascade)
+  toNodeId    String
+  toPort      FlowPort
+
+  label       String?          // optional
+  style       FlowEdgeStyle    @default(DASHED)  // editor default
+  rules       Json?            // future: conditions/validators/post-functions
+
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Prevent duplicate identical edges
+  @@unique([flowId, fromNodeId, fromPort, toNodeId, toPort])
+  @@index([flowId, fromNodeId])
+  @@index([flowId, toNodeId])
+}
+
+// Flow Schema (map types → flows)
+model ActivityFlowSchema {
+  id                   String                @id @default(uuid())
+  name                 String                @unique
+  description          String?
+  activityTypeScheme   ActivityTypeScheme    @relation(fields: [activityTypeSchemeId], references: [id], onDelete: Restrict)
+  activityTypeSchemeId String
+  isDefault            Boolean               @default(false)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  assignments          ActivityFlowAssignment[]
+  workspaces           Workspace[]
+
+  @@index([name])
+}
+
+model ActivityFlowAssignment {
+  id             String             @id @default(uuid())
+  flowSchema     ActivityFlowSchema @relation(fields: [flowSchemaId], references: [id], onDelete: Cascade)
+  flowSchemaId   String
+  activityType   ActivityType       @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  activityTypeId String
+  flow           ActivityFlow       @relation(fields: [flowId], references: [id], onDelete: Restrict)
+  flowId         String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([flowSchemaId, activityTypeId]) // one mapping per type within a schema
+  @@index([flowId])
 }
 
