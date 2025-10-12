@@ -1,5 +1,5 @@
 import { Outlet, NavLink } from 'react-router-dom';
-import { Gauge, Users, Package, Grid2x2, ListTree, Menu, Workflow, Table2, Monitor, Bell, GitBranch, Shield } from 'lucide-react';
+import { Gauge, Users, Package, Grid2x2, ListTree, FolderTree, Menu, Workflow, Table2, Monitor, Bell, GitBranch, Shield } from 'lucide-react';
 import { useState } from 'react';
 import Topbar from './Topbar';
 

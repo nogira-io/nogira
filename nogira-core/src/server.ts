@@ -10,6 +10,11 @@ import activitySchemesRouter from './routes/activity-schemes.js';
 import activityStatusesRouter from './routes/activity-statuses.js';
 import activityFlowsRouter from './routes/activity-flows.js';
 import activityFlowSchemasRouter from './routes/activity-flow-schemas.js';
+import fieldsRouter from './routes/fields.js';
+import fieldOptionsRouter from './routes/field-options.js';
+import fieldSchemesRouter from './routes/field-schemes.js';
+import screensRouter from './routes/screens.js';
+import screenSchemesRouter from './routes/screen-schemes.js';
 import { bootstrapInstance } from './bootstrap.js';
 
 dotenv.config();
@@ -33,6 +38,11 @@ app.use('/api/activity-schemes', activitySchemesRouter);
 app.use('/api/activity-statuses', activityStatusesRouter);
 app.use('/api/activity-flows', activityFlowsRouter);
 app.use('/api/activity-flow-schemas', activityFlowSchemasRouter);
+app.use('/api/fields', fieldsRouter);
+app.use('/api/field-options', fieldOptionsRouter);
+app.use('/api/field-schemes', fieldSchemesRouter);
+app.use('/api/screens', screensRouter);
+app.use('/api/screen-schemes', screenSchemesRouter);
 
 // Bootstrap and start server
 async function start() {

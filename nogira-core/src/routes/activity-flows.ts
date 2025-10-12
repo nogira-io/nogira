@@ -183,7 +183,7 @@ router.patch('/:id', async (req, res) => {
 
       // Delete removed nodes (will cascade delete transitions)
       const nodeIdsToKeep = nodes.map((n: any) => n.id);
-      const nodesToDelete = existingNodes.filter((n) => !nodeIdsToKeep.includes(n.id));
+      const nodesToDelete = existingNodes.filter((n: any) => !nodeIdsToKeep.includes(n.id));
       for (const node of nodesToDelete) {
         await prisma.activityFlowNode.delete({ where: { id: node.id } });
       }
@@ -213,7 +213,7 @@ router.patch('/:id', async (req, res) => {
 
       // Delete removed transitions
       const transitionIdsToKeep = transitions.map((t: any) => t.id);
-      const transitionsToDelete = existingTransitions.filter((t) => !transitionIdsToKeep.includes(t.id));
+      const transitionsToDelete = existingTransitions.filter((t: any) => !transitionIdsToKeep.includes(t.id));
       for (const transition of transitionsToDelete) {
         await prisma.activityFlowTransition.delete({ where: { id: transition.id } });
       }

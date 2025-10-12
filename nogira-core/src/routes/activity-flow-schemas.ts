@@ -179,7 +179,7 @@ router.patch('/:id', async (req, res) => {
     }
 
     // Update schema and assignments in a transaction
-    const schema = await prisma.$transaction(async (tx) => {
+    const schema = await prisma.$transaction(async (tx: any) => {
       // Delete old assignments
       await tx.activityFlowAssignment.deleteMany({
         where: { flowSchemaId: id },
@@ -251,7 +251,7 @@ router.post('/:id/clone', async (req, res) => {
         name: clonedName,
         activityTypeSchemeId: original.activityTypeSchemeId,
         assignments: {
-          create: original.assignments.map((a) => ({
+          create: original.assignments.map((a: any) => ({
             activityTypeId: a.activityTypeId,
             flowId: a.flowId,
           })),

@@ -65,6 +65,37 @@ enum FlowEdgeStyle {
   SOLID
 }
 
+enum FieldType {
+  TEXT
+  TEXTAREA
+  MARKDOWN
+  NUMBER
+  TOGGLE
+  DATE
+  DATETIME
+  SINGLE_SELECT
+  MULTI_SELECT
+  USER_SINGLE
+  USER_MULTI
+  URL
+}
+
+enum FieldUiHint {
+  INPUT
+  TEXTAREA
+  MARKDOWN
+  DROPDOWN
+  RADIO
+  CHECKBOXES
+  TAGS
+  COLOR_TAGS
+}
+
+enum ScreenType {
+  STANDARD
+  TRANSITION
+}
+
 // ========== Core ==========
 model User {
   id            String        @id @default(uuid())
@@ -80,7 +111,13 @@ model User {
   memberships       WorkspaceMembership[]
   directoryAccounts UserDirectoryAccount[]
   tokens            PasswordToken[]
-  auditLogs         AuditLog[]    @relation("AuditActor")
+  auditLogs         AuditLog[]              @relation("AuditActor")
+  
+  // Activity relations
+  reportedActivities    Activity[]          @relation("ActivityReporter")
+  assignedActivities    Activity[]          @relation("ActivityAssignee")
+  activityFieldValues   ActivityFieldValue[]
+  activityFieldUserValues ActivityFieldUserValue[]
 }
 
 // Singleton row with instance-wide policies and SMTP
@@ -158,6 +195,7 @@ model Workspace {
   updatedAt              DateTime                @updatedAt
 
   memberships WorkspaceMembership[]
+  activities  Activity[]
 
   @@unique([slug])
   @@index([parentId])
@@ -224,8 +262,10 @@ model ActivityType {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  assignments     ActivityTypeSchemeAssignment[]
-  flowAssignments ActivityFlowAssignment[]
+  assignments        ActivityTypeSchemeAssignment[]
+  flowAssignments    ActivityFlowAssignment[]
+  screenAssignments  ScreenAssignment[]
+  activities         Activity[]
 
   @@index([key])
 }
@@ -243,6 +283,7 @@ model ActivityTypeScheme {
   levels         ActivityTypeSchemeLevel[]
   workspaces     Workspace[]
   flowSchemas    ActivityFlowSchema[]
+  screenSchemes  ScreenScheme[]
 
   @@index([name])
 }
@@ -292,7 +333,8 @@ model ActivityStatus {
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
 
-  nodes ActivityFlowNode[]
+  nodes      ActivityFlowNode[]
+  activities Activity[]
 
   @@index([key])
   @@index([category])
@@ -406,5 +448,241 @@ model ActivityFlowAssignment {
 
   @@unique([flowSchemaId, activityTypeId]) // one mapping per type within a schema
   @@index([flowId])
+}
+
+// ========== Activity (Core Entity - DB only for now) ==========
+model Activity {
+  id              String         @id @default(uuid())
+  key             String         @unique
+  workspace       Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId     String
+  activityType    ActivityType   @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  activityTypeId  String
+  currentStatus   ActivityStatus @relation(fields: [currentStatusId], references: [id], onDelete: Restrict)
+  currentStatusId String
+
+  summary         String
+  description     String?
+
+  reporter        User           @relation("ActivityReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  reporterId      String
+  assignee        User?          @relation("ActivityAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assigneeId      String?
+
+  parent          Activity?      @relation("ActivityParentChild", fields: [parentId], references: [id])
+  parentId        String?
+  children        Activity[]     @relation("ActivityParentChild")
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  fieldValues     ActivityFieldValue[]
+  attachments     ActivityAttachment[]
+
+  @@index([workspaceId, activityTypeId])
+  @@index([currentStatusId])
+  @@index([assigneeId])
+  @@index([reporterId])
+}
+
+// ========== Field Catalogue ==========
+model FieldDefinition {
+  id         String       @id @default(uuid())
+  key        String       @unique        // e.g., SUMMARY, CF_STORY_POINTS
+  name       String
+  type       FieldType
+  uiHint     FieldUiHint
+  isSystem   Boolean      @default(false)
+  isEditable Boolean      @default(true) // system fields set false
+  settings   Json?                        // {maxLength, allowDecimal, etc.}
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  options           FieldOption[]
+  values            ActivityFieldValue[]
+  schemeFields      FieldSchemeField[]
+  screenFields      ScreenField[]
+}
+
+model FieldOption {
+  id         String          @id @default(uuid())
+  field      FieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  fieldId    String
+  key        String
+  label      String
+  orderIndex Int             @default(0)
+  color      String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  fieldValues       ActivityFieldValue[]
+  multiOptionValues ActivityFieldOptionValue[]
+
+  @@unique([fieldId, key])
+  @@index([fieldId, orderIndex])
+}
+
+// ========== Field Schemes (named sets of fields) ==========
+model FieldScheme {
+  id          String        @id @default(uuid())
+  name        String        @unique
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  fields        FieldSchemeField[]
+  screenSchemes ScreenScheme[]
+  screens       Screen[]
+}
+
+model FieldSchemeField {
+  id            String          @id @default(uuid())
+  fieldScheme   FieldScheme     @relation(fields: [fieldSchemeId], references: [id], onDelete: Cascade)
+  fieldSchemeId String
+  field         FieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  fieldId       String
+  required      Boolean         @default(false)
+  hidden        Boolean         @default(false)
+  orderIndex    Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([fieldSchemeId, fieldId])
+  @@index([fieldSchemeId, orderIndex])
+}
+
+// ========== Screens (STANDARD/TRANSITION) ==========
+model Screen {
+  id            String        @id @default(uuid())
+  name          String        @unique
+  screenType    ScreenType
+  description   String?
+  fieldScheme   FieldScheme   @relation(fields: [fieldSchemeId], references: [id], onDelete: Restrict)
+  fieldSchemeId String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  fields      ScreenField[]
+  assignments ScreenAssignment[]
+
+  @@index([name])
+  @@index([screenType])
+}
+
+model ScreenField {
+  id         String          @id @default(uuid())
+  screen     Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  screenId   String
+  field      FieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Restrict)
+  fieldId    String
+  orderIndex Int             @default(0)
+  required   Boolean         @default(false)
+  isLocked   Boolean         @default(false) // system fields locked on STANDARD
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([screenId, fieldId])
+  @@index([screenId, orderIndex])
+}
+
+// ========== Screen Schemes (map Type → Screen) ==========
+model ScreenScheme {
+  id                   String             @id @default(uuid())
+  name                 String             @unique
+  description          String?
+  activityTypeScheme   ActivityTypeScheme @relation(fields: [activityTypeSchemeId], references: [id], onDelete: Restrict)
+  activityTypeSchemeId String
+  fieldScheme          FieldScheme        @relation(fields: [fieldSchemeId], references: [id], onDelete: Restrict)
+  fieldSchemeId        String
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  assignments          ScreenAssignment[]
+
+  @@index([name])
+}
+
+model ScreenAssignment {
+  id              String       @id @default(uuid())
+  screenScheme    ScreenScheme @relation(fields: [screenSchemeId], references: [id], onDelete: Cascade)
+  screenSchemeId  String
+  activityType    ActivityType @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  activityTypeId  String
+  screen          Screen       @relation(fields: [screenId], references: [id], onDelete: Restrict)
+  screenId        String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([screenSchemeId, activityTypeId])
+  @@index([screenId])
+}
+
+// ========== Field Values (runtime) ==========
+model ActivityFieldValue {
+  id            String          @id @default(uuid())
+  activity      Activity        @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  activityId    String
+  field         FieldDefinition @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  fieldId       String
+
+  stringValue   String?
+  textValue     String?
+  numberValue   Float?
+  boolValue     Boolean?
+  dateValue     DateTime?
+  dateTimeValue DateTime?
+  urlValue      String?
+
+  option        FieldOption?    @relation(fields: [optionId], references: [id], onDelete: SetNull)
+  optionId      String?
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId        String?
+
+  multiOptions  ActivityFieldOptionValue[]
+  multiUsers    ActivityFieldUserValue[]
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([activityId, fieldId])
+  @@index([fieldId])
+}
+
+model ActivityFieldOptionValue {
+  id         String             @id @default(uuid())
+  value      ActivityFieldValue @relation(fields: [valueId], references: [id], onDelete: Cascade)
+  valueId    String
+  option     FieldOption        @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  optionId   String
+  orderIndex Int                @default(0)
+
+  @@unique([valueId, optionId])
+  @@index([valueId, orderIndex])
+}
+
+model ActivityFieldUserValue {
+  id       String             @id @default(uuid())
+  value    ActivityFieldValue @relation(fields: [valueId], references: [id], onDelete: Cascade)
+  valueId  String
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+
+  @@unique([valueId, userId])
+  @@index([valueId])
+}
+
+// ========== Attachments ==========
+model ActivityAttachment {
+  id               String   @id @default(uuid())
+  activity         Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  activityId       String
+  fileName         String
+  mimeType         String
+  sizeBytes        Int
+  storageKey       String
+  uploadedByUserId String
+  createdAt        DateTime @default(now())
+
+  @@index([activityId])
 }
 

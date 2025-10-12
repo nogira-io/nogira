@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import prisma from './prisma.js';
 import { seedActivityTypes } from './seed-activity-types.js';
 import { seedActivityStatuses } from './seed-activity-statuses.js';
+import { seedSystemFields } from './seed-system-fields.js';
 
 // Generate random string with specified charset and length
 function generateRandom(length: number, charset: string): string {
@@ -105,5 +106,8 @@ export async function bootstrapInstance() {
 
   // 8. Seed default activity statuses
   await seedActivityStatuses();
+
+  // 9. Seed system fields
+  await seedSystemFields();
 }
 

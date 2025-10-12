@@ -24,7 +24,11 @@ import ActivityFlowSchemes from './pages/ActivityFlowSchemes';
 import FlowSchemeBuilder from './pages/FlowSchemeBuilder';
 import ActivityFields from './pages/ActivityFields';
 import ActivityFieldSchemes from './pages/ActivityFieldSchemes';
+import FieldSchemeBuilder from './pages/FieldSchemeBuilder';
 import ActivityScreens from './pages/ActivityScreens';
+import ScreenEditor from './pages/ScreenEditor';
+import ScreenSchemes from './pages/ScreenSchemes';
+import ScreenSchemeBuilder from './pages/ScreenSchemeBuilder';
 import ActivityScreenSchemes from './pages/ActivityScreenSchemes';
 import NotificationTemplates from './pages/NotificationTemplates';
 import NotificationSchemes from './pages/NotificationSchemes';
@@ -68,8 +72,11 @@ export default function App() {
         <Route path="/settings/activity-flow-schemes" element={<ActivityFlowSchemes />} />
         <Route path="/settings/activity-fields" element={<ActivityFields />} />
         <Route path="/settings/activity-field-schemes" element={<ActivityFieldSchemes />} />
+        <Route path="/settings/activity-field-schemes/:id" element={<FieldSchemeBuilder />} />
         <Route path="/settings/activity-screens" element={<ActivityScreens />} />
-        <Route path="/settings/activity-screen-schemes" element={<ActivityScreenSchemes />} />
+        <Route path="/settings/activity-screens/:id" element={<ScreenEditor />} />
+        <Route path="/settings/activity-screen-schemes" element={<ScreenSchemes />} />
+        <Route path="/settings/activity-screen-schemes/:id" element={<ScreenSchemeBuilder />} />
         <Route path="/settings/notification-templates" element={<NotificationTemplates />} />
         <Route path="/settings/notification-schemes" element={<NotificationSchemes />} />
         <Route path="/settings/activity-statuses" element={<ActivityStatuses />} />
