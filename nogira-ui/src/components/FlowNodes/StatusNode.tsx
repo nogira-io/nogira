@@ -32,7 +32,7 @@ const StatusNode = memo(({ data, selected }: StatusNodeProps) => {
     ? localDescription.substring(0, 80) + '...'
     : localDescription;
 
-  const handleDescriptionSave = () => {
+  const handleDescriptionSave = async () => {
     if (data.onDescriptionChange) {
       data.onDescriptionChange(localDescription);
     }
@@ -40,6 +40,11 @@ const StatusNode = memo(({ data, selected }: StatusNodeProps) => {
       data.onLabelChange(localLabel);
     }
     setShowDescriptionModal(false);
+    
+    // Trigger immediate save by calling parent's save function if provided
+    if ((data as any).onSaveImmediate) {
+      await (data as any).onSaveImmediate();
+    }
   };
 
   return (
@@ -73,8 +78,16 @@ const StatusNode = memo(({ data, selected }: StatusNodeProps) => {
             <button 
               onClick={(e) => {
                 e.stopPropagation();
+                console.log('🗑️ Delete button clicked!', {
+                  hasCallback: !!data.onDelete,
+                  statusName: data.status?.name,
+                  label: data.label,
+                });
                 if (data.onDelete) {
+                  console.log('🔥 Calling onDelete callback...');
                   data.onDelete();
+                } else {
+                  console.error('❌ onDelete callback is undefined!');
                 }
               }} 
               style={deleteNodeBtnStyle} 

@@ -84,7 +84,12 @@ function FlowEditorInner() {
   // Modals
   const [editingEdge, setEditingEdge] = useState<Edge | null>(null);
   const [edgeLabel, setEdgeLabel] = useState('');
-  const [deleteNodeModal, setDeleteNodeModal] = useState<{node: Node, incomingCount: number, outgoingCount: number} | null>(null);
+  const [deleteNodeModal, setDeleteNodeModal] = useState<{
+    node: Node, 
+    incomingEdges: Edge[], 
+    outgoingEdges: Edge[]
+  } | null>(null);
+  const [deleteNodeConfirmName, setDeleteNodeConfirmName] = useState('');
   
   // Auto-save timer
   const saveTimeoutRef = useRef<number | null>(null);
@@ -114,34 +119,69 @@ function FlowEditorInner() {
       
       // Convert backend nodes to React Flow nodes
       if (data.nodes) {
-        const reactFlowNodes: Node[] = data.nodes.map((node: any) => ({
-          id: node.id,
-          type: node.statusId ? 'statusNode' : 'startNode',
-          position: { x: node.posX, y: node.posY },
-          data: {
-            status: node.status,
-            label: node.label || '',
-            description: node.description,
-            isInitial: node.isInitial,
-            onDelete: () => handleDeleteNode(node.id),
+        const reactFlowNodes: Node[] = data.nodes.map((node: any) => {
+          const nodeId = node.id; // Capture the node ID
+          return {
+            id: nodeId,
+            type: node.statusId ? 'statusNode' : 'startNode',
+            position: { x: node.posX, y: node.posY },
+            data: {
+              status: node.status,
+              label: node.label || '',
+              description: node.description,
+              isInitial: node.isInitial,
+              onDelete: () => {
+                console.log('⚡ onDelete closure called with captured nodeId:', nodeId);
+                handleDeleteNode(nodeId);
+              },
             onDescriptionChange: (desc: string) => {
               setNodes((nds) =>
-                nds.map((n) =>
-                  n.id === node.id ? { ...n, data: { ...n.data, description: desc } } : n
-                )
+                nds.map((n) => {
+                  if (n.id === node.id) {
+                    // Preserve all callbacks when updating
+                    return { 
+                      ...n, 
+                      data: { 
+                        ...n.data, 
+                        description: desc,
+                        // Preserve callbacks
+                        onDelete: n.data.onDelete,
+                        onDescriptionChange: n.data.onDescriptionChange,
+                        onLabelChange: n.data.onLabelChange,
+                        onSaveImmediate: n.data.onSaveImmediate,
+                      } 
+                    };
+                  }
+                  return n;
+                })
               );
-              triggerAutoSave();
             },
             onLabelChange: (label: string) => {
               setNodes((nds) =>
-                nds.map((n) =>
-                  n.id === node.id ? { ...n, data: { ...n.data, label } } : n
-                )
+                nds.map((n) => {
+                  if (n.id === node.id) {
+                    // Preserve all callbacks when updating
+                    return { 
+                      ...n, 
+                      data: { 
+                        ...n.data, 
+                        label,
+                        // Preserve callbacks
+                        onDelete: n.data.onDelete,
+                        onDescriptionChange: n.data.onDescriptionChange,
+                        onLabelChange: n.data.onLabelChange,
+                        onSaveImmediate: n.data.onSaveImmediate,
+                      } 
+                    };
+                  }
+                  return n;
+                })
               );
-              triggerAutoSave();
             },
-          },
-        }));
+              onSaveImmediate: saveFlow,
+            },
+          };
+        });
         setNodes(reactFlowNodes);
       }
       
@@ -218,9 +258,36 @@ function FlowEditorInner() {
       };
 
       setEdges((eds) => [...eds, newEdge as Edge]);
-      triggerAutoSave();
+      
+      // Save immediately after connection
+      setTimeout(() => saveFlow(), 100);
     },
     [nodes, edges, setEdges]
+  );
+
+  const handleEdgeUpdate = useCallback(
+    (oldEdge: Edge, newConnection: Connection) => {
+      setEdges((els) => {
+        // Remove old edge and add new one
+        const filtered = els.filter((e) => e.id !== oldEdge.id);
+        const newEdge = {
+          ...newConnection,
+          id: oldEdge.id, // Keep same ID
+          label: oldEdge.label,
+          animated: true,
+          style: { strokeDasharray: '5,5', stroke: '#667085' },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: '#667085',
+          },
+        };
+        return [...filtered, newEdge as Edge];
+      });
+      
+      // Save immediately after reconnection
+      setTimeout(() => saveFlow(), 100);
+    },
+    [setEdges]
   );
 
   const onDragOver = useCallback((event: React.DragEvent) => {
@@ -249,11 +316,24 @@ function FlowEditorInner() {
         // Update existing nodes to have labels if they don't
         if (existingNodesWithStatus.length === 1 && !existingNodesWithStatus[0].data.label) {
           setNodes((nds) =>
-            nds.map((n) =>
-              n.id === existingNodesWithStatus[0].id
-                ? { ...n, data: { ...n.data, label: 'A' } }
-                : n
-            )
+            nds.map((n) => {
+              if (n.id === existingNodesWithStatus[0].id) {
+                // Preserve all callbacks when adding label
+                return { 
+                  ...n, 
+                  data: { 
+                    ...n.data, 
+                    label: 'A',
+                    // Preserve callbacks
+                    onDelete: n.data.onDelete,
+                    onDescriptionChange: n.data.onDescriptionChange,
+                    onLabelChange: n.data.onLabelChange,
+                    onSaveImmediate: n.data.onSaveImmediate,
+                  } 
+                };
+              }
+              return n;
+            })
           );
         }
       }
@@ -273,23 +353,55 @@ function FlowEditorInner() {
           label: autoLabel,
           description: status.defaultDescription,
           isInitial: false,
-          onDelete: () => handleDeleteNode(nodeId),
+          onDelete: () => {
+            console.log('⚡ onDelete closure called with captured nodeId (new node):', nodeId);
+            handleDeleteNode(nodeId);
+          },
           onDescriptionChange: (desc: string) => {
             setNodes((nds) =>
-              nds.map((n) =>
-                n.id === nodeId ? { ...n, data: { ...n.data, description: desc } } : n
-              )
+              nds.map((n) => {
+                if (n.id === nodeId) {
+                  // Preserve all callbacks when updating
+                  return { 
+                    ...n, 
+                    data: { 
+                      ...n.data, 
+                      description: desc,
+                      // Preserve callbacks
+                      onDelete: n.data.onDelete,
+                      onDescriptionChange: n.data.onDescriptionChange,
+                      onLabelChange: n.data.onLabelChange,
+                      onSaveImmediate: n.data.onSaveImmediate,
+                    } 
+                  };
+                }
+                return n;
+              })
             );
-            triggerAutoSave();
           },
           onLabelChange: (label: string) => {
             setNodes((nds) =>
-              nds.map((n) =>
-                n.id === nodeId ? { ...n, data: { ...n.data, label } } : n
-              )
+              nds.map((n) => {
+                if (n.id === nodeId) {
+                  // Preserve all callbacks when updating
+                  return { 
+                    ...n, 
+                    data: { 
+                      ...n.data, 
+                      label,
+                      // Preserve callbacks
+                      onDelete: n.data.onDelete,
+                      onDescriptionChange: n.data.onDescriptionChange,
+                      onLabelChange: n.data.onLabelChange,
+                      onSaveImmediate: n.data.onSaveImmediate,
+                    } 
+                  };
+                }
+                return n;
+              })
             );
-            triggerAutoSave();
           },
+          onSaveImmediate: saveFlow,
         },
       };
 
@@ -398,7 +510,7 @@ function FlowEditorInner() {
     setEdgeLabel(edge.label as string || '');
   };
 
-  const handleEdgeLabelSave = () => {
+  const handleEdgeLabelSave = async () => {
     if (!editingEdge) return;
     
     setEdges((eds) =>
@@ -407,12 +519,40 @@ function FlowEditorInner() {
       )
     );
     setEditingEdge(null);
-    triggerAutoSave();
+    
+    // Save immediately instead of debouncing
+    await saveFlow();
   };
 
-  const handleDeleteNode = (nodeId: string) => {
+  const handleDeleteEdge = async () => {
+    if (!editingEdge) return;
+    
+    // Check if this is a transition from Start node
+    const sourceNode = nodes.find((n) => n.id === editingEdge.source);
+    if (sourceNode?.type === 'startNode') {
+      alert('Cannot delete transition from Start node. You can reconnect it to a different status instead.');
+      return;
+    }
+    
+    // No confirmation needed for regular transitions
+    setEdges((eds) => eds.filter((e) => e.id !== editingEdge.id));
+    setEditingEdge(null);
+    
+    // Save immediately after deletion
+    await saveFlow();
+  };
+
+  const handleDeleteNode = useCallback((nodeId: string) => {
+    console.log('🚀 handleDeleteNode called with nodeId:', nodeId);
+    console.log('🔍 All node IDs in state:', nodes.map(n => ({ id: n.id, name: n.data?.status?.name })));
     const node = nodes.find((n) => n.id === nodeId);
-    if (!node) return;
+    console.log('📍 Found node:', node);
+    
+    if (!node) {
+      console.error('❌ Node not found!');
+      console.error('Available nodes:', nodes);
+      return;
+    }
 
     // Don't allow deleting Start node
     if (node.type === 'startNode') {
@@ -420,15 +560,31 @@ function FlowEditorInner() {
       return;
     }
 
-    // Count incoming and outgoing transitions
-    const incomingCount = edges.filter((e) => e.target === nodeId).length;
-    const outgoingCount = edges.filter((e) => e.source === nodeId).length;
+    // Get incoming and outgoing transitions with details
+    const incomingEdges = edges.filter((e) => e.target === nodeId);
+    const outgoingEdges = edges.filter((e) => e.source === nodeId);
 
-    setDeleteNodeModal({ node, incomingCount, outgoingCount });
-  };
+    console.log('📊 Opening delete modal:', { 
+      node: node.data?.status?.name, 
+      incoming: incomingEdges.length, 
+      outgoing: outgoingEdges.length 
+    });
+    
+    setDeleteNodeModal({ node, incomingEdges, outgoingEdges });
+    setDeleteNodeConfirmName('');
+  }, [nodes, edges]);
 
-  const confirmDeleteNode = () => {
+  const confirmDeleteNode = async () => {
     if (!deleteNodeModal) return;
+
+    const statusName = deleteNodeModal.node.data?.status?.name || '';
+    const nodeLabel = deleteNodeModal.node.data?.label || '';
+    const fullName = nodeLabel ? `${statusName} (${nodeLabel})` : statusName;
+
+    // Validate confirmation name
+    if (deleteNodeConfirmName !== fullName) {
+      return;
+    }
 
     const nodeId = deleteNodeModal.node.id;
 
@@ -437,7 +593,10 @@ function FlowEditorInner() {
     setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
 
     setDeleteNodeModal(null);
-    triggerAutoSave();
+    setDeleteNodeConfirmName('');
+    
+    // Save immediately after deletion
+    await saveFlow();
   };
 
   const filteredStatuses = statuses.filter(status => {
@@ -554,6 +713,7 @@ function FlowEditorInner() {
             onEdgesChange={onEdgesChange}
             onConnect={handleConnect}
             onEdgeClick={handleEdgeClick}
+            onReconnect={handleEdgeUpdate}
             nodeTypes={nodeTypes}
             defaultEdgeOptions={defaultEdgeOptions}
             connectionMode={ConnectionMode.Loose}
@@ -585,7 +745,7 @@ function FlowEditorInner() {
         <div style={overlayStyle} onClick={() => setEditingEdge(null)}>
           <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
             <div style={modalHeaderStyle}>
-              <h3 style={{ fontSize: 18, fontWeight: 600 }}>Edit Transition Label</h3>
+              <h3 style={{ fontSize: 18, fontWeight: 600 }}>Edit Transition</h3>
               <button onClick={() => setEditingEdge(null)} style={closeBtnStyle}>
                 <X size={20} />
               </button>
@@ -601,62 +761,137 @@ function FlowEditorInner() {
                 style={inputStyle}
                 autoFocus
               />
+              <div style={{ fontSize: 12, color: '#667085', marginTop: 4 }}>
+                Tip: Drag edge endpoints to change ports
+              </div>
             </div>
             
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button onClick={() => setEditingEdge(null)} style={cancelBtnStyle}>
-                Cancel
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+              <button onClick={handleDeleteEdge} style={deleteEdgeBtnStyle}>
+                <Trash2 size={16} />
+                <span>Delete</span>
               </button>
-              <button onClick={handleEdgeLabelSave} style={saveBtnStyle}>
-                Save Label
-              </button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={() => setEditingEdge(null)} style={cancelBtnStyle}>
+                  Cancel
+                </button>
+                <button onClick={handleEdgeLabelSave} style={saveBtnStyle}>
+                  Save
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* Delete Node Modal */}
-      {deleteNodeModal && (
-        <div style={overlayStyle} onClick={() => setDeleteNodeModal(null)}>
-          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
-            <div style={modalHeaderStyle}>
-              <h3 style={{ fontSize: 18, fontWeight: 600 }}>Delete Node</h3>
-              <button onClick={() => setDeleteNodeModal(null)} style={closeBtnStyle}>
-                <X size={20} />
-              </button>
-            </div>
-            
-            <p style={{ fontSize: 14, color: '#344054', marginBottom: 16 }}>
-              Are you sure you want to delete <strong>"{deleteNodeModal.node.data?.status?.name}"</strong>?
-            </p>
-            
-            {(deleteNodeModal.incomingCount > 0 || deleteNodeModal.outgoingCount > 0) && (
-              <div style={{ background: '#FEF3F2', padding: '12px', borderRadius: 6, marginBottom: 16 }}>
-                <p style={{ fontSize: 13, color: '#B42318', marginBottom: 8, fontWeight: 500 }}>
-                  ⚠️ This will also delete:
-                </p>
-                <ul style={{ fontSize: 13, color: '#B42318', marginLeft: 20 }}>
-                  {deleteNodeModal.incomingCount > 0 && (
-                    <li>{deleteNodeModal.incomingCount} incoming transition{deleteNodeModal.incomingCount > 1 ? 's' : ''}</li>
-                  )}
-                  {deleteNodeModal.outgoingCount > 0 && (
-                    <li>{deleteNodeModal.outgoingCount} outgoing transition{deleteNodeModal.outgoingCount > 1 ? 's' : ''}</li>
-                  )}
-                </ul>
+      {deleteNodeModal && (() => {
+        const statusName = deleteNodeModal.node.data?.status?.name || '';
+        const nodeLabel = deleteNodeModal.node.data?.label || '';
+        const fullName = nodeLabel ? `${statusName} (${nodeLabel})` : statusName;
+        const totalTransitions = deleteNodeModal.incomingEdges.length + deleteNodeModal.outgoingEdges.length;
+
+        return (
+          <div style={overlayStyle} onClick={() => setDeleteNodeModal(null)}>
+            <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+              <div style={modalHeaderStyle}>
+                <h3 style={{ fontSize: 18, fontWeight: 600 }}>Delete Status Node</h3>
+                <button onClick={() => setDeleteNodeModal(null)} style={closeBtnStyle}>
+                  <X size={20} />
+                </button>
               </div>
-            )}
-            
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button onClick={() => setDeleteNodeModal(null)} style={cancelBtnStyle}>
-                Cancel
-              </button>
-              <button onClick={confirmDeleteNode} style={{ ...saveBtnStyle, background: '#B42318' }}>
-                Delete Node
-              </button>
+              
+              <p style={{ fontSize: 14, color: '#344054', marginBottom: 16 }}>
+                Are you sure you want to delete <strong>"{fullName}"</strong>?
+              </p>
+              
+              {totalTransitions > 0 && (
+                <div style={{ background: '#FEF3F2', padding: '12px', borderRadius: 6, marginBottom: 16 }}>
+                  <p style={{ fontSize: 13, color: '#B42318', marginBottom: 8, fontWeight: 500 }}>
+                    ⚠️ This will also delete {totalTransitions} transition{totalTransitions > 1 ? 's' : ''}:
+                  </p>
+                  
+                  {deleteNodeModal.incomingEdges.length > 0 && (
+                    <div style={{ marginBottom: 8 }}>
+                      <div style={{ fontSize: 12, fontWeight: 500, color: '#B42318', marginBottom: 4 }}>
+                        Incoming ({deleteNodeModal.incomingEdges.length}):
+                      </div>
+                      <ul style={{ fontSize: 12, color: '#B42318', marginLeft: 20, marginTop: 4 }}>
+                        {deleteNodeModal.incomingEdges.map((edge) => {
+                          const sourceNode = nodes.find((n) => n.id === edge.source);
+                          const sourceName = sourceNode?.data?.status?.name || 'Start';
+                          const sourceLabel = sourceNode?.data?.label || '';
+                          const fullSourceName = sourceLabel ? `${sourceName} (${sourceLabel})` : sourceName;
+                          return (
+                            <li key={edge.id}>
+                              {fullSourceName} → {fullName}
+                              {edge.label && <span style={{ opacity: 0.8 }}> ["{edge.label}"]</span>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                  
+                  {deleteNodeModal.outgoingEdges.length > 0 && (
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 500, color: '#B42318', marginBottom: 4 }}>
+                        Outgoing ({deleteNodeModal.outgoingEdges.length}):
+                      </div>
+                      <ul style={{ fontSize: 12, color: '#B42318', marginLeft: 20, marginTop: 4 }}>
+                        {deleteNodeModal.outgoingEdges.map((edge) => {
+                          const targetNode = nodes.find((n) => n.id === edge.target);
+                          const targetName = targetNode?.data?.status?.name || 'Unknown';
+                          const targetLabel = targetNode?.data?.label || '';
+                          const fullTargetName = targetLabel ? `${targetName} (${targetLabel})` : targetName;
+                          return (
+                            <li key={edge.id}>
+                              {fullName} → {fullTargetName}
+                              {edge.label && <span style={{ opacity: 0.8 }}> ["{edge.label}"]</span>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              <div style={{ marginBottom: 16 }}>
+                <label style={labelStyle}>
+                  Type the status name to confirm: <strong>{fullName}</strong>
+                </label>
+                <input
+                  type="text"
+                  value={deleteNodeConfirmName}
+                  onChange={(e) => setDeleteNodeConfirmName(e.target.value)}
+                  placeholder="Enter status name"
+                  style={inputStyle}
+                  autoFocus
+                />
+              </div>
+              
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button onClick={() => setDeleteNodeModal(null)} style={cancelBtnStyle}>
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmDeleteNode}
+                  style={{
+                    ...saveBtnStyle,
+                    background: '#B42318',
+                    opacity: deleteNodeConfirmName === fullName ? 1 : 0.5,
+                    cursor: deleteNodeConfirmName === fullName ? 'pointer' : 'not-allowed',
+                  }}
+                  disabled={deleteNodeConfirmName !== fullName}
+                >
+                  Delete Node
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
@@ -838,6 +1073,20 @@ const saveBtnStyle: React.CSSProperties = {
   border: 'none',
   borderRadius: 8,
   background: '#111827',
+  color: '#fff',
+  fontSize: 14,
+  fontWeight: 500,
+  cursor: 'pointer',
+};
+
+const deleteEdgeBtnStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '10px 20px',
+  border: 'none',
+  borderRadius: 8,
+  background: '#B42318',
   color: '#fff',
   fontSize: 14,
   fontWeight: 500,

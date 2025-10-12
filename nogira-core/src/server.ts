@@ -9,6 +9,7 @@ import activityTypesRouter from './routes/activity-types.js';
 import activitySchemesRouter from './routes/activity-schemes.js';
 import activityStatusesRouter from './routes/activity-statuses.js';
 import activityFlowsRouter from './routes/activity-flows.js';
+import activityFlowSchemasRouter from './routes/activity-flow-schemas.js';
 import { bootstrapInstance } from './bootstrap.js';
 
 dotenv.config();
@@ -31,6 +32,7 @@ app.use('/api/activity-types', activityTypesRouter);
 app.use('/api/activity-schemes', activitySchemesRouter);
 app.use('/api/activity-statuses', activityStatusesRouter);
 app.use('/api/activity-flows', activityFlowsRouter);
+app.use('/api/activity-flow-schemas', activityFlowSchemasRouter);
 
 // Bootstrap and start server
 async function start() {

@@ -21,6 +21,7 @@ import SchemeBuilderLevels from './pages/SchemeBuilderLevels';
 import ActivityFlows from './pages/ActivityFlows';
 import FlowEditor from './pages/FlowEditor';
 import ActivityFlowSchemes from './pages/ActivityFlowSchemes';
+import FlowSchemeBuilder from './pages/FlowSchemeBuilder';
 import ActivityFields from './pages/ActivityFields';
 import ActivityFieldSchemes from './pages/ActivityFieldSchemes';
 import ActivityScreens from './pages/ActivityScreens';
@@ -74,6 +75,8 @@ export default function App() {
         <Route path="/settings/activity-statuses" element={<ActivityStatuses />} />
         <Route path="/settings/activity-flows" element={<ActivityFlows />} />
         <Route path="/settings/activity-flows/:id" element={<FlowEditor />} />
+        <Route path="/settings/activity-flow-schemes" element={<ActivityFlowSchemes />} />
+        <Route path="/settings/activity-flow-schemes/:id" element={<FlowSchemeBuilder />} />
         <Route path="/settings/permission-schemes" element={<PermissionSchemes />} />
       </Route>
     </Routes>
