@@ -299,6 +299,62 @@ export default function ActivityFields() {
   );
 }
 
+// Field Type to UI Hint Mapping
+const FIELD_TYPE_UI_HINTS: Record<string, Array<{ value: string; label: string }>> = {
+  TEXT: [
+    { value: 'INPUT', label: 'Text Input' },
+    { value: 'EMAIL', label: 'Email Input' },
+    { value: 'PHONE', label: 'Phone Input' },
+  ],
+  TEXTAREA: [
+    { value: 'TEXTAREA', label: 'Plain Textarea' },
+    { value: 'CODE', label: 'Code Editor' },
+  ],
+  MARKDOWN: [
+    { value: 'MARKDOWN', label: 'Markdown Editor' },
+    { value: 'RICH_TEXT', label: 'Rich Text Editor' },
+  ],
+  NUMBER: [
+    { value: 'INPUT', label: 'Number Input' },
+    { value: 'SLIDER', label: 'Slider' },
+    { value: 'STEPPER', label: 'Stepper (+/-)' },
+  ],
+  TOGGLE: [
+    { value: 'CHECKBOX', label: 'Checkbox' },
+    { value: 'TOGGLE', label: 'Toggle Switch' },
+    { value: 'YES_NO_BUTTONS', label: 'Yes/No Buttons' },
+  ],
+  DATE: [
+    { value: 'DATE_PICKER', label: 'Date Picker' },
+    { value: 'CALENDAR', label: 'Calendar View' },
+  ],
+  DATETIME: [
+    { value: 'DATETIME_PICKER', label: 'Date Time Picker' },
+  ],
+  SINGLE_SELECT: [
+    { value: 'DROPDOWN', label: 'Dropdown' },
+    { value: 'RADIO', label: 'Radio Buttons' },
+    { value: 'BUTTON_GROUP', label: 'Button Group' },
+  ],
+  MULTI_SELECT: [
+    { value: 'DROPDOWN', label: 'Multi Dropdown' },
+    { value: 'CHECKBOXES', label: 'Checkboxes' },
+    { value: 'TAGS', label: 'Tag Selector' },
+  ],
+  USER_SINGLE: [
+    { value: 'USER_PICKER', label: 'User Picker' },
+    { value: 'DROPDOWN', label: 'User Dropdown' },
+  ],
+  USER_MULTI: [
+    { value: 'USER_PICKER', label: 'Multi User Picker' },
+    { value: 'TAGS', label: 'User Tags' },
+  ],
+  URL: [
+    { value: 'INPUT', label: 'URL Input' },
+    { value: 'LINK_PREVIEW', label: 'Link with Preview' },
+  ],
+};
+
 // Field Form Modal (Create/Edit)
 function FieldFormModal({ 
   field, 
@@ -325,6 +381,17 @@ function FieldFormModal({
       setKey(`CF_${sanitized}`);
     }
   }, [name, isEdit]);
+
+  // Auto-update UI Hint when Field Type changes
+  useEffect(() => {
+    const validHints = FIELD_TYPE_UI_HINTS[type] || [];
+    const isCurrentHintValid = validHints.some(h => h.value === uiHint);
+    
+    if (!isCurrentHintValid && validHints.length > 0) {
+      // Auto-select first valid hint if current selection is invalid
+      setUiHint(validHints[0].value);
+    }
+  }, [type]);
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -438,7 +505,7 @@ function FieldFormModal({
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <div>
-            <label style={labelStyle}>Type *</label>
+            <label style={labelStyle}>Field Type *</label>
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
@@ -458,11 +525,9 @@ function FieldFormModal({
               <option value="USER_MULTI">User Picker (multi)</option>
               <option value="URL">URL</option>
             </select>
-            {isEdit && (
-              <div style={{ fontSize: 11, color: '#667085', marginTop: 4 }}>
-                Type cannot be changed if field is in use
-              </div>
-            )}
+            <div style={{ fontSize: 11, color: '#667085', marginTop: 4 }}>
+              {isEdit ? 'Type cannot be changed after creation' : 'Defines what data is stored'}
+            </div>
           </div>
 
           <div>
@@ -472,15 +537,15 @@ function FieldFormModal({
               onChange={(e) => setUiHint(e.target.value)}
               style={selectStyle}
             >
-              <option value="INPUT">Input</option>
-              <option value="TEXTAREA">Textarea</option>
-              <option value="MARKDOWN">Markdown Editor</option>
-              <option value="DROPDOWN">Dropdown</option>
-              <option value="RADIO">Radio Buttons</option>
-              <option value="CHECKBOXES">Checkboxes</option>
-              <option value="TAGS">Tags</option>
-              <option value="COLOR_TAGS">Color Tags</option>
+              {(FIELD_TYPE_UI_HINTS[type] || []).map(hint => (
+                <option key={hint.value} value={hint.value}>
+                  {hint.label}
+                </option>
+              ))}
             </select>
+            <div style={{ fontSize: 11, color: '#667085', marginTop: 4 }}>
+              How this field appears in screens
+            </div>
           </div>
         </div>
 

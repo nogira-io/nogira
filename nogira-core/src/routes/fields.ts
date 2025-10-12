@@ -4,6 +4,30 @@ import { PrismaClient } from '@prisma/client';
 const router = Router();
 const prisma = new PrismaClient();
 
+// Field Type to UI Hint validation mapping
+const VALID_UI_HINTS: Record<string, string[]> = {
+  TEXT: ['INPUT', 'EMAIL', 'PHONE'],
+  TEXTAREA: ['TEXTAREA', 'CODE'],
+  MARKDOWN: ['MARKDOWN', 'RICH_TEXT'],
+  NUMBER: ['INPUT', 'SLIDER', 'STEPPER'],
+  TOGGLE: ['CHECKBOX', 'TOGGLE', 'YES_NO_BUTTONS'],
+  DATE: ['DATE_PICKER', 'CALENDAR'],
+  DATETIME: ['DATETIME_PICKER'],
+  SINGLE_SELECT: ['DROPDOWN', 'RADIO', 'BUTTON_GROUP'],
+  MULTI_SELECT: ['DROPDOWN', 'CHECKBOXES', 'TAGS'],
+  USER_SINGLE: ['USER_PICKER', 'DROPDOWN'],
+  USER_MULTI: ['USER_PICKER', 'TAGS'],
+  URL: ['INPUT', 'LINK_PREVIEW'],
+};
+
+function validateTypeHintCombination(type: string, uiHint: string): boolean {
+  const validHints = VALID_UI_HINTS[type];
+  if (!validHints) {
+    return false; // Unknown type
+  }
+  return validHints.includes(uiHint);
+}
+
 // GET /api/fields - List all fields
 router.get('/', async (req, res) => {
   try {
@@ -71,6 +95,13 @@ router.post('/', async (req, res) => {
 
     if (!name || !type || !uiHint) {
       return res.status(400).json({ error: 'Name, type, and uiHint are required' });
+    }
+
+    // Validate type and uiHint combination
+    if (!validateTypeHintCombination(type, uiHint)) {
+      return res.status(400).json({ 
+        error: `Invalid UI Hint '${uiHint}' for Field Type '${type}'. Valid options: ${VALID_UI_HINTS[type]?.join(', ') || 'none'}` 
+      });
     }
 
     // Auto-generate key from name if not provided
@@ -147,6 +178,15 @@ router.put('/:id', async (req, res) => {
     // If field is used, can't change type
     if (type && type !== existing.type && existing._count.values > 0) {
       return res.status(400).json({ error: 'Cannot change type of field that is already used' });
+    }
+
+    // Validate type and uiHint combination
+    const finalType = type || existing.type;
+    const finalUiHint = uiHint || existing.uiHint;
+    if (!validateTypeHintCombination(finalType, finalUiHint)) {
+      return res.status(400).json({ 
+        error: `Invalid UI Hint '${finalUiHint}' for Field Type '${finalType}'. Valid options: ${VALID_UI_HINTS[finalType]?.join(', ') || 'none'}` 
+      });
     }
 
     const field = await prisma.fieldDefinition.update({
