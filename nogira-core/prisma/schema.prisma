@@ -255,7 +255,7 @@ model AuditLog {
 }
 
 // ========== Activity Types ==========
-// Global catalogue of activity types (like Jira issue types)
+// Global catalogue of activity types
 model ActivityType {
   id          String   @id @default(uuid())
   key         String   @unique // e.g., STORY, BUG, THEME

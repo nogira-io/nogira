@@ -2,7 +2,7 @@
 
 # NoGira – Secure, Self‑Hosted Activity Management
 
-NoGira is a self‑hosted, Jira‑style activity platform for technical teams. It combines
+NoGira is a self‑hosted activity management platform for technical teams. It combines
 a clean React UI with a robust TypeScript/Express backend and PostgreSQL, offering
 hierarchical workspaces, configurable activity types, visual workflows, and flexible
 fields/screens – all under your control.

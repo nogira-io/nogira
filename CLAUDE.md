@@ -5,7 +5,7 @@ code in the NoGira repositories.
 
 ## Project Overview
 
-NoGira is an on‑premise alternative to Jira, written in TypeScript, organized as a
+NoGira is an on‑premise activity management platform written in TypeScript, organized as a
 single repository with multiple apps:
 
 - `nogira/nogira-core`: Node.js backend (Express + Prisma) with PostgreSQL
