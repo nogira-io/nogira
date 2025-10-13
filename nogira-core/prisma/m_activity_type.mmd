@@ -1,17 +1,28 @@
 erDiagram
-  ACTIVITY_TYPE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : used_by
-  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_TYPE_SCHEME_NODE : contains
-  ACTIVITY_TYPE_SCHEME_NODE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : children
-  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : "assigned_to (optional)"
+  %% Relationships (core)
+  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_TYPE_SCHEME_NODE : "contains nodes"
+  ACTIVITY_TYPE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : "used by"
+  ACTIVITY_TYPE_SCHEME_NODE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : "children"
+  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : "assigned to (optional)"
 
+  %% Directly related (names only)
+  ACTIVITY_TYPE ||--o{ ACTIVITY : "typed by"
+  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_FLOW_SCHEMA : "basis for"
+  ACTIVITY_TYPE ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "mapped in flow schema"
+
+  %% Entities (detailed)
   ACTIVITY_TYPE {
     string id
-    string key            // e.g. STORY, BUG
-    string name           // display name
-    string category       // e.g. SOFTWARE, SERVICE, PORTFOLIO (optional)
-    string icon           // optional icon key
-    string color          // optional hex
-    boolean isSubtaskCapable // if it can be a child
+    %% e.g. STORY BUG
+    string key
+    string name
+    %% e.g. SOFTWARE SERVICE PORTFOLIO
+    string category
+    %% optional icon key
+    string icon
+    %% optional hex
+    string color
+    boolean isSubtaskCapable
     datetime createdAt
     datetime updatedAt
   }
@@ -20,6 +31,7 @@ erDiagram
     string id
     string name
     string description
+    %% platform or tenant default
     boolean isDefault
     datetime createdAt
     datetime updatedAt
@@ -27,10 +39,14 @@ erDiagram
 
   ACTIVITY_TYPE_SCHEME_NODE {
     string id
+    %% FK -> ACTIVITY_TYPE_SCHEME.id
     string schemeId
+    %% FK -> ACTIVITY_TYPE.id
     string typeId
+    %% FK -> ACTIVITY_TYPE_SCHEME_NODE.id (nullable)
     string parentId
-    int    orderIndex     // sibling ordering for drag&drop
+    %% sibling ordering for drag and drop
+    int orderIndex
     datetime createdAt
     datetime updatedAt
   }
@@ -38,5 +54,11 @@ erDiagram
   WORKSPACE {
     string id
     string name
+    %% FK -> ACTIVITY_TYPE_SCHEME.id (nullable)
     string activityTypeSchemeId
   }
+
+  %% Names only (no fields)
+  ACTIVITY {}
+  ACTIVITY_FLOW_SCHEMA {}
+  ACTIVITY_FLOW_ASSIGNMENT {}

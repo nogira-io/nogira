@@ -1,0 +1,68 @@
+erDiagram
+  %% Relationships
+  SCREEN ||--o{ SCREEN_FIELD : "contains fields"
+  FIELD_DEFINITION ||--o{ SCREEN_FIELD : "placed as"
+  SCREEN_SCHEME ||--o{ SCREEN_ASSIGNMENT : "maps types to screens"
+
+  %% Type context (names only)
+  ACTIVITY_TYPE_SCHEME ||--o{ SCREEN_SCHEME : "based on type scheme"
+  ACTIVITY_TYPE ||--o{ SCREEN_ASSIGNMENT : "assigned type"
+  SCREEN ||--o{ SCREEN_ASSIGNMENT : "selected screen"
+
+  %% Optional link to Field Scheme used by the screen scheme
+  FIELD_SCHEME ||--o{ SCREEN_SCHEME : "uses field scheme"
+
+  %% Detailed entities
+  SCREEN {
+    string id
+    string name
+    string screenType
+    string description
+    %% FK -> FIELD_SCHEME.id (nullable)
+    string fieldSchemeId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  SCREEN_FIELD {
+    string id
+    %% FK -> SCREEN.id
+    string screenId
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    int orderIndex
+    boolean required
+    boolean isLocked
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  SCREEN_SCHEME {
+    string id
+    string name
+    string description
+    %% FK -> ACTIVITY_TYPE_SCHEME.id
+    string activityTypeSchemeId
+    %% FK -> FIELD_SCHEME.id
+    string fieldSchemeId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  SCREEN_ASSIGNMENT {
+    string id
+    %% FK -> SCREEN_SCHEME.id
+    string screenSchemeId
+    %% FK -> ACTIVITY_TYPE.id
+    string activityTypeId
+    %% FK -> SCREEN.id
+    string screenId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% Names only
+  FIELD_DEFINITION {}
+  ACTIVITY_TYPE_SCHEME {}
+  ACTIVITY_TYPE {}
+  FIELD_SCHEME {}

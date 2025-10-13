@@ -1,0 +1,109 @@
+erDiagram
+  %% Relationships
+  FIELD_DEFINITION ||--o{ FIELD_OPTION : "has options"
+  FIELD_SCHEME ||--o{ FIELD_SCHEME_FIELD : "contains fields"
+  FIELD_DEFINITION ||--o{ FIELD_SCHEME_FIELD : "included field"
+
+  %% Activity custom values
+  ACTIVITY ||--o{ ACTIVITY_FIELD_VALUE : "has values"
+  FIELD_DEFINITION ||--o{ ACTIVITY_FIELD_VALUE : "typed by"
+
+  %% Multi-selects / user-picks
+  ACTIVITY_FIELD_VALUE ||--o{ ACTIVITY_FIELD_OPTION_VALUE : "option picks"
+  FIELD_OPTION ||--o{ ACTIVITY_FIELD_OPTION_VALUE : "options"
+  ACTIVITY_FIELD_VALUE ||--o{ ACTIVITY_FIELD_USER_VALUE : "user picks"
+  USER ||--o{ ACTIVITY_FIELD_USER_VALUE : "users"
+
+  %% ===== Detailed entities =====
+
+  FIELD_DEFINITION {
+    string id
+    string key
+    string name
+    string type
+    string uiHint
+    boolean isSystem
+    boolean isEditable
+    json settings
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  FIELD_OPTION {
+    string id
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    string key
+    string label
+    int orderIndex
+    string color
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  FIELD_SCHEME {
+    string id
+    string name
+    string description
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  FIELD_SCHEME_FIELD {
+    string id
+    %% FK -> FIELD_SCHEME.id
+    string fieldSchemeId
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    boolean required
+    boolean hidden
+    int orderIndex
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% ---- Expanded: Activity_Field* ----
+
+  ACTIVITY_FIELD_VALUE {
+    string id
+    %% FK -> ACTIVITY.id
+    string activityId
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    %% scalar values (only one populated per field type)
+    string stringValue
+    string textValue
+    float numberValue
+    boolean boolValue
+    datetime dateValue
+    datetime dateTimeValue
+    string urlValue
+    %% optional direct single-select / single-user embeddings
+    %% FK -> FIELD_OPTION.id (nullable)
+    string optionId
+    %% FK -> USER.id (nullable)
+    string userId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FIELD_OPTION_VALUE {
+    string id
+    %% FK -> ACTIVITY_FIELD_VALUE.id
+    string valueId
+    %% FK -> FIELD_OPTION.id
+    string optionId
+    int orderIndex
+  }
+
+  ACTIVITY_FIELD_USER_VALUE {
+    string id
+    %% FK -> ACTIVITY_FIELD_VALUE.id
+    string valueId
+    %% FK -> USER.id
+    string userId
+  }
+
+  %% ===== Names only (no fields) =====
+  ACTIVITY {}
+  USER {}

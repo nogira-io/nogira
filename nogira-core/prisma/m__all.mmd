@@ -1,0 +1,519 @@
+erDiagram
+  %% =======================
+  %% RELATIONSHIPS (GLOBAL)
+  %% =======================
+
+  %% --- Organisation & Directory ---
+  ORG ||--o{ ORG_MEMBERSHIP : "has members"
+  ORG ||--o{ DIRECTORY : "has directories"
+
+  %% --- Users ---
+  USER ||--o{ ORG_MEMBERSHIP : "belongs to orgs"
+  USER ||--o{ PASSWORD_TOKEN : "has tokens"
+  USER ||--o{ USER_DIRECTORY_ACCOUNT : "has directory accounts"
+  USER ||--o{ WORKSPACE_MEMBERSHIP : "member of workspaces"
+  USER ||--o{ AUDIT_LOG : "actor of"
+
+  %% --- Workspaces ---
+  ORG ||--o{ WORKSPACE : "contains"
+  WORKSPACE ||--o{ WORKSPACE : "children"
+  WORKSPACE ||--o{ WORKSPACE_MEMBERSHIP : "has members"
+
+  %% --- Activity core & ownership ---
+  WORKSPACE ||--o{ ACTIVITY : "owns activities"
+  ACTIVITY_TYPE ||--o{ ACTIVITY : "typed by"
+  ACTIVITY_STATUS ||--o{ ACTIVITY : "current status"
+  USER ||--o{ ACTIVITY : "reported by"
+  USER ||--o{ ACTIVITY : "assigned to"
+  ACTIVITY ||--o{ ACTIVITY : "children"
+  ACTIVITY ||--o{ ACTIVITY_ATTACHMENT : "has attachments"
+
+  %% --- Activity custom fields ---
+  ACTIVITY ||--o{ ACTIVITY_FIELD_VALUE : "has values"
+  FIELD_DEFINITION ||--o{ ACTIVITY_FIELD_VALUE : "typed by"
+  ACTIVITY_FIELD_VALUE ||--o{ ACTIVITY_FIELD_OPTION_VALUE : "option picks"
+  FIELD_OPTION ||--o{ ACTIVITY_FIELD_OPTION_VALUE : "options"
+  ACTIVITY_FIELD_VALUE ||--o{ ACTIVITY_FIELD_USER_VALUE : "user picks"
+  USER ||--o{ ACTIVITY_FIELD_USER_VALUE : "users"
+  FIELD_DEFINITION ||--o{ FIELD_OPTION : "has options"
+
+  %% --- Field schemes (sets of fields) ---
+  FIELD_SCHEME ||--o{ FIELD_SCHEME_FIELD : "contains fields"
+  FIELD_DEFINITION ||--o{ FIELD_SCHEME_FIELD : "included field"
+
+  %% --- Screens (forms) ---
+  SCREEN ||--o{ SCREEN_FIELD : "contains fields"
+  FIELD_DEFINITION ||--o{ SCREEN_FIELD : "placed as"
+
+  %% --- Screen schemes (map types->screens) ---
+  ACTIVITY_TYPE_SCHEME ||--o{ SCREEN_SCHEME : "has screen scheme"
+  SCREEN_SCHEME ||--o{ SCREEN_ASSIGNMENT : "maps types to screens"
+  ACTIVITY_TYPE ||--o{ SCREEN_ASSIGNMENT : "assigned type"
+  SCREEN ||--o{ SCREEN_ASSIGNMENT : "selected screen"
+  FIELD_SCHEME ||--o{ SCREEN_SCHEME : "uses field scheme"
+
+  %% --- Activity Type schemes (hierarchy of types) ---
+  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_TYPE_SCHEME_NODE : "contains nodes"
+  ACTIVITY_TYPE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : "used by"
+  ACTIVITY_TYPE_SCHEME_NODE ||--o{ ACTIVITY_TYPE_SCHEME_NODE : "children"
+  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : "assigned to (optional)"
+
+  %% --- Flows (workflows) & schemas (map types->flows) ---
+  ACTIVITY_STATUS ||--o{ ACTIVITY_FLOW_NODE : "used in"
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_NODE : "has nodes"
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_TRANSITION : "has transitions"
+  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_FLOW_SCHEMA : "based on type scheme"
+  ACTIVITY_FLOW_SCHEMA ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "maps types to flows"
+  ACTIVITY_TYPE ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "assigned type"
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "selected flow"
+  WORKSPACE }o--|| ACTIVITY_FLOW_SCHEMA : "uses flow schema"
+
+  %% --- Audit ---
+  ORG ||--o{ AUDIT_LOG : "org-scoped targets (by target)"
+  WORKSPACE ||--o{ AUDIT_LOG : "workspace targets (by target)"
+
+
+  %% =======================
+  %% TABLES (FULL DETAILS)
+  %% =======================
+
+  ORG {
+    string id
+    string name
+    string slug
+    %% optional; fallback to system default
+    int auditRetentionDays
+    %% e.g. 48
+    int passwordTokenTTLHours
+    boolean smtpEnabled
+    string smtpHost
+    int smtpPort
+    string smtpUsername
+    %% encrypted/secret-managed
+    string smtpPassword
+    boolean smtpSecure
+    string fromEmail
+    string fromName
+    string replyToEmail
+    datetime smtpUpdatedAt
+    %% FK -> USER.id (who updated SMTP)
+    string smtpUpdatedByUserId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ORG_MEMBERSHIP {
+    string id
+    %% FK -> ORG.id
+    string orgId
+    %% FK -> USER.id
+    string userId
+    %% OWNER | ADMIN | MEMBER
+    string role
+    datetime createdAt
+  }
+
+  DIRECTORY {
+    string id
+    %% FK -> ORG.id
+    string orgId
+    string name
+    %% INTERNAL | LDAP
+    string type
+    boolean isDefault
+    boolean isActive
+    %% LDAP bindDN, url, baseDN, mapping, etc.
+    json config
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  USER {
+    string id
+    string email
+    %% bcrypt hash for INTERNAL dir (nullable for LDAP-only)
+    string password
+    %% USER | SYSTEM_ADMIN
+    string globalRole
+    boolean emailVerified
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  USER_DIRECTORY_ACCOUNT {
+    string id
+    %% FK -> USER.id
+    string userId
+    %% FK -> DIRECTORY.id
+    string directoryId
+    %% login in that directory (email or uid)
+    string username
+    %% LDAP DN or uidNumber
+    string externalId
+    boolean isActive
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  PASSWORD_TOKEN {
+    string id
+    %% FK -> USER.id
+    string userId
+    string token
+    %% ACCOUNT_ACTIVATION | PASSWORD_RESET
+    string purpose
+    datetime expiresAt
+    boolean used
+    datetime createdAt
+    datetime usedAt
+  }
+
+  WORKSPACE {
+    string id
+    %% FK -> ORG.id
+    string orgId
+    string name
+    string slug
+    %% PORTFOLIO | PROGRAM | DEVELOPMENT | SERVICE_DESK | CUSTOM
+    string type
+    %% FK -> WORKSPACE.id (nullable)
+    string parentId
+    %% FK -> WORKSPACE.id (root ancestor)
+    string rootId
+    %% e.g. /P1/PG1/D1
+    string path
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  WORKSPACE_MEMBERSHIP {
+    string id
+    %% FK -> WORKSPACE.id
+    string workspaceId
+    %% FK -> USER.id
+    string userId
+    %% ADMIN | USER | GUEST
+    string role
+    %% userId of grantor (optional)
+    string createdBy
+    datetime createdAt
+  }
+
+  ACTIVITY_TYPE {
+    string id
+    %% e.g. STORY BUG
+    string key
+    string name
+    %% e.g. SOFTWARE SERVICE PORTFOLIO
+    string category
+    %% optional icon key
+    string icon
+    %% optional hex
+    string color
+    boolean isSubtaskCapable
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_TYPE_SCHEME {
+    string id
+    string name
+    string description
+    %% platform or tenant default
+    boolean isDefault
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_TYPE_SCHEME_NODE {
+    string id
+    %% FK -> ACTIVITY_TYPE_SCHEME.id
+    string schemeId
+    %% FK -> ACTIVITY_TYPE.id
+    string typeId
+    %% FK -> ACTIVITY_TYPE_SCHEME_NODE.id (nullable)
+    string parentId
+    %% sibling ordering for drag and drop
+    int orderIndex
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_STATUS {
+    string id
+    %% unique e.g. TODO IN_PROGRESS DONE
+    string key
+    string name
+    %% reporting bucket: TODO IN_PROGRESS DONE
+    string category
+    %% optional hex
+    string color
+    string defaultDescription
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY {
+    string id
+    %% unique human key e.g. NG-123
+    string key
+    %% FK -> WORKSPACE.id
+    string workspaceId
+    %% FK -> ACTIVITY_TYPE.id
+    string activityTypeId
+    %% FK -> ACTIVITY_STATUS.id (current status snapshot)
+    string currentStatusId
+    %% FK -> USER.id (required)
+    string reporterId
+    %% FK -> USER.id (nullable)
+    string assigneeId
+    %% FK -> ACTIVITY.id (nullable, for parent)
+    string parentId
+    string summary
+    %% nullable long text/markdown
+    string description
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_ATTACHMENT {
+    string id
+    %% FK -> ACTIVITY.id
+    string activityId
+    string fileName
+    string mimeType
+    int sizeBytes
+    string storageKey
+    %% FK -> USER.id
+    string uploadedByUserId
+    datetime createdAt
+  }
+
+  FIELD_DEFINITION {
+    string id
+    string key
+    string name
+    string type
+    string uiHint
+    boolean isSystem
+    boolean isEditable
+    json settings
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  FIELD_OPTION {
+    string id
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    string key
+    string label
+    int orderIndex
+    string color
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  FIELD_SCHEME {
+    string id
+    string name
+    string description
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  FIELD_SCHEME_FIELD {
+    string id
+    %% FK -> FIELD_SCHEME.id
+    string fieldSchemeId
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    boolean required
+    boolean hidden
+    int orderIndex
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FIELD_VALUE {
+    string id
+    %% FK -> ACTIVITY.id
+    string activityId
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    %% scalar values (only one populated per field type)
+    string stringValue
+    string textValue
+    float numberValue
+    boolean boolValue
+    datetime dateValue
+    datetime dateTimeValue
+    string urlValue
+    %% optional direct single-select / single-user embeddings
+    %% FK -> FIELD_OPTION.id (nullable)
+    string optionId
+    %% FK -> USER.id (nullable)
+    string userId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FIELD_OPTION_VALUE {
+    string id
+    %% FK -> ACTIVITY_FIELD_VALUE.id
+    string valueId
+    %% FK -> FIELD_OPTION.id
+    string optionId
+    int orderIndex
+  }
+
+  ACTIVITY_FIELD_USER_VALUE {
+    string id
+    %% FK -> ACTIVITY_FIELD_VALUE.id
+    string valueId
+    %% FK -> USER.id
+    string userId
+  }
+
+  SCREEN {
+    string id
+    string name
+    string screenType
+    string description
+    %% FK -> FIELD_SCHEME.id (nullable)
+    string fieldSchemeId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  SCREEN_FIELD {
+    string id
+    %% FK -> SCREEN.id
+    string screenId
+    %% FK -> FIELD_DEFINITION.id
+    string fieldId
+    int orderIndex
+    boolean required
+    boolean isLocked
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  SCREEN_SCHEME {
+    string id
+    string name
+    string description
+    %% FK -> ACTIVITY_TYPE_SCHEME.id
+    string activityTypeSchemeId
+    %% FK -> FIELD_SCHEME.id
+    string fieldSchemeId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  SCREEN_ASSIGNMENT {
+    string id
+    %% FK -> SCREEN_SCHEME.id
+    string screenSchemeId
+    %% FK -> ACTIVITY_TYPE.id
+    string activityTypeId
+    %% FK -> SCREEN.id
+    string screenId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW {
+    string id
+    string name
+    string description
+    int version
+    boolean isDraft
+    %% optional: raw ReactFlow nodes/edges snapshot
+    json definitionJson
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_NODE {
+    string id
+    %% FK -> ACTIVITY_FLOW.id
+    string flowId
+    %% FK -> ACTIVITY_STATUS.id
+    string statusId
+    boolean isInitial
+    %% per-node display label e.g. "In Progress (A)"
+    string label
+    %% overrides status.defaultDescription for this flow
+    string description
+    %% canvas x
+    int posX
+    %% canvas y
+    int posY
+    %% optional precise layout
+    int width
+    %% optional precise layout
+    int height
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_TRANSITION {
+    string id
+    %% FK -> ACTIVITY_FLOW.id
+    string flowId
+    %% FK -> ACTIVITY_FLOW_NODE.id
+    string fromNodeId
+    %% FK -> ACTIVITY_FLOW_NODE.id
+    string toNodeId
+    %% 12 anchors: TOP_LEFT..LEFT_BOTTOM
+    string fromPort
+    %% 12 anchors: TOP_LEFT..LEFT_BOTTOM
+    string toPort
+    %% optional label shown on edge
+    string label
+    %% DASHED or SOLID (UI hint)
+    string style
+    %% conditions validators post-functions (later)
+    json rules
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_SCHEMA {
+    string id
+    string name
+    string description
+    %% FK -> ACTIVITY_TYPE_SCHEME.id
+    string activityTypeSchemeId
+    boolean isDefault
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_ASSIGNMENT {
+    string id
+    %% FK -> ACTIVITY_FLOW_SCHEMA.id
+    string flowSchemaId
+    %% FK -> ACTIVITY_TYPE.id
+    string activityTypeId
+    %% FK -> ACTIVITY_FLOW.id
+    string flowId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  AUDIT_LOG {
+    string id
+    %% FK -> USER.id (nullable for system actors)
+    string actorId
+    %% e.g. USER_LOGIN, WORKSPACE_CREATE, FIELD_UPDATE
+    string action
+    %% USER | WORKSPACE | ORG | DIRECTORY | FIELD | ACTIVITY | SYSTEM
+    string targetType
+    %% id of the target entity (nullable for SYSTEM)
+    string targetId
+    %% JSON payload (old/new values, ip, user-agent, etc.)
+    string data
+    datetime createdAt
+  }

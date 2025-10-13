@@ -1,25 +1,51 @@
 erDiagram
-  WORKSPACE ||--o{ ACTIVITY : contains
-  ACTIVITY_TYPE ||--o{ ACTIVITY : typed_as
-  USER ||--o{ ACTIVITY : reported_by
-  USER ||--o{ ACTIVITY : assigned_to
-  ACTIVITY_STATUS ||--o{ ACTIVITY : current_status
+  %% Relationships around Activity (names only for non-core tables)
+  WORKSPACE ||--o{ ACTIVITY : "has activities"
+  ACTIVITY_TYPE ||--o{ ACTIVITY : "typed by"
+  ACTIVITY_STATUS ||--o{ ACTIVITY : "current status"
+  USER ||--o{ ACTIVITY : "reported by"
+  USER ||--o{ ACTIVITY : "assigned to"
+  ACTIVITY ||--o{ ACTIVITY : "children"
+  ACTIVITY ||--o{ ACTIVITY_ATTACHMENT : "has attachments"
+  ACTIVITY ||--o{ ACTIVITY_FIELD_VALUE : "has field values"
+  FIELD_DEFINITION ||--o{ ACTIVITY_FIELD_VALUE : "defines value type"
+  ACTIVITY_FIELD_VALUE ||--o{ ACTIVITY_FIELD_OPTION_VALUE : "selected options"
+  FIELD_OPTION ||--o{ ACTIVITY_FIELD_OPTION_VALUE : "options"
+  ACTIVITY_FIELD_VALUE ||--o{ ACTIVITY_FIELD_USER_VALUE : "selected users"
+  USER ||--o{ ACTIVITY_FIELD_USER_VALUE : "users"
 
-  %% Workspace config (what drives the Activity form)
-  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : uses_types
-  WORKSPACE }o--|| SCREEN_SCHEME : uses_screens
-  SCREEN_SCHEME ||--o{ SCREEN_ASSIGNMENT : maps_types_to_screens
-  ACTIVITY_TYPE ||--o{ SCREEN_ASSIGNMENT : assigned_type
-  SCREEN ||--o{ SCREEN_ASSIGNMENT : selected_screen
+  %% Core entity (detailed)
+  ACTIVITY {
+    string id
+    %% unique human key e.g. NG-123
+    string key
+    %% FK -> WORKSPACE.id
+    string workspaceId
+    %% FK -> ACTIVITY_TYPE.id
+    string activityTypeId
+    %% FK -> ACTIVITY_STATUS.id (current status snapshot)
+    string currentStatusId
+    %% FK -> USER.id (required)
+    string reporterId
+    %% FK -> USER.id (nullable)
+    string assigneeId
+    %% FK -> ACTIVITY.id (nullable, for parent)
+    string parentId
+    string summary
+    %% nullable long text/markdown
+    string description
+    datetime createdAt
+    datetime updatedAt
+  }
 
-  %% Screens & fields (what the form shows)
-  SCREEN ||--o{ SCREEN_FIELD : contains_fields
-  FIELD_DEFINITION ||--o{ SCREEN_FIELD : placed_as
-  FIELD_DEFINITION ||--o{ FIELD_OPTION : has_options
-
-  %% Activity values + attachments
-  ACTIVITY ||--o{ ACTIVITY_FIELD_VALUE : has_values
-  FIELD_DEFINITION ||--o{ ACTIVITY_FIELD_VALUE : typed_by
-  FIELD_OPTION ||--o{ ACTIVITY_FIELD_OPTION_VALUE : multi_select_values
-  USER ||--o{ ACTIVITY_FIELD_USER_VALUE : multi_user_values
-  ACTIVITY ||--o{ ACTIVITY_ATTACHMENT : has_attachments
+  %% Reference-only tables (names only)
+  WORKSPACE {}
+  USER {}
+  ACTIVITY_TYPE {}
+  ACTIVITY_STATUS {}
+  ACTIVITY_ATTACHMENT {}
+  FIELD_DEFINITION {}
+  ACTIVITY_FIELD_VALUE {}
+  FIELD_OPTION {}
+  ACTIVITY_FIELD_OPTION_VALUE {}
+  ACTIVITY_FIELD_USER_VALUE {}

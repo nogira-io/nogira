@@ -1,0 +1,64 @@
+erDiagram
+  %% Relationships
+  ORG ||--o{ ORG_MEMBERSHIP : "has members"
+  USER ||--o{ ORG_MEMBERSHIP : "belongs to orgs"
+  USER ||--o{ AUDIT_LOG : "actor"
+  ORG ||--o{ AUDIT_LOG : "org-scoped targets (via targetType/targetId)"
+  WORKSPACE ||--o{ AUDIT_LOG : "workspace targets (via targetId)"
+
+  %% Detailed: ORG
+  ORG {
+    string id
+    string name
+    string slug
+    %% optional; fallback to system default
+    int auditRetentionDays
+    %% e.g. 48
+    int passwordTokenTTLHours
+    boolean smtpEnabled
+    string smtpHost
+    int smtpPort
+    string smtpUsername
+    %% encrypted/secret-managed
+    string smtpPassword
+    boolean smtpSecure
+    string fromEmail
+    string fromName
+    string replyToEmail
+    datetime smtpUpdatedAt
+    string smtpUpdatedByUserId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% Detailed: ORG_MEMBERSHIP
+  ORG_MEMBERSHIP {
+    string id
+    %% FK -> ORG.id
+    string orgId
+    %% FK -> USER.id
+    string userId
+    %% OWNER | ADMIN | MEMBER
+    string role
+    datetime createdAt
+  }
+
+  %% Detailed: AUDIT_LOG
+  AUDIT_LOG {
+    string id
+    %% FK -> USER.id (nullable for system actors)
+    string actorId
+    %% e.g. USER_LOGIN, WORKSPACE_CREATE, FIELD_UPDATE
+    string action
+    %% USER | WORKSPACE | ORG | DIRECTORY | FIELD | ACTIVITY | SYSTEM
+    string targetType
+    %% id of the target entity (nullable for SYSTEM)
+    string targetId
+    %% JSON payload (old/new values, ip, user-agent, etc.)
+    string data
+    datetime createdAt
+  }
+
+  %% Names only (linked)
+  USER {}
+  WORKSPACE {}

@@ -1,27 +1,23 @@
 erDiagram
-  %% Global catalogue of statuses
-  ACTIVITY_STATUS ||--o{ ACTIVITY_FLOW_NODE : used_in
+  %% Relationships
+  ACTIVITY_STATUS ||--o{ ACTIVITY_FLOW_NODE : "used in"
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_NODE : "has nodes"
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_TRANSITION : "has transitions"
+  ACTIVITY_FLOW_SCHEMA ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "maps types to flows"
+  ACTIVITY_TYPE ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "assigned type"
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "selected flow"
+  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_FLOW_SCHEMA : "based on type scheme"
+  WORKSPACE }o--|| ACTIVITY_FLOW_SCHEMA : "uses flow schema"
 
-  %% A flow (workflow) is a graph of nodes+transitions
-  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_NODE : has_nodes
-  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_TRANSITION : has_transitions
-
-  %% Flow schema: pick an Activity Type Schema and map each type to a flow
-  ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_FLOW_SCHEMA : has_flow_schema
-  ACTIVITY_FLOW_SCHEMA ||--o{ ACTIVITY_FLOW_ASSIGNMENT : maps_types_to_flows
-  ACTIVITY_TYPE ||--o{ ACTIVITY_FLOW_ASSIGNMENT : assigned_type
-  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_ASSIGNMENT : selected_flow
-
-  %% Workspaces can use both schemas
-  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : uses_types
-  WORKSPACE }o--|| ACTIVITY_FLOW_SCHEMA : uses_flows
-
+  %% Detailed core tables
   ACTIVITY_STATUS {
     string id
-    string key            // unique: TODO, IN_PROGRESS, DONE, ...
+    string key
     string name
-    string category       // TODO | IN_PROGRESS | DONE (reporting)
-    string color          // optional hex
+    %% reporting bucket: TODO IN_PROGRESS DONE
+    string category
+    %% optional hex
+    string color
     string defaultDescription
     datetime createdAt
     datetime updatedAt
@@ -31,64 +27,57 @@ erDiagram
     string id
     string name
     string description
-    int    version
+    int version
     boolean isDraft
-    json   definitionJson // optional: raw ReactFlow nodes/edges snapshot
+    %% raw ReactFlow nodes/edges snapshot
+    json definitionJson
     datetime createdAt
     datetime updatedAt
   }
 
   ACTIVITY_FLOW_NODE {
     string id
+    %% FK -> ACTIVITY_FLOW.id
     string flowId
-    string statusId          // FK to global status
+    %% FK -> ACTIVITY_STATUS.id
+    string statusId
     boolean isInitial
-    string label             // NEW: per-node display label (e.g., "In Progress (A)")
-    string description       // overrides status.defaultDescription for this flow
-    int     posX             // canvas x
-    int     posY             // canvas y
-    int     width            // optional, for precise layout
-    int     height           // optional
+    %% per-node display label
+    string label
+    %% overrides status.defaultDescription
+    string description
+    %% canvas position
+    int posX
+    int posY
+    %% layout size (optional)
+    int width
+    int height
     datetime createdAt
     datetime updatedAt
   }
 
   ACTIVITY_FLOW_TRANSITION {
     string id
+    %% FK -> ACTIVITY_FLOW.id
     string flowId
+    %% FK -> ACTIVITY_FLOW_NODE.id
     string fromNodeId
+    %% FK -> ACTIVITY_FLOW_NODE.id
     string toNodeId
-    string fromPort         // 12 anchors: TOP_LEFT..LEFT_BOTTOM
+    %% edge metadata
+    string fromPort
     string toPort
-    string label            // optional label shown on edge
-    string style            // DASHED or SOLID (edit defaults; runtime may override)
-    json   rules            // conditions/validators/post-functions (later)
+    string label
+    string style
+    %% conditions / validators / post-functions
+    json rules
     datetime createdAt
     datetime updatedAt
   }
 
-  ACTIVITY_FLOW_SCHEMA {
-    string id
-    string name
-    string description
-    string activityTypeSchemeId
-    boolean isDefault
-    datetime createdAt
-    datetime updatedAt
-  }
-
-  ACTIVITY_FLOW_ASSIGNMENT {
-    string id
-    string flowSchemaId
-    string activityTypeId
-    string flowId
-    datetime createdAt
-    datetime updatedAt
-  }
-
-  WORKSPACE {
-    string id
-    string name
-    string activityTypeSchemeId
-    string activityFlowSchemaId
-  }
+  %% Reference-only tables
+  ACTIVITY_FLOW_SCHEMA {}
+  ACTIVITY_FLOW_ASSIGNMENT {}
+  ACTIVITY_TYPE {}
+  ACTIVITY_TYPE_SCHEME {}
+  WORKSPACE {}

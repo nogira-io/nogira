@@ -1,0 +1,43 @@
+erDiagram
+  %% Relationships
+  ORG ||--o{ WORKSPACE : "contains"
+  WORKSPACE ||--o{ WORKSPACE : "children"
+  WORKSPACE ||--o{ WORKSPACE_MEMBERSHIP : "has members"
+  USER ||--o{ WORKSPACE_MEMBERSHIP : "member"
+
+  %% Detailed: WORKSPACE
+  WORKSPACE {
+    string id
+    %% FK -> ORG.id
+    string orgId
+    string name
+    string slug
+    %% PORTFOLIO | PROGRAM | DEVELOPMENT | SERVICE_DESK | CUSTOM
+    string type
+    %% FK -> WORKSPACE.id (nullable)
+    string parentId
+    %% FK -> WORKSPACE.id (root ancestor)
+    string rootId
+    %% e.g. /P1/PG1/D1
+    string path
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% Detailed: WORKSPACE_MEMBERSHIP
+  WORKSPACE_MEMBERSHIP {
+    string id
+    %% FK -> WORKSPACE.id
+    string workspaceId
+    %% FK -> USER.id
+    string userId
+    %% ADMIN | USER | GUEST
+    string role
+    %% userId of grantor (optional)
+    string createdBy
+    datetime createdAt
+  }
+
+  %% Names only (linked)
+  ORG {}
+  USER {}

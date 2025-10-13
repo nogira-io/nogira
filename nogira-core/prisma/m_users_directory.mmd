@@ -1,0 +1,63 @@
+erDiagram
+  %% Relationships
+  USER ||--o{ PASSWORD_TOKEN : "has tokens"
+  DIRECTORY ||--o{ USER_DIRECTORY_ACCOUNT : "maps accounts"
+
+  %% Detailed: USER
+  USER {
+    string id
+    string email
+    %% bcrypt hash for INTERNAL dir (nullable for LDAP-only)
+    string password
+    %% USER | SYSTEM_ADMIN
+    string globalRole
+    boolean emailVerified
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% Detailed: DIRECTORY
+  DIRECTORY {
+    string id
+    %% FK -> ORG.id (managed in System diagram)
+    string orgId
+    string name
+    %% INTERNAL | LDAP
+    string type
+    boolean isDefault
+    boolean isActive
+    %% LDAP bindDN, url, baseDN, mapping, etc.
+    json config
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% Detailed: USER_DIRECTORY_ACCOUNT
+  USER_DIRECTORY_ACCOUNT {
+    string id
+    %% FK -> USER.id
+    string userId
+    %% FK -> DIRECTORY.id
+    string directoryId
+    %% login for that directory (email or uid)
+    string username
+    %% LDAP DN or uidNumber
+    string externalId
+    boolean isActive
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% Detailed: PASSWORD_TOKEN
+  PASSWORD_TOKEN {
+    string id
+    %% FK -> USER.id
+    string userId
+    string token
+    %% ACCOUNT_ACTIVATION | PASSWORD_RESET
+    string purpose
+    datetime expiresAt
+    boolean used
+    datetime createdAt
+    datetime usedAt
+  }
