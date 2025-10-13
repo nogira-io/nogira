@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
-// Get instance settings
-router.get('/', async (req, res) => {
+// Get instance settings (System Admin only)
+router.get('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const settings = await prisma.instanceSettings.findUnique({
       where: { id: 'INSTANCE' },
@@ -34,7 +35,7 @@ router.get('/', async (req, res) => {
 });
 
 // Update general settings
-router.patch('/', async (req, res) => {
+router.patch('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { applicationName, passwordTokenTTLHours, defaultTimezone } = req.body;
 
@@ -57,7 +58,7 @@ router.patch('/', async (req, res) => {
 });
 
 // Update SMTP configuration
-router.patch('/smtp', async (req, res) => {
+router.patch('/smtp', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { smtpHost, smtpPort, smtpUsername, smtpPassword, smtpSecure, fromEmail, fromName, replyToEmail } = req.body;
 
@@ -96,7 +97,7 @@ router.patch('/smtp', async (req, res) => {
 });
 
 // Test SMTP connection
-router.post('/smtp/test', async (req, res) => {
+router.post('/smtp/test', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { smtpHost, smtpPort, smtpUsername, smtpPassword, smtpSecure } = req.body;
 
@@ -116,7 +117,7 @@ router.post('/smtp/test', async (req, res) => {
 });
 
 // Delete SMTP configuration
-router.delete('/smtp', async (req, res) => {
+router.delete('/smtp', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     await prisma.instanceSettings.update({
       where: { id: 'INSTANCE' },

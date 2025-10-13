@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -64,7 +65,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/fields/:id - Get single field
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -89,7 +90,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/fields - Create field
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, key, type, uiHint, settings } = req.body;
 
@@ -143,7 +144,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/fields/:id - Update field
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, key, type, uiHint, settings } = req.body;
@@ -215,7 +216,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/fields/:id - Delete or deactivate field
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -264,7 +265,7 @@ router.delete('/:id', async (req, res) => {
 });
 
 // PATCH /api/fields/:id/deactivate - Deactivate field
-router.patch('/:id/deactivate', async (req, res) => {
+router.patch('/:id/deactivate', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -297,7 +298,7 @@ router.patch('/:id/deactivate', async (req, res) => {
 });
 
 // PATCH /api/fields/:id/activate - Activate field
-router.patch('/:id/activate', async (req, res) => {
+router.patch('/:id/activate', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

@@ -15,7 +15,7 @@ function authenticateToken(req: any, res: any, next: any) {
   }
 
   try {
-    const secret = process.env.JWT_SECRET || 'change-me-in-dev';
+    const secret = process.env.JWT_SECRET || 'dev-secret';
     const decoded = jwt.verify(token, secret) as any;
     req.user = decoded;
     next();
@@ -62,11 +62,12 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
     }
 
-    // Generate JWT
+    // Generate JWT with 48h expiry
+    const secret = process.env.JWT_SECRET || 'dev-secret';
     const token = jwt.sign(
       { userId: user.id, email: user.email, globalRole: user.globalRole },
-      process.env.JWT_SECRET || 'dev-secret',
-      { expiresIn: '24h' }
+      secret,
+      { expiresIn: '48h' }
     );
 
     return res.json({

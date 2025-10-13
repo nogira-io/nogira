@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -40,7 +41,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/field-schemes/:id - Get single scheme with fields
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -68,7 +69,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/field-schemes - Create field scheme
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, description } = req.body;
 
@@ -95,7 +96,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/field-schemes/:id - Update scheme metadata
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description } = req.body;
@@ -128,7 +129,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // PUT /api/field-schemes/:id/fields - Replace scheme fields
-router.put('/:id/fields', async (req, res) => {
+router.put('/:id/fields', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { fields } = req.body; // Array of { fieldId, required, hidden, orderIndex }
@@ -193,7 +194,7 @@ router.put('/:id/fields', async (req, res) => {
 });
 
 // DELETE /api/field-schemes/:id - Delete scheme
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

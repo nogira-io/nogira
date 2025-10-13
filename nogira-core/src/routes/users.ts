@@ -2,11 +2,12 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import prisma from '../prisma.js';
 import { sendActivationEmail } from '../services/email.js';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
-// Get all users
-router.get('/', async (req, res) => {
+// Get all users (System Admin only)
+router.get('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const users = await prisma.user.findMany({
       select: {
@@ -28,7 +29,7 @@ router.get('/', async (req, res) => {
 });
 
 // Create new user
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { email, fullName, password, globalRole, sendEmail } = req.body as {
       email?: string;
@@ -150,7 +151,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update user
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { email, globalRole, emailVerified } = req.body as {
@@ -188,7 +189,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // Delete user
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

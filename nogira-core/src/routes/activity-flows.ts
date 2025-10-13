@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -26,7 +27,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get flow by ID with full graph
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -61,7 +62,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create activity flow
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, description } = req.body as {
       name?: string;
@@ -153,7 +154,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update activity flow (auto-save draft)
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, definitionJson, nodes, transitions } = req.body as {
@@ -247,7 +248,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // Publish flow
-router.post('/:id/publish', async (req, res) => {
+router.post('/:id/publish', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -288,7 +289,7 @@ router.post('/:id/publish', async (req, res) => {
 });
 
 // Delete activity flow
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

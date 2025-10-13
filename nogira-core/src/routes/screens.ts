@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -53,7 +54,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/screens/:id - Get single screen
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -82,7 +83,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/screens - Create screen
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, screenType, description, fieldSchemeId } = req.body;
 
@@ -134,7 +135,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/screens/:id - Update screen metadata
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description } = req.body;
@@ -167,7 +168,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // PUT /api/screens/:id/fields - Replace screen fields
-router.put('/:id/fields', async (req, res) => {
+router.put('/:id/fields', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { fields } = req.body; // Array of { fieldId, orderIndex, required, isLocked }
@@ -256,7 +257,7 @@ router.put('/:id/fields', async (req, res) => {
 });
 
 // DELETE /api/screens/:id - Delete screen
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

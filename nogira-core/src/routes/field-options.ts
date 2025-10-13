@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
 
 // GET /api/fields/:fieldId/options - Get all options for a field
-router.get('/:fieldId/options', async (req, res) => {
+router.get('/:fieldId/options', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { fieldId } = req.params;
 
@@ -22,7 +23,7 @@ router.get('/:fieldId/options', async (req, res) => {
 });
 
 // POST /api/fields/:fieldId/options - Create option
-router.post('/:fieldId/options', async (req, res) => {
+router.post('/:fieldId/options', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { fieldId } = req.params;
     const { label, color } = req.body;
@@ -63,7 +64,7 @@ router.post('/:fieldId/options', async (req, res) => {
 });
 
 // PUT /api/field-options/:optionId - Update option
-router.put('/:optionId', async (req, res) => {
+router.put('/:optionId', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { optionId } = req.params;
     const { label, color } = req.body;
@@ -92,7 +93,7 @@ router.put('/:optionId', async (req, res) => {
 });
 
 // DELETE /api/field-options/:optionId - Delete option
-router.delete('/:optionId', async (req, res) => {
+router.delete('/:optionId', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { optionId } = req.params;
 
@@ -132,7 +133,7 @@ router.delete('/:optionId', async (req, res) => {
 });
 
 // PUT /api/fields/:fieldId/options/reorder - Reorder options
-router.put('/:fieldId/options/reorder', async (req, res) => {
+router.put('/:fieldId/options/reorder', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { fieldId } = req.params;
     const { options } = req.body; // Array of { optionId, orderIndex }

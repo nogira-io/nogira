@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -18,7 +19,7 @@ router.get('/', async (req, res) => {
 });
 
 // Create activity status
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, category, color, defaultDescription } = req.body as {
       name?: string;
@@ -71,7 +72,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update activity status
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, category, color, defaultDescription } = req.body as {
@@ -114,7 +115,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // Delete activity status
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

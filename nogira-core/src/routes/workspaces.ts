@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
+import { authenticateToken } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -196,6 +197,441 @@ router.delete('/:id', async (req, res) => {
   } catch (error) {
     console.error('Delete workspace error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Get available screen schemes for workspace
+router.get('/:id/screen-schemes', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify workspace exists
+    const workspace = await prisma.workspace.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!workspace) {
+      return res.status(404).json({ error: 'Workspace not found' });
+    }
+
+    // Return all screen schemes (any can be selected)
+    const screenSchemes = await prisma.screenScheme.findMany({
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        activityTypeSchemeId: true,
+        fieldSchemeId: true,
+        activityTypeScheme: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        fieldScheme: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    res.json(screenSchemes);
+  } catch (error) {
+    console.error('Get screen schemes error:', error);
+    res.status(500).json({ error: 'Failed to fetch screen schemes' });
+  }
+});
+
+// Get workspace schemes configuration (current schemes with details)
+router.get('/:id/schemes', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const workspace = await prisma.workspace.findUnique({
+      where: { id },
+      include: {
+        screenScheme: {
+          include: {
+            activityTypeScheme: {
+              include: {
+                levels: {
+                  include: {
+                    assignments: {
+                      include: {
+                        type: {
+                          select: {
+                            id: true,
+                            key: true,
+                            name: true,
+                            icon: true,
+                            color: true,
+                          },
+                        },
+                      },
+                      orderBy: { orderIndex: 'asc' },
+                    },
+                  },
+                  orderBy: { level: 'asc' },
+                },
+              },
+            },
+            fieldScheme: {
+              include: {
+                fields: {
+                  include: {
+                    field: {
+                      select: {
+                        id: true,
+                        key: true,
+                        name: true,
+                        type: true,
+                        isSystem: true,
+                      },
+                    },
+                  },
+                  orderBy: { orderIndex: 'asc' },
+                },
+              },
+            },
+            assignments: {
+              include: {
+                activityType: {
+                  select: {
+                    id: true,
+                    key: true,
+                    name: true,
+                    icon: true,
+                    color: true,
+                  },
+                },
+                screen: {
+                  select: {
+                    id: true,
+                    name: true,
+                    screenType: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        activityFlowSchema: {
+          include: {
+            assignments: {
+              include: {
+                activityType: {
+                  select: {
+                    id: true,
+                    key: true,
+                    name: true,
+                    icon: true,
+                    color: true,
+                  },
+                },
+                flow: {
+                  select: {
+                    id: true,
+                    name: true,
+                    version: true,
+                    isDraft: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            activities: true,
+          },
+        },
+      },
+    });
+
+    if (!workspace) {
+      return res.status(404).json({ error: 'Workspace not found' });
+    }
+
+    res.json({
+      screenScheme: workspace.screenScheme,
+      activityTypeScheme: workspace.screenScheme?.activityTypeScheme || null,
+      fieldScheme: workspace.screenScheme?.fieldScheme || null,
+      activityFlowSchema: workspace.activityFlowSchema,
+      hasActivities: workspace._count.activities > 0,
+    });
+  } catch (error) {
+    console.error('Get workspace schemes error:', error);
+    res.status(500).json({ error: 'Failed to fetch workspace schemes' });
+  }
+});
+
+// Update workspace schemes configuration
+router.put('/:id/schemes', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { screenSchemeId, activityFlowSchemaId } = req.body;
+
+    if (!screenSchemeId) {
+      return res.status(400).json({ error: 'screenSchemeId is required' });
+    }
+
+    // Check if workspace has activities
+    const activityCount = await prisma.activity.count({
+      where: { workspaceId: id },
+    });
+
+    if (activityCount > 0) {
+      return res.status(400).json({ 
+        error: 'Cannot change schemes for workspace with existing activities. Coming soon.' 
+      });
+    }
+
+    // Fetch the selected screen scheme to get its activityTypeSchemeId
+    const screenScheme = await prisma.screenScheme.findUnique({
+      where: { id: screenSchemeId },
+      select: { 
+        id: true,
+        activityTypeSchemeId: true,
+      },
+    });
+
+    if (!screenScheme) {
+      return res.status(404).json({ error: 'Screen scheme not found' });
+    }
+
+    // If activityFlowSchemaId provided, validate it
+    if (activityFlowSchemaId) {
+      const flowSchema = await prisma.activityFlowSchema.findUnique({
+        where: { id: activityFlowSchemaId },
+        select: { id: true },
+      });
+
+      if (!flowSchema) {
+        return res.status(404).json({ error: 'Activity flow schema not found' });
+      }
+    }
+
+    // Update workspace with new schemes
+    const workspace = await prisma.workspace.update({
+      where: { id },
+      data: {
+        screenSchemeId,
+        activityTypeSchemeId: screenScheme.activityTypeSchemeId,
+        activityFlowSchemaId: activityFlowSchemaId || null,
+      },
+      include: {
+        screenScheme: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        activityTypeScheme: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        activityFlowSchema: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
+
+    res.json({
+      success: true,
+      workspace,
+    });
+  } catch (error) {
+    console.error('Update workspace schemes error:', error);
+    res.status(500).json({ error: 'Failed to update workspace schemes' });
+  }
+});
+
+// Get activities for a workspace (paginated)
+router.get('/:id/activities', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { limit = '20', offset = '0' } = req.query;
+
+    const activities = await prisma.activity.findMany({
+      where: { workspaceId: id },
+      include: {
+        activityType: {
+          select: {
+            key: true,
+            name: true,
+            icon: true,
+            color: true,
+          },
+        },
+        currentStatus: {
+          select: {
+            key: true,
+            name: true,
+            color: true,
+            category: true,
+          },
+        },
+        reporter: {
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+          },
+        },
+        assignee: {
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: parseInt(limit as string),
+      skip: parseInt(offset as string),
+    });
+
+    const total = await prisma.activity.count({
+      where: { workspaceId: id },
+    });
+
+    res.json({
+      activities,
+      total,
+      limit: parseInt(limit as string),
+      offset: parseInt(offset as string),
+    });
+  } catch (error) {
+    console.error('Get activities error:', error);
+    res.status(500).json({ error: 'Failed to fetch activities' });
+  }
+});
+
+// Get available activity types for workspace
+router.get('/:id/activity-type-options', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const workspace = await prisma.workspace.findUnique({
+      where: { id },
+      select: {
+        activityTypeSchemeId: true,
+        activityTypeScheme: {
+          include: {
+            levels: {
+              include: {
+                assignments: {
+                  include: {
+                    type: {
+                      select: {
+                        id: true,
+                        key: true,
+                        name: true,
+                        icon: true,
+                        color: true,
+                        description: true,
+                      },
+                    },
+                  },
+                  orderBy: { orderIndex: 'asc' },
+                },
+              },
+              orderBy: { level: 'asc' },
+            },
+          },
+        },
+      },
+    });
+
+    if (!workspace) {
+      return res.status(404).json({ error: 'Workspace not found' });
+    }
+
+    if (!workspace.activityTypeSchemeId) {
+      return res.status(400).json({ error: 'Workspace does not have an Activity Type Scheme configured' });
+    }
+
+    // Flatten all types from all levels
+    const types = workspace.activityTypeScheme?.levels.flatMap(level =>
+      level.assignments.map(a => a.type)
+    ) || [];
+
+    res.json(types);
+  } catch (error) {
+    console.error('Get activity type options error:', error);
+    res.status(500).json({ error: 'Failed to fetch activity type options' });
+  }
+});
+
+// Get screen fields for a specific activity type in workspace
+router.get('/:id/screens/for-type/:activityTypeId', async (req, res) => {
+  try {
+    const { id, activityTypeId } = req.params;
+
+    const workspace = await prisma.workspace.findUnique({
+      where: { id },
+      select: {
+        screenSchemeId: true,
+        screenScheme: {
+          include: {
+            assignments: {
+              where: {
+                activityTypeId,
+              },
+              include: {
+                screen: {
+                  include: {
+                    fields: {
+                      include: {
+                        field: {
+                          include: {
+                            options: {
+                              orderBy: { orderIndex: 'asc' },
+                            },
+                          },
+                        },
+                      },
+                      orderBy: { orderIndex: 'asc' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!workspace) {
+      return res.status(404).json({ error: 'Workspace not found' });
+    }
+
+    if (!workspace.screenSchemeId) {
+      return res.status(400).json({ error: 'Workspace does not have a Screen Scheme configured' });
+    }
+
+    const assignment = workspace.screenScheme?.assignments[0];
+    if (!assignment) {
+      return res.status(404).json({ error: 'No screen configured for this activity type' });
+    }
+
+    res.json({
+      screenId: assignment.screen.id,
+      screenName: assignment.screen.name,
+      fields: assignment.screen.fields,
+    });
+  } catch (error) {
+    console.error('Get screen for type error:', error);
+    res.status(500).json({ error: 'Failed to fetch screen fields' });
   }
 });
 

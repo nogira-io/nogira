@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
-// Get all schemes
-router.get('/', async (req, res) => {
+// Get all schemes (System Admin only)
+router.get('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const schemes = await prisma.activityTypeScheme.findMany({
       include: {
@@ -34,7 +35,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get scheme by ID with full hierarchy
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -67,7 +68,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create scheme
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, description, maxLevels, isDefault } = req.body as {
       name?: string;
@@ -103,7 +104,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update scheme
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, maxLevels, isDefault } = req.body;
@@ -134,7 +135,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // Update scheme levels and assignments
-router.put('/:id/levels', async (req, res) => {
+router.put('/:id/levels', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { levels } = req.body as {
@@ -186,7 +187,7 @@ router.put('/:id/levels', async (req, res) => {
 });
 
 // Delete scheme
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

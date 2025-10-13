@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -54,7 +55,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/activity-flow-schemas/:id - Get single flow schema with full details
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -109,7 +110,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/activity-flow-schemas - Create new flow schema
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, activityTypeSchemeId, assignments } = req.body;
 
@@ -164,7 +165,7 @@ router.post('/', async (req, res) => {
 });
 
 // PATCH /api/activity-flow-schemas/:id - Update flow schema
-router.patch('/:id', async (req, res) => {
+router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, activityTypeSchemeId, assignments } = req.body;
@@ -227,7 +228,7 @@ router.patch('/:id', async (req, res) => {
 });
 
 // POST /api/activity-flow-schemas/:id/clone - Clone flow schema
-router.post('/:id/clone', async (req, res) => {
+router.post('/:id/clone', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -285,7 +286,7 @@ router.post('/:id/clone', async (req, res) => {
 });
 
 // DELETE /api/activity-flow-schemas/:id - Delete flow schema
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

@@ -1,0 +1,25 @@
+erDiagram
+  WORKSPACE ||--o{ ACTIVITY : contains
+  ACTIVITY_TYPE ||--o{ ACTIVITY : typed_as
+  USER ||--o{ ACTIVITY : reported_by
+  USER ||--o{ ACTIVITY : assigned_to
+  ACTIVITY_STATUS ||--o{ ACTIVITY : current_status
+
+  %% Workspace config (what drives the Activity form)
+  WORKSPACE }o--|| ACTIVITY_TYPE_SCHEME : uses_types
+  WORKSPACE }o--|| SCREEN_SCHEME : uses_screens
+  SCREEN_SCHEME ||--o{ SCREEN_ASSIGNMENT : maps_types_to_screens
+  ACTIVITY_TYPE ||--o{ SCREEN_ASSIGNMENT : assigned_type
+  SCREEN ||--o{ SCREEN_ASSIGNMENT : selected_screen
+
+  %% Screens & fields (what the form shows)
+  SCREEN ||--o{ SCREEN_FIELD : contains_fields
+  FIELD_DEFINITION ||--o{ SCREEN_FIELD : placed_as
+  FIELD_DEFINITION ||--o{ FIELD_OPTION : has_options
+
+  %% Activity values + attachments
+  ACTIVITY ||--o{ ACTIVITY_FIELD_VALUE : has_values
+  FIELD_DEFINITION ||--o{ ACTIVITY_FIELD_VALUE : typed_by
+  FIELD_OPTION ||--o{ ACTIVITY_FIELD_OPTION_VALUE : multi_select_values
+  USER ||--o{ ACTIVITY_FIELD_USER_VALUE : multi_user_values
+  ACTIVITY ||--o{ ACTIVITY_ATTACHMENT : has_attachments

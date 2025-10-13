@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -53,7 +54,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/screen-schemes/:id - Get single scheme
-router.get('/:id', async (req, res) => {
+router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -92,7 +93,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/screen-schemes - Create scheme
-router.post('/', async (req, res) => {
+router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { name, description, activityTypeSchemeId, fieldSchemeId } = req.body;
 
@@ -127,7 +128,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/screen-schemes/:id - Update scheme metadata
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, activityTypeSchemeId, fieldSchemeId } = req.body;
@@ -170,7 +171,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // PUT /api/screen-schemes/:id/assignments - Update assignments
-router.put('/:id/assignments', async (req, res) => {
+router.put('/:id/assignments', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { assignments } = req.body; // Array of { activityTypeId, screenId }
@@ -242,7 +243,7 @@ router.put('/:id/assignments', async (req, res) => {
 });
 
 // DELETE /api/screen-schemes/:id - Delete scheme
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

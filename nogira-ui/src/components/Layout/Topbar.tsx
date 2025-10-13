@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Package, User, LogOut, Folders, FolderPlus, FolderCog } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import CreateWorkspaceModal from '../CreateWorkspaceModal';
+import CreateActivityModal from '../CreateActivityModal';
+import { logout } from '../../utils/auth';
 
 export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createWorkspaceModalOpen, setCreateWorkspaceModalOpen] = useState(false);
+  const [createActivityModalOpen, setCreateActivityModalOpen] = useState(false);
   const navigate = useNavigate();
+  const { workspaceId } = useParams<{ workspaceId?: string }>();
 
   const handleMenuClick = (path: string) => {
     setSettingsOpen(false);
@@ -20,19 +25,14 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
   };
 
   const handleLogout = () => {
-    setProfileOpen(false);
-    // Clear any stored auth tokens
-    localStorage.removeItem('token');
-    sessionStorage.clear();
-    // Redirect to login
-    navigate('/login');
+    logout();
   };
 
   return (
     <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 16px', borderBottom: '1px solid #EAECF0' }}>
       {/* Right side: Create + Search + Settings + Avatar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button style={createBtnStyle} onClick={() => setCreateModalOpen(true)}>
+        <button style={createBtnStyle} onClick={() => setCreateActivityModalOpen(true)}>
           <Plus size={16} />
           <span>Create</span>
         </button>
@@ -48,7 +48,7 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
           </button>
           {settingsOpen && (
             <div style={dropdownStyle} onMouseLeave={() => setSettingsOpen(false)}>
-              <div style={menuItem} onClick={() => { setSettingsOpen(false); setCreateModalOpen(true); }}>
+              <div style={menuItem} onClick={() => { setSettingsOpen(false); setCreateWorkspaceModalOpen(true); }}>
                 <FolderPlus size={16} /> Create workspace
               </div>
               <div style={menuItem} onClick={() => handleMenuClick('/settings/workspaces')}>
@@ -99,12 +99,27 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
       </div>
 
       <CreateWorkspaceModal
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        isOpen={createWorkspaceModalOpen}
+        onClose={() => setCreateWorkspaceModalOpen(false)}
         onCreated={() => {
+          setCreateWorkspaceModalOpen(false);
           // Optionally refresh workspace list
           console.log('Workspace created successfully');
         }}
+      />
+
+      <CreateActivityModal
+        open={createActivityModalOpen}
+        onClose={() => setCreateActivityModalOpen(false)}
+        onSuccess={() => {
+          setCreateActivityModalOpen(false);
+          // Refresh if on activity list page
+          if (workspaceId) {
+            navigate(`/workspaces/${workspaceId}/activities`);
+            window.location.reload();
+          }
+        }}
+        defaultWorkspaceId={workspaceId}
       />
     </header>
   );
