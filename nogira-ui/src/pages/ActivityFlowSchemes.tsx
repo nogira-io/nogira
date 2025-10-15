@@ -23,7 +23,7 @@ type ActivityFlowSchema = {
     flow: {
       id: string;
       name: string;
-      version: number;
+      latestPublishedVersionNumber: number;
     };
   }>;
   _count: {
@@ -123,13 +123,9 @@ export default function ActivityFlowSchemes() {
   };
 
   const renderMappings = (assignments: ActivityFlowSchema['assignments']) => {
-    const displayCount = 3;
-    const displayed = assignments.slice(0, displayCount);
-    const remaining = assignments.length - displayCount;
-
     return (
       <div style={{ fontSize: 13, color: '#344054' }}>
-        {displayed.map((assignment, index) => (
+        {assignments.map((assignment, index) => (
           <div key={assignment.id} style={{ marginBottom: 4 }}>
             <span style={{ 
               display: 'inline-flex', 
@@ -153,15 +149,10 @@ export default function ActivityFlowSchemes() {
               </span>
               <span style={{ fontWeight: 500 }}>{assignment.activityType.name}</span>
               <span style={{ color: '#667085' }}>→</span>
-              <span>{assignment.flow.name} v{assignment.flow.version}</span>
+              <span>{assignment.flow.name} (v{assignment.flow.latestPublishedVersionNumber})</span>
             </span>
           </div>
         ))}
-        {remaining > 0 && (
-          <div style={{ color: '#667085', fontSize: 12, marginTop: 4 }}>
-            +{remaining} more
-          </div>
-        )}
       </div>
     );
   };

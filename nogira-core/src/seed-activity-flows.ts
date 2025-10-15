@@ -112,6 +112,25 @@ const defaultFlows: FlowDefinition[] = [
       { fromStatusKey: 'DONE', toStatusKey: 'OPEN', label: 'Reopen', fromPort: 'TOP_LEFT', toPort: 'RIGHT_BOTTOM' },
     ],
   },
+  {
+    name: 'DEFAULT: Task Workflow',
+    description: 'Simple task management workflow with To Do, In Progress, and Done states',
+    nodes: [
+      { statusKey: null, posX: 135, posY: -150 }, // Start
+      { statusKey: 'TODO', posX: 300, posY: 15 },
+      { statusKey: 'IN_PROGRESS', posX: 300, posY: 360 },
+      { statusKey: 'DONE', posX: 660, posY: 195 },
+    ],
+    transitions: [
+      { fromStatusKey: null, toStatusKey: 'TODO', label: 'To Do', fromPort: 'BOTTOM_CENTER', toPort: 'LEFT_CENTER' },
+      { fromStatusKey: 'TODO', toStatusKey: 'IN_PROGRESS', label: 'In Progress', fromPort: 'BOTTOM_RIGHT', toPort: 'TOP_RIGHT' },
+      { fromStatusKey: 'IN_PROGRESS', toStatusKey: 'TODO', label: 'To Do', fromPort: 'TOP_LEFT', toPort: 'BOTTOM_LEFT' },
+      { fromStatusKey: 'IN_PROGRESS', toStatusKey: 'DONE', label: 'Done', fromPort: 'RIGHT_TOP', toPort: 'BOTTOM_LEFT' },
+      { fromStatusKey: 'DONE', toStatusKey: 'IN_PROGRESS', label: 'In Progress', fromPort: 'BOTTOM_RIGHT', toPort: 'RIGHT_BOTTOM' },
+      { fromStatusKey: 'TODO', toStatusKey: 'DONE', label: 'Done', fromPort: 'RIGHT_BOTTOM', toPort: 'TOP_LEFT' },
+      { fromStatusKey: 'DONE', toStatusKey: 'TODO', label: 'To Do', fromPort: 'TOP_RIGHT', toPort: 'RIGHT_TOP' },
+    ],
+  },
 ];
 
 export async function seedActivityFlows() {

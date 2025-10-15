@@ -1,47 +1,93 @@
 import prisma from './prisma.js';
 
-type SchemeDefinition = {
+type FlowSchemeDefinition = {
   name: string;
   description: string;
-  typeKeys: string[];
-  flowName: string;
+  typeSchemeKey: string; // Key of existing ActivityTypeScheme
+  mappings: Array<{
+    activityTypeKey: string;
+    flowName: string;
+  }>;
 };
 
-const defaultSchemes: SchemeDefinition[] = [
+const defaultFlowSchemes: FlowSchemeDefinition[] = [
   {
-    name: 'DEFAULT: Software Development',
-    description: 'Standard workflow for development activities',
-    typeKeys: ['STORY', 'TASK', 'BUG', 'SUB_TASK'],
-    flowName: 'DEFAULT: Software Delivery Workflow',
+    name: 'DEFAULT: Development Flow Scheme',
+    description: 'Development workflows for agile teams',
+    typeSchemeKey: 'DEFAULT: Development Type Scheme',
+    mappings: [
+      { activityTypeKey: 'STORY', flowName: 'DEFAULT: Software Delivery Workflow' },
+      { activityTypeKey: 'TASK', flowName: 'DEFAULT: Software Delivery Workflow' },
+      { activityTypeKey: 'BUG', flowName: 'DEFAULT: Software Delivery Workflow' },
+      { activityTypeKey: 'SUB_TASK', flowName: 'DEFAULT: Task Workflow' },
+    ],
   },
   {
-    name: 'DEFAULT: Service Desk',
-    description: 'Customer support and incident management workflow',
-    typeKeys: ['INCIDENT', 'PROBLEM', 'REQUEST', 'CHANGE'],
-    flowName: 'DEFAULT: Service Desk Workflow',
+    name: 'DEFAULT: Generic Flow Scheme',
+    description: 'Simple workflows for general use',
+    typeSchemeKey: 'DEFAULT: Generic Type Scheme',
+    mappings: [
+      { activityTypeKey: 'TASK', flowName: 'DEFAULT: Simplified Universal Workflow' },
+      { activityTypeKey: 'SUB_TASK', flowName: 'DEFAULT: Task Workflow' },
+    ],
   },
   {
-    name: 'DEFAULT: Project & Planning',
-    description: 'Workflow for portfolio and planning activities',
-    typeKeys: ['THEME', 'EPIC', 'INITIATIVE', 'FEATURE', 'DELIVERABLE', 'ACTION', 'RISK', 'MILESTONE'],
-    flowName: 'DEFAULT: Project & Planning Workflow',
+    name: 'DEFAULT: Portfolio Flow Scheme',
+    description: 'Strategic planning workflows',
+    typeSchemeKey: 'DEFAULT: Portfolio Type Scheme',
+    mappings: [
+      { activityTypeKey: 'THEME', flowName: 'DEFAULT: Project & Planning Workflow' },
+      { activityTypeKey: 'EPIC', flowName: 'DEFAULT: Project & Planning Workflow' },
+      { activityTypeKey: 'INITIATIVE', flowName: 'DEFAULT: Project & Planning Workflow' },
+    ],
   },
   {
-    name: 'DEFAULT: Universal',
-    description: 'Simple three-state workflow for any activity type',
-    typeKeys: [], // No specific types, available for all
-    flowName: 'DEFAULT: Simplified Universal Workflow',
+    name: 'DEFAULT: Program Flow Scheme',
+    description: 'Program management workflows',
+    typeSchemeKey: 'DEFAULT: Program Type Scheme',
+    mappings: [
+      { activityTypeKey: 'FEATURE', flowName: 'DEFAULT: Project & Planning Workflow' },
+    ],
+  },
+  {
+    name: 'DEFAULT: Project Flow Scheme',
+    description: 'Project management workflows',
+    typeSchemeKey: 'DEFAULT: Project Type Scheme',
+    mappings: [
+      { activityTypeKey: 'PROJECT', flowName: 'DEFAULT: Project & Planning Workflow' },
+      { activityTypeKey: 'DELIVERABLE', flowName: 'DEFAULT: Project & Planning Workflow' },
+      { activityTypeKey: 'MILESTONE', flowName: 'DEFAULT: Project & Planning Workflow' },
+    ],
+  },
+  {
+    name: 'DEFAULT: Service Desk Flow Scheme',
+    description: 'Customer support and incident workflows',
+    typeSchemeKey: 'DEFAULT: Service Desk Type Scheme',
+    mappings: [
+      { activityTypeKey: 'INCIDENT', flowName: 'DEFAULT: Service Desk Workflow' },
+      { activityTypeKey: 'PROBLEM', flowName: 'DEFAULT: Service Desk Workflow' },
+      { activityTypeKey: 'REQUEST', flowName: 'DEFAULT: Service Desk Workflow' },
+      { activityTypeKey: 'CHANGE', flowName: 'DEFAULT: Service Desk Workflow' },
+    ],
+  },
+  {
+    name: 'DEFAULT: Software Flow Scheme',
+    description: 'Complete software development workflows',
+    typeSchemeKey: 'DEFAULT: Software Type Scheme',
+    mappings: [
+      { activityTypeKey: 'FEATURE', flowName: 'DEFAULT: Software Delivery Workflow' },
+      { activityTypeKey: 'STORY', flowName: 'DEFAULT: Software Delivery Workflow' },
+      { activityTypeKey: 'TASK', flowName: 'DEFAULT: Software Delivery Workflow' },
+      { activityTypeKey: 'BUG', flowName: 'DEFAULT: Software Delivery Workflow' },
+      { activityTypeKey: 'SUB_TASK', flowName: 'DEFAULT: Task Workflow' },
+    ],
   },
 ];
 
 export async function seedActivityFlowSchemas() {
   console.log('🌱 Seeding default activity flow schemas...');
 
-  // Note: Flow schemas require an ActivityTypeScheme to exist first
-  // For now, we'll create schemas without type scheme references (minimal seeding)
-  // Full type→flow mapping will be handled when user creates type schemes
-
-  for (const schemeDef of defaultSchemes) {
+  for (const schemeDef of defaultFlowSchemes) {
     // Check if schema already exists
     const existing = await prisma.activityFlowSchema.findFirst({
       where: { name: schemeDef.name },
@@ -52,78 +98,62 @@ export async function seedActivityFlowSchemas() {
       continue;
     }
 
-    // Find the target flow
-    const flow = await prisma.activityFlow.findFirst({
-      where: { name: schemeDef.flowName },
+    // Find the activity type scheme
+    const typeScheme = await prisma.activityTypeScheme.findFirst({
+      where: { name: schemeDef.typeSchemeKey },
     });
 
-    if (!flow) {
-      console.warn(`  ⚠️  Flow "${schemeDef.flowName}" not found, skipping schema "${schemeDef.name}"`);
+    if (!typeScheme) {
+      console.warn(`  ⚠️  Type scheme "${schemeDef.typeSchemeKey}" not found, skipping flow schema "${schemeDef.name}"`);
       continue;
-    }
-
-    // Find activity types
-    const activityTypes = await prisma.activityType.findMany({
-      where: schemeDef.typeKeys.length > 0
-        ? { key: { in: schemeDef.typeKeys } }
-        : undefined, // If empty, get all types
-    });
-
-    if (activityTypes.length === 0 && schemeDef.typeKeys.length > 0) {
-      console.warn(`  ⚠️  No activity types found for schema "${schemeDef.name}", skipping`);
-      continue;
-    }
-
-    // Create a basic ActivityTypeScheme for this flow schema
-    // (requirement: flowSchemas need a typeScheme reference)
-    const typeScheme = await prisma.activityTypeScheme.create({
-      data: {
-        name: schemeDef.name.replace('DEFAULT: ', 'DEFAULT Type Scheme: '),
-        description: `Auto-generated type scheme for ${schemeDef.name}`,
-        maxLevels: 1,
-      },
-    });
-
-    // Add types to the scheme at level 0
-    if (activityTypes.length > 0) {
-      const level = await prisma.activityTypeSchemeLevel.create({
-        data: {
-          schemeId: typeScheme.id,
-          level: 0,
-        },
-      });
-
-      for (let i = 0; i < activityTypes.length; i++) {
-        await prisma.activityTypeSchemeAssignment.create({
-          data: {
-            schemeLevelId: level.id,
-            typeId: activityTypes[i].id,
-            orderIndex: i,
-          },
-        });
-      }
     }
 
     // Create flow schema
     const flowSchema = await prisma.activityFlowSchema.create({
       data: {
         name: schemeDef.name,
+        description: schemeDef.description,
         activityTypeSchemeId: typeScheme.id,
       },
     });
 
-    // Create flow assignments (map each type to the flow)
-    for (const activityType of activityTypes) {
+    // Create flow assignments (map each type to its flow)
+    let assignmentCount = 0;
+    for (const mapping of schemeDef.mappings) {
+      // Find activity type
+      const activityType = await prisma.activityType.findUnique({
+        where: { key: mapping.activityTypeKey },
+      });
+
+      if (!activityType) {
+        console.warn(`  ⚠️  Activity type "${mapping.activityTypeKey}" not found, skipping mapping`);
+        continue;
+      }
+
+      // Find flow
+      const flow = await prisma.activityFlow.findFirst({
+        where: { name: mapping.flowName },
+      });
+
+      if (!flow) {
+        console.warn(`  ⚠️  Flow "${mapping.flowName}" not found, skipping mapping`);
+        continue;
+      }
+
+      // Create assignment
       await prisma.activityFlowAssignment.create({
         data: {
           flowSchemaId: flowSchema.id,
           activityTypeId: activityType.id,
           flowId: flow.id,
+          pinnedVersionNumber: null, // Use latest by default
         },
       });
+
+      assignmentCount++;
     }
 
-    console.log(`  ✓ Created flow schema: ${schemeDef.name} (${activityTypes.length} types → ${flow.name})`);
+    console.log(`  ✓ Created flow schema: ${schemeDef.name} (${assignmentCount} type→flow mappings)`);
   }
 
   console.log('✅ Activity flow schemas seeded');
@@ -141,4 +171,3 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       process.exit(1);
     });
 }
-
