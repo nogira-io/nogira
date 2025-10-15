@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Edit, Trash2, X, PenLine } from 'lucide-react';
+import { Plus, Edit, Trash2, X } from 'lucide-react';
 
 type ActivityStatus = {
   id: string;
@@ -34,6 +34,11 @@ export default function ActivityStatuses() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingStatus, setEditingStatus] = useState<ActivityStatus | null>(null);
+  const [deleteModal, setDeleteModal] = useState<{
+    status: ActivityStatus;
+    flows: Array<{ id: string; name: string; version: number }>;
+  } | null>(null);
+  const [deleteConfirmName, setDeleteConfirmName] = useState('');
 
   // Form state
   const [name, setName] = useState('');
@@ -41,7 +46,9 @@ export default function ActivityStatuses() {
   const [color, setColor] = useState('gray');
   const [defaultDescription, setDefaultDescription] = useState('');
   const [error, setError] = useState('');
+  const [duplicateError, setDuplicateError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [editStatusFlows, setEditStatusFlows] = useState<Array<{ id: string; name: string; version: number }>>([]);
 
   useEffect(() => {
     fetchStatuses();
@@ -76,17 +83,64 @@ export default function ActivityStatuses() {
     setColor('gray');
     setDefaultDescription('');
     setError('');
+    setDuplicateError('');
     setModalOpen(true);
   };
 
-  const handleEdit = (status: ActivityStatus) => {
+  const handleEdit = async (status: ActivityStatus) => {
     setEditingStatus(status);
     setName(status.name);
     setCategory(status.category);
     setColor(status.color || 'gray');
     setDefaultDescription(status.defaultDescription);
     setError('');
+    setDuplicateError('');
+    
+    // Fetch usage for edit modal
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      const token = localStorage.getItem('token');
+      const headers: HeadersInit = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${base}/api/activity-statuses/${status.id}/usage`, {
+        credentials: 'include',
+        headers,
+      });
+
+      if (response.ok) {
+        const { flows } = await response.json();
+        setEditStatusFlows(flows || []);
+      } else {
+        setEditStatusFlows([]);
+      }
+    } catch (error) {
+      console.error('Error fetching status usage:', error);
+      setEditStatusFlows([]);
+    }
+    
     setModalOpen(true);
+  };
+
+  // Check for duplicate status name (KEY-based)
+  const checkDuplicate = (statusName: string) => {
+    if (!statusName.trim()) {
+      setDuplicateError('');
+      return false;
+    }
+
+    const generatedKey = statusName.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+    const duplicate = statuses.find(s => 
+      s.key === generatedKey && (!editingStatus || s.id !== editingStatus.id)
+    );
+
+    if (duplicate) {
+      setDuplicateError(`A status with this name already exists: "${duplicate.name}"`);
+      return true;
+    }
+
+    setDuplicateError('');
+    return false;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -129,8 +183,39 @@ export default function ActivityStatuses() {
     }
   };
 
-  const handleDelete = async (status: ActivityStatus) => {
-    if (!confirm(`Delete status "${status.name}"?\n\nThis will fail if the status is used in any flow.`)) return;
+  const handleDeleteClick = async (status: ActivityStatus) => {
+    // Check if status is used in flows
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      const token = localStorage.getItem('token');
+      const headers: HeadersInit = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const response = await fetch(`${base}/api/activity-statuses/${status.id}/usage`, {
+        credentials: 'include',
+        headers,
+      });
+
+      if (!response.ok) {
+        alert('Failed to check status usage');
+        return;
+      }
+
+      const { flows } = await response.json();
+      setDeleteModal({ status, flows: flows || [] });
+      setDeleteConfirmName('');
+    } catch (error) {
+      console.error('Error checking status usage:', error);
+      alert('Network error. Please try again.');
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteModal) return;
+
+    if (deleteConfirmName !== deleteModal.status.name) {
+      return; // Name doesn't match, button should be disabled
+    }
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
@@ -138,7 +223,7 @@ export default function ActivityStatuses() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-statuses/${status.id}`, {
+      const response = await fetch(`${base}/api/activity-statuses/${deleteModal.status.id}`, {
         method: 'DELETE',
         credentials: 'include',
         headers,
@@ -150,6 +235,8 @@ export default function ActivityStatuses() {
         return;
       }
 
+      setDeleteModal(null);
+      setDeleteConfirmName('');
       fetchStatuses();
     } catch (error) {
       console.error('Delete error:', error);
@@ -229,17 +316,8 @@ export default function ActivityStatuses() {
                     <span style={categoryBadgeStyle}>{status.category}</span>
                   </td>
                   <td style={cellStyle}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <div style={{ fontSize: 13, color: '#667085', maxWidth: 300, flex: 1 }}>
-                        {status.defaultDescription || '-'}
-                      </div>
-                      <button 
-                        onClick={() => handleEdit(status)} 
-                        style={{ ...iconBtnStyle, padding: 2 }} 
-                        title="Edit description"
-                      >
-                        <PenLine size={14} />
-                      </button>
+                    <div style={{ fontSize: 13, color: '#667085', maxWidth: 300 }}>
+                      {status.defaultDescription || '-'}
                     </div>
                   </td>
                   <td style={{ ...cellStyle, textAlign: 'right' }}>
@@ -248,7 +326,7 @@ export default function ActivityStatuses() {
                         <Edit size={16} />
                       </button>
                       <button 
-                        onClick={() => handleDelete(status)} 
+                        onClick={() => handleDeleteClick(status)} 
                         style={deleteBtnStyle} 
                         title="Delete status"
                       >
@@ -260,6 +338,101 @@ export default function ActivityStatuses() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteModal && (
+        <div style={overlayStyle} onClick={() => setDeleteModal(null)}>
+          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+            <div style={headerStyle}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#B42318' }}>
+                Delete Activity Status
+              </h3>
+              <button onClick={() => setDeleteModal(null)} style={closeBtnStyle}>
+                <X size={20} />
+              </button>
+            </div>
+
+            {deleteModal.flows.length > 0 ? (
+              <div>
+                <p style={{ fontSize: 14, color: '#344054', marginBottom: 16 }}>
+                  Cannot delete status <strong>"{deleteModal.status.name}"</strong> because it is used in the following activity flows:
+                </p>
+                <div style={{ 
+                  maxHeight: 200, 
+                  overflowY: 'auto', 
+                  border: '1px solid #EAECF0', 
+                  borderRadius: 6, 
+                  padding: 12,
+                  background: '#F9FAFB',
+                  marginBottom: 16,
+                }}>
+                  {deleteModal.flows.map((flow) => (
+                    <div key={flow.id} style={{ marginBottom: 8 }}>
+                      <a
+                        href={`/settings/activity-flows/${flow.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          color: '#3B82F6',
+                          textDecoration: 'none',
+                          fontSize: 13,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        • {flow.name} v{flow.version}
+                        <span style={{ fontSize: 11, color: '#667085' }}>↗</span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+                <p style={{ fontSize: 13, color: '#667085', marginBottom: 20 }}>
+                  Please remove this status from the flows above before deleting it.
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button onClick={() => setDeleteModal(null)} style={cancelBtnStyle}>
+                    Close
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p style={{ fontSize: 14, color: '#344054', marginBottom: 16 }}>
+                  Are you sure you want to delete <strong>"{deleteModal.status.name}"</strong>?
+                </p>
+                <p style={{ fontSize: 13, color: '#667085', marginBottom: 16 }}>
+                  This action cannot be undone. Type the status name to confirm:
+                </p>
+                <input
+                  type="text"
+                  value={deleteConfirmName}
+                  onChange={(e) => setDeleteConfirmName(e.target.value)}
+                  placeholder={deleteModal.status.name}
+                  style={inputStyle}
+                  autoFocus
+                />
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 20 }}>
+                  <button onClick={() => setDeleteModal(null)} style={cancelBtnStyle}>
+                    Cancel
+                  </button>
+                  <button 
+                    onClick={handleDeleteConfirm}
+                    style={{
+                      ...deleteBtnStyleLarge,
+                      opacity: deleteConfirmName === deleteModal.status.name ? 1 : 0.5,
+                      cursor: deleteConfirmName === deleteModal.status.name ? 'pointer' : 'not-allowed',
+                    }}
+                    disabled={deleteConfirmName !== deleteModal.status.name}
+                  >
+                    Delete Status
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -284,72 +457,76 @@ export default function ActivityStatuses() {
                 <input
                   type="text"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    checkDuplicate(e.target.value);
+                  }}
                   placeholder="e.g., In Review"
-                  style={inputStyle}
+                  style={{
+                    ...inputStyle,
+                    borderColor: duplicateError ? '#FDA29B' : '#EAECF0',
+                  }}
                   required
                 />
                 <div style={{ fontSize: 12, color: '#667085', marginTop: 4 }}>
                   Key will be auto-generated: {name ? name.toUpperCase().replace(/[^A-Z0-9]+/g, '_') : '-'}
                 </div>
+                {duplicateError && (
+                  <div style={{ fontSize: 12, color: '#B42318', marginTop: 4 }}>
+                    {duplicateError}
+                  </div>
+                )}
               </div>
 
               <div>
-                <label style={labelStyle}>Category *</label>
-                <select 
-                  value={category} 
-                  onChange={(e) => {
-                    const newCategory = e.target.value as any;
-                    setCategory(newCategory);
-                    // Auto-set color based on category
-                    if (newCategory === 'TODO') setColor('gray');
-                    else if (newCategory === 'IN_PROGRESS') setColor('blue');
-                    else if (newCategory === 'DONE') setColor('green');
-                  }} 
-                  style={selectWithColorStyle} 
-                  required
-                >
-                  <option value="TODO">⬜ To Do</option>
-                  <option value="IN_PROGRESS">🟦 In Progress</option>
-                  <option value="DONE">🟩 Done</option>
-                </select>
-                <div style={{ fontSize: 12, color: '#667085', marginTop: 4 }}>
-                  Color will be auto-selected based on category
-                </div>
-              </div>
-
-              <div>
-                <label style={labelStyle}>Color *</label>
+                <label style={labelStyle}>Status Category *</label>
                 <div style={{ display: 'flex', gap: 12 }}>
-                  {Object.entries(STATUS_COLORS).map(([colorKey, colorDef]) => (
-                    <label key={colorKey} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <input
-                        type="radio"
-                        name="color"
-                        value={colorKey}
-                        checked={color === colorKey}
-                        onChange={(e) => setColor(e.target.value)}
-                        style={{ cursor: 'pointer' }}
-                      />
-                      <div
-                        style={{
-                          width: 60,
-                          height: 32,
-                          borderRadius: 6,
-                          background: colorDef.background,
-                          color: colorDef.text,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 12,
-                          fontWeight: 500,
-                          textTransform: 'capitalize',
-                        }}
-                      >
-                        {colorKey}
-                      </div>
-                    </label>
-                  ))}
+                  {[
+                    { value: 'TODO', label: 'To Do', colorKey: 'gray' },
+                    { value: 'IN_PROGRESS', label: 'In Progress', colorKey: 'blue' },
+                    { value: 'DONE', label: 'Done', colorKey: 'green' },
+                  ].map((cat) => {
+                    const colorDef = STATUS_COLORS[cat.colorKey as keyof typeof STATUS_COLORS];
+                    return (
+                      <label key={cat.value} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <input
+                          type="radio"
+                          name="category"
+                          value={cat.value}
+                          checked={category === cat.value}
+                          onChange={(e) => {
+                            const newCategory = e.target.value as 'TODO' | 'IN_PROGRESS' | 'DONE';
+                            setCategory(newCategory);
+                            // Auto-set color based on category
+                            if (newCategory === 'TODO') setColor('gray');
+                            else if (newCategory === 'IN_PROGRESS') setColor('blue');
+                            else if (newCategory === 'DONE') setColor('green');
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        />
+                        <div
+                          style={{
+                            width: 90,
+                            height: 36,
+                            borderRadius: 6,
+                            background: colorDef.background,
+                            color: colorDef.text,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 13,
+                            fontWeight: 500,
+                            border: category === cat.value ? `2px solid ${colorDef.text}` : '2px solid transparent',
+                          }}
+                        >
+                          {cat.label}
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+                <div style={{ fontSize: 12, color: '#667085', marginTop: 6 }}>
+                  Color is auto-assigned: To Do (gray), In Progress (blue), Done (green)
                 </div>
               </div>
 
@@ -368,11 +545,66 @@ export default function ActivityStatuses() {
                 </div>
               </div>
 
+              {/* Usage Info (only in edit mode) */}
+              {editingStatus && (
+                <div style={{
+                  padding: 12,
+                  background: '#F9FAFB',
+                  border: '1px solid #EAECF0',
+                  borderRadius: 8,
+                }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#344054', marginBottom: 8 }}>
+                    Usage in Activity Flows
+                  </div>
+                  {editStatusFlows.length > 0 ? (
+                    <div>
+                      <div style={{ fontSize: 12, color: '#667085', marginBottom: 8 }}>
+                        This status is used in {editStatusFlows.length} flow{editStatusFlows.length !== 1 ? 's' : ''}:
+                      </div>
+                      <div style={{ maxHeight: 120, overflowY: 'auto' }}>
+                        {editStatusFlows.map((flow) => (
+                          <div key={flow.id} style={{ marginBottom: 6 }}>
+                            <a
+                              href={`/settings/activity-flows/${flow.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                color: '#3B82F6',
+                                textDecoration: 'none',
+                                fontSize: 12,
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 6,
+                              }}
+                            >
+                              • {flow.name} v{flow.version}
+                              <span style={{ fontSize: 10, color: '#667085' }}>↗</span>
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 12, color: '#667085' }}>
+                      This status is not in use by any activity flows.
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
                 <button type="button" onClick={() => setModalOpen(false)} style={cancelBtnStyle} disabled={submitting}>
                   Cancel
                 </button>
-                <button type="submit" style={submitBtnStyle} disabled={submitting}>
+                <button 
+                  type="submit" 
+                  style={{
+                    ...submitBtnStyle,
+                    opacity: (submitting || duplicateError) ? 0.5 : 1,
+                    cursor: (submitting || duplicateError) ? 'not-allowed' : 'pointer',
+                  }} 
+                  disabled={submitting || !!duplicateError}
+                >
                   {submitting ? 'Saving...' : editingStatus ? 'Update Status' : 'Create Status'}
                 </button>
               </div>
@@ -594,4 +826,15 @@ const errorStyle: React.CSSProperties = {
   padding: '10px 12px',
   borderRadius: 8,
   fontSize: 13,
+};
+
+const deleteBtnStyleLarge: React.CSSProperties = {
+  padding: '10px 20px',
+  border: 'none',
+  borderRadius: 8,
+  background: '#D92D20',
+  color: '#fff',
+  fontSize: 14,
+  fontWeight: 500,
+  cursor: 'pointer',
 };

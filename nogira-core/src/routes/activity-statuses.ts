@@ -114,6 +114,46 @@ router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => 
   }
 });
 
+// Get status usage in flows
+router.get('/:id/usage', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Find all flows that use this status
+    const flowNodes = await prisma.activityFlowNode.findMany({
+      where: { statusId: id },
+      include: {
+        flow: {
+          select: {
+            id: true,
+            name: true,
+            version: true,
+          },
+        },
+      },
+    });
+
+    // Get unique flows
+    const flowsMap = new Map();
+    flowNodes.forEach(node => {
+      if (node.flow && !flowsMap.has(node.flow.id)) {
+        flowsMap.set(node.flow.id, {
+          id: node.flow.id,
+          name: node.flow.name,
+          version: node.flow.version,
+        });
+      }
+    });
+
+    const flows = Array.from(flowsMap.values());
+
+    res.json({ flows });
+  } catch (error) {
+    console.error('Get status usage error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
 // Delete activity status
 router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
