@@ -17,7 +17,7 @@ import ReactFlow, {
   MarkerType,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { ArrowLeft, Save, Upload, Trash2, Search, X } from 'lucide-react';
+import { ArrowLeft, Save, Upload, Trash2, Search, X, Pen } from 'lucide-react';
 import StatusNode from '../components/FlowNodes/StatusNode';
 import StartNode from '../components/FlowNodes/StartNode';
 
@@ -50,8 +50,9 @@ type ActivityFlow = {
   id: string;
   name: string;
   description?: string;
-  version: number;
-  isDraft: boolean;
+  latestPublishedVersionNumber: number;
+  latestPublishedVersionId: string | null;
+  currentDraftVersionId: string | null;
   definitionJson?: any;
   nodes?: any[];
   transitions?: any[];
@@ -72,10 +73,29 @@ function FlowEditorInner() {
   const [statuses, setStatuses] = useState<ActivityStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   
   // React Flow state
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+  const [nodes, setNodes, onNodesChangeBase] = useNodesState([]);
+  const [edges, setEdges, onEdgesChangeBase] = useEdgesState([]);
+
+  // Wrap to track unsaved changes
+  const onNodesChange = useCallback((changes: any) => {
+    onNodesChangeBase(changes);
+    // Only mark as changed if it's a position or data change (not selection)
+    const hasRealChange = changes.some((c: any) => c.type === 'position' || c.type === 'remove');
+    if (hasRealChange) {
+      setHasUnsavedChanges(true);
+    }
+  }, [onNodesChangeBase]);
+
+  const onEdgesChange = useCallback((changes: any) => {
+    onEdgesChangeBase(changes);
+    const hasRealChange = changes.some((c: any) => c.type === 'remove');
+    if (hasRealChange) {
+      setHasUnsavedChanges(true);
+    }
+  }, [onEdgesChangeBase]);
   
   // Palette state
   const [searchQuery, setSearchQuery] = useState('');
@@ -90,9 +110,11 @@ function FlowEditorInner() {
     outgoingEdges: Edge[]
   } | null>(null);
   const [deleteNodeConfirmName, setDeleteNodeConfirmName] = useState('');
-  
-  // Auto-save timer
-  const saveTimeoutRef = useRef<number | null>(null);
+  const [unsavedWarningModal, setUnsavedWarningModal] = useState(false);
+  const [validationModal, setValidationModal] = useState<string[] | null>(null);
+  const [publishSuccessModal, setPublishSuccessModal] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [tempName, setTempName] = useState('');
 
   useEffect(() => {
     fetchFlow();
@@ -148,13 +170,13 @@ function FlowEditorInner() {
                         onDelete: n.data.onDelete,
                         onDescriptionChange: n.data.onDescriptionChange,
                         onLabelChange: n.data.onLabelChange,
-                        onSaveImmediate: n.data.onSaveImmediate,
                       } 
                     };
                   }
                   return n;
                 })
               );
+              setHasUnsavedChanges(true);
             },
             onLabelChange: (label: string) => {
               setNodes((nds) =>
@@ -170,15 +192,14 @@ function FlowEditorInner() {
                         onDelete: n.data.onDelete,
                         onDescriptionChange: n.data.onDescriptionChange,
                         onLabelChange: n.data.onLabelChange,
-                        onSaveImmediate: n.data.onSaveImmediate,
                       } 
                     };
                   }
                   return n;
                 })
               );
+              setHasUnsavedChanges(true);
             },
-              onSaveImmediate: saveFlow,
             },
           };
         });
@@ -234,17 +255,6 @@ function FlowEditorInner() {
 
   const handleConnect = useCallback(
     (connection: Connection) => {
-      // Check if source is Start node
-      const sourceNode = nodes.find((n) => n.id === connection.source);
-      if (sourceNode?.type === 'startNode') {
-        // Check if Start already has an outgoing transition
-        const startOutgoingCount = edges.filter((e) => e.source === connection.source).length;
-        if (startOutgoingCount >= 1) {
-          alert('Start node can only have one outgoing transition. Delete the existing transition first or change its target.');
-          return;
-        }
-      }
-
       // Add edge with default dashed style and arrow
       const newEdge = {
         ...connection,
@@ -258,9 +268,7 @@ function FlowEditorInner() {
       };
 
       setEdges((eds) => [...eds, newEdge as Edge]);
-      
-      // Save immediately after connection
-      setTimeout(() => saveFlow(), 100);
+      setHasUnsavedChanges(true);
     },
     [nodes, edges, setEdges]
   );
@@ -284,8 +292,7 @@ function FlowEditorInner() {
         return [...filtered, newEdge as Edge];
       });
       
-      // Save immediately after reconnection
-      setTimeout(() => saveFlow(), 100);
+      setHasUnsavedChanges(true);
     },
     [setEdges]
   );
@@ -328,13 +335,13 @@ function FlowEditorInner() {
                     onDelete: n.data.onDelete,
                     onDescriptionChange: n.data.onDescriptionChange,
                     onLabelChange: n.data.onLabelChange,
-                    onSaveImmediate: n.data.onSaveImmediate,
                   } 
                 };
               }
               return n;
             })
           );
+          setHasUnsavedChanges(true);
         }
       }
 
@@ -371,13 +378,13 @@ function FlowEditorInner() {
                       onDelete: n.data.onDelete,
                       onDescriptionChange: n.data.onDescriptionChange,
                       onLabelChange: n.data.onLabelChange,
-                      onSaveImmediate: n.data.onSaveImmediate,
                     } 
                   };
                 }
                 return n;
               })
             );
+            setHasUnsavedChanges(true);
           },
           onLabelChange: (label: string) => {
             setNodes((nds) =>
@@ -393,35 +400,24 @@ function FlowEditorInner() {
                       onDelete: n.data.onDelete,
                       onDescriptionChange: n.data.onDescriptionChange,
                       onLabelChange: n.data.onLabelChange,
-                      onSaveImmediate: n.data.onSaveImmediate,
                     } 
                   };
                 }
                 return n;
               })
             );
+            setHasUnsavedChanges(true);
           },
-          onSaveImmediate: saveFlow,
         },
       };
 
       setNodes((nds) => nds.concat(newNode));
-      triggerAutoSave();
+      setHasUnsavedChanges(true);
     },
     [reactFlowInstance, statuses, nodes, setNodes]
   );
 
-  const triggerAutoSave = () => {
-    if (saveTimeoutRef.current) {
-      window.clearTimeout(saveTimeoutRef.current);
-    }
-    
-    saveTimeoutRef.current = window.setTimeout(() => {
-      saveFlow();
-    }, 2000); // Auto-save after 2 seconds of inactivity
-  };
-
-  const saveFlow = async () => {
+  const handleSaveDraft = async () => {
     if (!flow) return;
     
     setSaving(true);
@@ -457,28 +453,60 @@ function FlowEditorInner() {
         headers,
         credentials: 'include',
         body: JSON.stringify({
-          name: flow.name,
+          name: tempName || flow.name,
           description: flow.description,
           nodes: backendNodes,
           transitions: backendTransitions,
         }),
       });
       
-      console.log('✅ Auto-saved');
+      setHasUnsavedChanges(false);
+      setFlow({ ...flow, name: tempName || flow.name });
+      setEditingName(false);
     } catch (error) {
-      console.error('Auto-save failed:', error);
+      console.error('Save draft failed:', error);
+      alert('Failed to save draft. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
+  const validatePublish = (): string[] => {
+    const errors: string[] = [];
+
+    // Find Start node
+    const startNode = nodes.find((n) => n.type === 'startNode');
+    if (startNode) {
+      const startOutgoing = edges.filter((e) => e.source === startNode.id);
+      if (startOutgoing.length === 0) {
+        errors.push('Start node has no outgoing transitions');
+      }
+    }
+
+    // Check all non-Start nodes for incoming transitions
+    const nonStartNodes = nodes.filter((n) => n.type !== 'startNode');
+    for (const node of nonStartNodes) {
+      const incoming = edges.filter((e) => e.target === node.id);
+      if (incoming.length === 0) {
+        const statusName = node.data?.status?.name || 'Unknown';
+        errors.push(`Status "${statusName}" has no incoming transitions`);
+      }
+    }
+
+    return errors;
+  };
+
   const handlePublish = async () => {
     if (!flow) return;
     
-    if (!confirm('Publish this flow? It will increment the version and make it available for use.')) {
+    // Validate before publishing
+    const validationErrors = validatePublish();
+    if (validationErrors.length > 0) {
+      setValidationModal(validationErrors);
       return;
     }
 
+    setSaving(true);
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const token = localStorage.getItem('token');
@@ -494,14 +522,18 @@ function FlowEditorInner() {
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         alert(data?.message || 'Failed to publish flow');
+        setSaving(false);
         return;
       }
       
-      alert('Flow published successfully!');
+      setPublishSuccessModal(true);
+      setHasUnsavedChanges(false);
       fetchFlow();
     } catch (error) {
       console.error('Publish error:', error);
       alert('Network error. Please try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -510,7 +542,7 @@ function FlowEditorInner() {
     setEdgeLabel(edge.label as string || '');
   };
 
-  const handleEdgeLabelSave = async () => {
+  const handleEdgeLabelSave = () => {
     if (!editingEdge) return;
     
     setEdges((eds) =>
@@ -519,27 +551,16 @@ function FlowEditorInner() {
       )
     );
     setEditingEdge(null);
-    
-    // Save immediately instead of debouncing
-    await saveFlow();
+    setHasUnsavedChanges(true);
   };
 
-  const handleDeleteEdge = async () => {
+  const handleDeleteEdge = () => {
     if (!editingEdge) return;
     
-    // Check if this is a transition from Start node
-    const sourceNode = nodes.find((n) => n.id === editingEdge.source);
-    if (sourceNode?.type === 'startNode') {
-      alert('Cannot delete transition from Start node. You can reconnect it to a different status instead.');
-      return;
-    }
-    
-    // No confirmation needed for regular transitions
+    // No confirmation needed for regular transitions (Start restriction removed)
     setEdges((eds) => eds.filter((e) => e.id !== editingEdge.id));
     setEditingEdge(null);
-    
-    // Save immediately after deletion
-    await saveFlow();
+    setHasUnsavedChanges(true);
   };
 
   const handleDeleteNode = useCallback((nodeId: string) => {
@@ -594,9 +615,7 @@ function FlowEditorInner() {
 
     setDeleteNodeModal(null);
     setDeleteNodeConfirmName('');
-    
-    // Save immediately after deletion
-    await saveFlow();
+    setHasUnsavedChanges(true);
   };
 
   const filteredStatuses = statuses.filter(status => {
@@ -671,7 +690,16 @@ function FlowEditorInner() {
         {/* Top Toolbar */}
         <div style={toolbarStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button onClick={() => navigate('/settings/activity-flows')} style={backBtnStyle}>
+            <button 
+              onClick={() => {
+                if (hasUnsavedChanges) {
+                  setUnsavedWarningModal(true);
+                } else {
+                  navigate('/settings/activity-flows');
+                }
+              }} 
+              style={backBtnStyle}
+            >
               <ArrowLeft size={18} />
               <span>Back</span>
             </button>
@@ -679,21 +707,103 @@ function FlowEditorInner() {
             <div style={{ borderLeft: '1px solid #EAECF0', height: 24 }} />
             
             <div>
-              <div style={{ fontSize: 16, fontWeight: 600 }}>{flow.name}</div>
+              {editingName ? (
+                <input
+                  type="text"
+                  value={tempName}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    // Allow alphanumeric, spaces, hyphens, underscores, colons
+                    if (/^[a-zA-Z0-9\s\-_:]*$/.test(value) && value.length <= 100) {
+                      setTempName(value);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (tempName.trim() && tempName !== flow.name) {
+                      setHasUnsavedChanges(true);
+                    } else {
+                      setTempName(flow.name);
+                      setEditingName(false);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      if (tempName.trim() && tempName !== flow.name) {
+                        setHasUnsavedChanges(true);
+                        setEditingName(false);
+                      }
+                    } else if (e.key === 'Escape') {
+                      setTempName(flow.name);
+                      setEditingName(false);
+                    }
+                  }}
+                  autoFocus
+                  style={{
+                    fontSize: 16,
+                    fontWeight: 600,
+                    border: '1px solid #3B82F6',
+                    borderRadius: 4,
+                    padding: '4px 8px',
+                    outline: 'none',
+                    width: 300,
+                  }}
+                />
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div 
+                    style={{ fontSize: 16, fontWeight: 600, cursor: 'pointer' }}
+                    onClick={() => {
+                      setTempName(flow.name);
+                      setEditingName(true);
+                    }}
+                  >
+                    {flow.name}
+                  </div>
+                  <button
+                    onClick={() => {
+                      setTempName(flow.name);
+                      setEditingName(true);
+                    }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: '#667085', display: 'flex' }}
+                    title="Edit name"
+                  >
+                    <Pen size={14} />
+                  </button>
+                </div>
+              )}
               <div style={{ fontSize: 12, color: '#667085' }}>
-                v{flow.version} • {flow.isDraft ? 'Draft' : 'Published'}
-                {saving && <span style={{ marginLeft: 8, color: '#10B981' }}>• Saving...</span>}
+                {flow.latestPublishedVersionNumber === 0 
+                  ? `Draft (will become v1 on publish)` 
+                  : `Draft (will become v${flow.latestPublishedVersionNumber + 1} on publish)`}
               </div>
             </div>
           </div>
           
           <div style={{ display: 'flex', gap: 8 }}>
-            {flow.isDraft && (
-              <button onClick={handlePublish} style={publishBtnStyle}>
-                <Upload size={16} />
-                <span>Publish</span>
-              </button>
-            )}
+            <button 
+              onClick={handleSaveDraft}
+              disabled={!hasUnsavedChanges || saving}
+              style={{
+                ...secondaryBtnStyle,
+                opacity: (!hasUnsavedChanges || saving) ? 0.5 : 1,
+                cursor: (!hasUnsavedChanges || saving) ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <Save size={16} />
+              <span>{saving ? 'Saving...' : 'Save Draft'}</span>
+            </button>
+            <button 
+              onClick={handlePublish}
+              disabled={hasUnsavedChanges || saving}
+              style={{
+                ...publishBtnStyle,
+                opacity: (hasUnsavedChanges || saving) ? 0.5 : 1,
+                cursor: (hasUnsavedChanges || saving) ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <Upload size={16} />
+              <span>Publish</span>
+            </button>
             <button onClick={() => setShowPalette(!showPalette)} style={secondaryBtnStyle}>
               {showPalette ? 'Hide' : 'Show'} Palette
             </button>
@@ -892,6 +1002,100 @@ function FlowEditorInner() {
           </div>
         );
       })()}
+
+      {/* Unsaved Changes Warning Modal */}
+      {unsavedWarningModal && (
+        <div style={overlayStyle} onClick={() => setUnsavedWarningModal(false)}>
+          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <h3 style={{ fontSize: 18, fontWeight: 600 }}>Unsaved Changes</h3>
+              <button onClick={() => setUnsavedWarningModal(false)} style={closeBtnStyle}>
+                <X size={20} />
+              </button>
+            </div>
+            <p style={{ marginBottom: 20, color: '#344054' }}>
+              Are you sure you want to leave without saving your draft?
+            </p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button 
+                onClick={() => setUnsavedWarningModal(false)} 
+                style={secondaryBtnStyle}
+              >
+                No
+              </button>
+              <button 
+                onClick={() => {
+                  setUnsavedWarningModal(false);
+                  setHasUnsavedChanges(false);
+                  navigate('/settings/activity-flows');
+                }}
+                style={publishBtnStyle}
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Publish Validation Failed Modal */}
+      {validationModal && (
+        <div style={overlayStyle} onClick={() => setValidationModal(null)}>
+          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#B42318' }}>
+                Publish Validation Failed
+              </h3>
+              <button onClick={() => setValidationModal(null)} style={closeBtnStyle}>
+                <X size={20} />
+              </button>
+            </div>
+            <p style={{ marginBottom: 16, color: '#344054' }}>
+              ⚠️ Cannot publish this flow due to the following issues:
+            </p>
+            <ul style={{ marginBottom: 20, paddingLeft: 20, color: '#344054' }}>
+              {validationModal.map((error, idx) => (
+                <li key={idx} style={{ marginBottom: 8 }}>{error}</li>
+              ))}
+            </ul>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button onClick={() => setValidationModal(null)} style={secondaryBtnStyle}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Publish Success Modal */}
+      {publishSuccessModal && (
+        <div style={overlayStyle} onClick={() => setPublishSuccessModal(false)}>
+          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <h3 style={{ fontSize: 18, fontWeight: 600, color: '#10B981' }}>
+                🎉 Congratulations!
+              </h3>
+              <button onClick={() => setPublishSuccessModal(false)} style={closeBtnStyle}>
+                <X size={20} />
+              </button>
+            </div>
+            <p style={{ marginBottom: 20, color: '#344054' }}>
+              Your changes have been published! You can now use this workflow in your schemes.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button 
+                onClick={() => {
+                  setPublishSuccessModal(false);
+                  navigate('/settings/activity-flows');
+                }}
+                style={publishBtnStyle}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

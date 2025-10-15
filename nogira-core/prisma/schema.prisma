@@ -118,6 +118,10 @@ model User {
   assignedActivities      Activity[]               @relation("ActivityAssignee")
   activityFieldValues     ActivityFieldValue[]
   activityFieldUserValues ActivityFieldUserValue[]
+
+  // Flow version tracking
+  publishedFlows ActivityFlowVersion[] @relation("PublishedFlows")
+  editedFlows    ActivityFlowVersion[] @relation("EditedFlows")
 }
 
 // Singleton row with instance-wide policies and SMTP
@@ -337,8 +341,9 @@ model ActivityStatus {
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
 
-  nodes      ActivityFlowNode[]
-  activities Activity[]
+  nodes                   ActivityFlowNode[]
+  activities              Activity[]
+  ActivityFlowNodeVersion ActivityFlowNodeVersion[]
 
   @@index([key])
   @@index([category])
@@ -346,23 +351,93 @@ model ActivityStatus {
 
 // Activity Flow (workflow graph)
 model ActivityFlow {
-  id             String   @id @default(uuid())
-  name           String
-  description    String?
-  version        Int      @default(1)
-  isDraft        Boolean  @default(true)
-  definitionJson Json? // ReactFlow snapshot for round-tripping
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                           String   @id @default(uuid())
+  name                         String
+  description                  String   @default("")
+  latestPublishedVersionNumber Int      @default(0) // 0 = never published
+  latestPublishedVersionId     String? // FK to ActivityFlowVersion
+  currentDraftVersionId        String? // FK to ActivityFlowVersion (v0)
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
 
-  nodes       ActivityFlowNode[]
-  transitions ActivityFlowTransition[]
-  assignments ActivityFlowAssignment[]
+  versions               ActivityFlowVersion[]
+  assignments            ActivityFlowAssignment[]
+  ActivityFlowNode       ActivityFlowNode[]
+  ActivityFlowTransition ActivityFlowTransition[]
 
   @@index([name])
-  @@index([isDraft])
 }
 
+// Version container (v0 = draft bucket, v1+ = published versions)
+model ActivityFlowVersion {
+  id                 String    @id @default(uuid())
+  flowId             String
+  versionNumber      Int // 0 = DRAFT, 1+ = PUBLISHED
+  status             String // 'DRAFT' | 'PUBLISHED'
+  definitionJson     Json? // ReactFlow snapshot
+  publishedByUserId  String?
+  lastEditedByUserId String?
+  publishedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  flow         ActivityFlow                    @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  publishedBy  User?                           @relation("PublishedFlows", fields: [publishedByUserId], references: [id], onDelete: SetNull)
+  lastEditedBy User?                           @relation("EditedFlows", fields: [lastEditedByUserId], references: [id], onDelete: SetNull)
+  nodes        ActivityFlowNodeVersion[]
+  transitions  ActivityFlowTransitionVersion[]
+
+  @@unique([flowId, versionNumber])
+  @@index([flowId, status])
+  @@index([versionNumber])
+}
+
+// Nodes per version
+model ActivityFlowNodeVersion {
+  id            String   @id @default(uuid())
+  flowVersionId String
+  statusId      String? // null for Start node
+  isInitial     Boolean  @default(false)
+  label         String   @default("")
+  description   String   @default("")
+  posX          Int      @default(0)
+  posY          Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  flowVersion     ActivityFlowVersion             @relation(fields: [flowVersionId], references: [id], onDelete: Cascade)
+  status          ActivityStatus?                 @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  transitionsFrom ActivityFlowTransitionVersion[] @relation("FromNode")
+  transitionsTo   ActivityFlowTransitionVersion[] @relation("ToNode")
+
+  @@index([flowVersionId])
+  @@index([statusId])
+}
+
+// Transitions per version
+model ActivityFlowTransitionVersion {
+  id            String        @id @default(uuid())
+  flowVersionId String
+  fromNodeId    String
+  toNodeId      String
+  fromPort      FlowPort      @default(RIGHT_CENTER)
+  toPort        FlowPort      @default(LEFT_CENTER)
+  label         String        @default("")
+  style         FlowEdgeStyle @default(DASHED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  flowVersion ActivityFlowVersion     @relation(fields: [flowVersionId], references: [id], onDelete: Cascade)
+  fromNode    ActivityFlowNodeVersion @relation("FromNode", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  toNode      ActivityFlowNodeVersion @relation("ToNode", fields: [toNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([flowVersionId, fromNodeId, fromPort, toNodeId, toPort])
+  @@index([flowVersionId])
+  @@index([fromNodeId])
+  @@index([toNodeId])
+}
+
+// OLD MODELS (will be removed after migration)
 // Nodes in the flow (can have multiple instances of same status)
 model ActivityFlowNode {
   id        String          @id @default(uuid())
@@ -440,15 +515,16 @@ model ActivityFlowSchema {
 }
 
 model ActivityFlowAssignment {
-  id             String             @id @default(uuid())
-  flowSchema     ActivityFlowSchema @relation(fields: [flowSchemaId], references: [id], onDelete: Cascade)
-  flowSchemaId   String
-  activityType   ActivityType       @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
-  activityTypeId String
-  flow           ActivityFlow       @relation(fields: [flowId], references: [id], onDelete: Restrict)
-  flowId         String
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  id                  String             @id @default(uuid())
+  flowSchema          ActivityFlowSchema @relation(fields: [flowSchemaId], references: [id], onDelete: Cascade)
+  flowSchemaId        String
+  activityType        ActivityType       @relation(fields: [activityTypeId], references: [id], onDelete: Restrict)
+  activityTypeId      String
+  flow                ActivityFlow       @relation(fields: [flowId], references: [id], onDelete: Restrict)
+  flowId              String
+  pinnedVersionNumber Int? // null = use latest, N = pin to vN
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   @@unique([flowSchemaId, activityTypeId]) // one mapping per type within a schema
   @@index([flowId])

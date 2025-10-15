@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
               select: {
                 id: true,
                 name: true,
-                version: true,
+                latestPublishedVersionNumber: true,
               },
             },
           },
@@ -83,8 +83,8 @@ router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
               select: {
                 id: true,
                 name: true,
-                version: true,
-                isDraft: true,
+                latestPublishedVersionNumber: true,
+                currentDraftVersionId: true,
                 updatedAt: true,
               },
             },

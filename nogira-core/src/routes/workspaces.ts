@@ -321,6 +321,12 @@ router.get('/:id/schemes', async (req, res) => {
         },
         activityFlowSchema: {
           include: {
+            activityTypeScheme: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
             assignments: {
               include: {
                 activityType: {
@@ -336,8 +342,8 @@ router.get('/:id/schemes', async (req, res) => {
                   select: {
                     id: true,
                     name: true,
-                    version: true,
-                    isDraft: true,
+                    latestPublishedVersionNumber: true,
+                    currentDraftVersionId: true,
                   },
                 },
               },

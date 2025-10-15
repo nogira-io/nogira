@@ -1,83 +1,115 @@
 erDiagram
-  %% Relationships
-  ACTIVITY_STATUS ||--o{ ACTIVITY_FLOW_NODE : "used in"
-  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_NODE : "has nodes"
-  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_TRANSITION : "has transitions"
-  ACTIVITY_FLOW_SCHEMA ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "maps types to flows"
+  %% ======================
+  %% Relationships (flows)
+  %% ======================
+  ACTIVITY_STATUS ||--o{ ACTIVITY_FLOW_NODE_VERSION : "used in"
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_VERSION : "has versions"
+  ACTIVITY_FLOW_VERSION ||--o{ ACTIVITY_FLOW_NODE_VERSION : "has nodes"
+  ACTIVITY_FLOW_VERSION ||--o{ ACTIVITY_FLOW_TRANSITION_VERSION : "has transitions"
+
+  %% Assignments point to the flow; backend resolves to latest published version
+  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "selected flow (latest stable)"
   ACTIVITY_TYPE ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "assigned type"
-  ACTIVITY_FLOW ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "selected flow"
   ACTIVITY_TYPE_SCHEME ||--o{ ACTIVITY_FLOW_SCHEMA : "based on type scheme"
+  ACTIVITY_FLOW_SCHEMA ||--o{ ACTIVITY_FLOW_ASSIGNMENT : "maps types to flows"
   WORKSPACE }o--|| ACTIVITY_FLOW_SCHEMA : "uses flow schema"
 
-  %% Detailed core tables
-  ACTIVITY_STATUS {
-    string id
-    string key
-    string name
-    %% reporting bucket: TODO IN_PROGRESS DONE
-    string category
-    %% optional hex
-    string color
-    string defaultDescription
-    datetime createdAt
-    datetime updatedAt
-  }
+  %% ======================
+  %% Tables (detailed)
+  %% ======================
 
   ACTIVITY_FLOW {
     string id
     string name
     string description
-    int version
-    boolean isDraft
-    %% raw ReactFlow nodes/edges snapshot
-    json definitionJson
+    %% integer of last published version (0 if none)
+    int    latestPublishedVersionNumber
+    %% FK -> ACTIVITY_FLOW_VERSION.id (nullable until first publish)
+    string latestPublishedVersionId
+    %% FK -> ACTIVITY_FLOW_VERSION.id (single mutable draft per flow)
+    string currentDraftVersionId
     datetime createdAt
     datetime updatedAt
   }
 
-  ACTIVITY_FLOW_NODE {
+  ACTIVITY_FLOW_VERSION {
     string id
     %% FK -> ACTIVITY_FLOW.id
     string flowId
+    %% 0 = DRAFT, >=1 = PUBLISHED versions
+    int    versionNumber
+    %% DRAFT | PUBLISHED
+    string status
+    %% FK -> USER.id (author of this version)
+    string createdByUserId
+    datetime createdAt
+    %% set only for PUBLISHED
+    datetime publishedAt
+    %% full graph snapshot
+    json   definitionJson
+  }
+
+  ACTIVITY_FLOW_NODE_VERSION {
+    string id
+    %% FK -> ACTIVITY_FLOW_VERSION.id
+    string flowVersionId
     %% FK -> ACTIVITY_STATUS.id
     string statusId
     boolean isInitial
-    %% per-node display label
     string label
-    %% overrides status.defaultDescription
     string description
-    %% canvas position
-    int posX
-    int posY
-    %% layout size (optional)
-    int width
-    int height
+    int     posX
+    int     posY
+    int     width
+    int     height
     datetime createdAt
     datetime updatedAt
   }
 
-  ACTIVITY_FLOW_TRANSITION {
+  ACTIVITY_FLOW_TRANSITION_VERSION {
     string id
-    %% FK -> ACTIVITY_FLOW.id
-    string flowId
-    %% FK -> ACTIVITY_FLOW_NODE.id
+    %% FK -> ACTIVITY_FLOW_VERSION.id
+    string flowVersionId
+    %% FK -> ACTIVITY_FLOW_NODE_VERSION.id
     string fromNodeId
-    %% FK -> ACTIVITY_FLOW_NODE.id
+    %% FK -> ACTIVITY_FLOW_NODE_VERSION.id
     string toNodeId
-    %% edge metadata
     string fromPort
     string toPort
     string label
     string style
-    %% conditions / validators / post-functions
-    json rules
+    json   rules
     datetime createdAt
     datetime updatedAt
   }
 
+  ACTIVITY_FLOW_SCHEMA {
+    string id
+    string name
+    string description
+    %% FK -> ACTIVITY_TYPE_SCHEME.id
+    string activityTypeSchemeId
+    boolean isDefault
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  ACTIVITY_FLOW_ASSIGNMENT {
+    string id
+    %% FK -> ACTIVITY_FLOW_SCHEMA.id
+    string flowSchemaId
+    %% FK -> ACTIVITY_TYPE.id
+    string activityTypeId
+    %% FK -> ACTIVITY_FLOW.id (resolve to latestPublishedVersionId at runtime)
+    string flowId
+    datetime createdAt
+    datetime updatedAt
+  }
+
+  %% ======================
   %% Reference-only tables
-  ACTIVITY_FLOW_SCHEMA {}
-  ACTIVITY_FLOW_ASSIGNMENT {}
+  %% ======================
+  ACTIVITY_STATUS {}
   ACTIVITY_TYPE {}
   ACTIVITY_TYPE_SCHEME {}
   WORKSPACE {}

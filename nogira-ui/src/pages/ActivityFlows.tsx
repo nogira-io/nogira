@@ -6,13 +6,15 @@ type ActivityFlow = {
   id: string;
   name: string;
   description?: string;
-  version: number;
-  isDraft: boolean;
+  latestPublishedVersionNumber: number;
+  latestPublishedVersionId: string | null;
+  currentDraftVersionId: string | null;
+  hasDraft?: boolean;
   createdAt: string;
   updatedAt: string;
   _count?: {
-    nodes: number;
-    transitions: number;
+    versions: number;
+    assignments: number;
   };
 };
 
@@ -172,8 +174,8 @@ export default function ActivityFlows() {
               <tr style={headerRowStyle}>
                 <th style={headerCellStyle}>Name</th>
                 <th style={headerCellStyle}>Description</th>
-                <th style={headerCellStyle}>Version</th>
-                <th style={headerCellStyle}>Status</th>
+                <th style={headerCellStyle}>Latest Version</th>
+                <th style={headerCellStyle}>Draft Status</th>
                 <th style={headerCellStyle}>Created</th>
                 <th style={headerCellStyle}>Updated</th>
                 <th style={{ ...headerCellStyle, textAlign: 'right' }}>Actions</th>
@@ -186,10 +188,16 @@ export default function ActivityFlows() {
                     <div style={{ fontWeight: 500 }}>{flow.name}</div>
                   </td>
                   <td style={cellStyle}>{flow.description || '-'}</td>
-                  <td style={cellStyle}>v{flow.version}</td>
                   <td style={cellStyle}>
-                    {flow.isDraft ? (
-                      <span style={draftBadgeStyle}>Draft</span>
+                    {flow.latestPublishedVersionNumber === 0 ? (
+                      <span style={{ color: '#667085' }}>Not published</span>
+                    ) : (
+                      <span style={{ color: '#10B981', fontWeight: 500 }}>v{flow.latestPublishedVersionNumber}</span>
+                    )}
+                  </td>
+                  <td style={cellStyle}>
+                    {flow.hasDraft ? (
+                      <span style={draftBadgeStyle}>Has draft</span>
                     ) : (
                       <span style={publishedBadgeStyle}>Published</span>
                     )}

@@ -11,52 +11,149 @@ router.get('/', async (req, res) => {
       include: {
         _count: {
           select: {
-            nodes: true,
-            transitions: true,
+            versions: true,
+            assignments: true,
           },
         },
       },
       orderBy: { createdAt: 'desc' },
     });
     
-    res.json(flows);
+    // Transform to include hasDraft flag
+    // hasDraft = true when v0 draft is different from latest published version
+    const flowsWithDraft = await Promise.all(flows.map(async (flow: any) => {
+      let hasDraft = false;
+      
+      if (flow.currentDraftVersionId && flow.latestPublishedVersionId) {
+        // Compare v0 draft with latest published (exclude IDs, just compare content)
+        const draftNodes = await prisma.activityFlowNodeVersion.findMany({
+          where: { flowVersionId: flow.currentDraftVersionId },
+          select: { statusId: true, isInitial: true, posX: true, posY: true, label: true },
+          orderBy: { createdAt: 'asc' },
+        });
+        
+        const publishedNodes = await prisma.activityFlowNodeVersion.findMany({
+          where: { flowVersionId: flow.latestPublishedVersionId },
+          select: { statusId: true, isInitial: true, posX: true, posY: true, label: true },
+          orderBy: { createdAt: 'asc' },
+        });
+        
+        const draftTransitions = await prisma.activityFlowTransitionVersion.findMany({
+          where: { flowVersionId: flow.currentDraftVersionId },
+          select: { label: true, fromPort: true, toPort: true },
+          orderBy: { createdAt: 'asc' },
+        });
+        
+        const publishedTransitions = await prisma.activityFlowTransitionVersion.findMany({
+          where: { flowVersionId: flow.latestPublishedVersionId },
+          select: { label: true, fromPort: true, toPort: true },
+          orderBy: { createdAt: 'asc' },
+        });
+        
+        // Compare content (excluding IDs)
+        hasDraft = 
+          draftNodes.length !== publishedNodes.length ||
+          draftTransitions.length !== publishedTransitions.length ||
+          JSON.stringify(draftNodes) !== JSON.stringify(publishedNodes) ||
+          JSON.stringify(draftTransitions) !== JSON.stringify(publishedTransitions);
+      } else if (flow.currentDraftVersionId && !flow.latestPublishedVersionId) {
+        // Never published, so always has draft
+        hasDraft = true;
+      }
+      
+      return {
+        ...flow,
+        hasDraft,
+      };
+    }));
+    
+    res.json(flowsWithDraft);
   } catch (error) {
     console.error('Get flows error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
-// Get flow by ID with full graph
+// Get flow by ID with full graph (loads v0 draft or specific version)
 router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
+    const { version } = req.query;
     
     const flow = await prisma.activityFlow.findUnique({
       where: { id },
-      include: {
-        nodes: {
-          include: {
-            status: true,
-          },
-          orderBy: { createdAt: 'asc' },
-        },
-        transitions: {
-          include: {
-            fromNode: { include: { status: true } },
-            toNode: { include: { status: true } },
-          },
-          orderBy: { createdAt: 'asc' },
-        },
-      },
     });
 
     if (!flow) {
       return res.status(404).json({ success: false, message: 'Flow not found' });
     }
-    
-    res.json(flow);
+
+    // Determine which version to load
+    let versionId: string | null = null;
+    if (version && typeof version === 'string') {
+      const versionNumber = parseInt(version, 10);
+      const flowVersion = await prisma.activityFlowVersion.findFirst({
+        where: { flowId: id, versionNumber },
+      });
+      versionId = flowVersion?.id || null;
+    } else {
+      // Default: load v0 draft
+      versionId = flow.currentDraftVersionId;
+    }
+
+    if (!versionId) {
+      return res.status(404).json({ success: false, message: 'Version not found' });
+    }
+
+    // Load nodes and transitions for this version
+    const nodes = await prisma.activityFlowNodeVersion.findMany({
+      where: { flowVersionId: versionId },
+      include: { status: true },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const transitions = await prisma.activityFlowTransitionVersion.findMany({
+      where: { flowVersionId: versionId },
+      include: {
+        fromNode: { include: { status: true } },
+        toNode: { include: { status: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    res.json({
+      ...flow,
+      nodes,
+      transitions,
+      currentVersionId: versionId,
+    });
   } catch (error) {
     console.error('Get flow error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Get all versions of a flow
+router.get('/:id/versions', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const versions = await prisma.activityFlowVersion.findMany({
+      where: { flowId: id },
+      include: {
+        publishedBy: {
+          select: { id: true, fullName: true },
+        },
+        lastEditedBy: {
+          select: { id: true, fullName: true },
+        },
+      },
+      orderBy: { versionNumber: 'desc' },
+    });
+
+    res.json(versions);
+  } catch (error) {
+    console.error('Get versions error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
@@ -82,120 +179,141 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Default "To Do" status not found. Please seed statuses first.' });
     }
 
-    // Create flow with Start node and To Do node
+    // 1. Create flow
     const flow = await prisma.activityFlow.create({
       data: {
         name,
         description: description || '',
-        nodes: {
-          create: [
-            {
-              // Start node (black circle)
-              statusId: null,
-              isInitial: true,
-              description: 'Start',
-              posX: 100,
-              posY: 100,
-            },
-            {
-              // To Do status node
-              statusId: todoStatus.id,
-              isInitial: false,
-              description: todoStatus.defaultDescription,
-              posX: 300,
-              posY: 100,
-            },
-          ],
-        },
-      },
-      include: {
-        nodes: {
-          include: {
-            status: true,
-          },
-        },
       },
     });
 
-    // Create transition: Start → To Do
-    const startNode = flow.nodes.find((n: any) => n.isInitial);
-    const todoNode = flow.nodes.find((n: any) => n.statusId === todoStatus.id);
+    // 2. Create v0 DRAFT version
+    const v0 = await prisma.activityFlowVersion.create({
+      data: {
+        flowId: flow.id,
+        versionNumber: 0,
+        status: 'DRAFT',
+        lastEditedByUserId: (req as any).user.userId,
+      },
+    });
 
-    if (startNode && todoNode) {
-      await prisma.activityFlowTransition.create({
-        data: {
-          flowId: flow.id,
-          fromNodeId: startNode.id,
-          fromPort: 'RIGHT_CENTER',
-          toNodeId: todoNode.id,
-          toPort: 'LEFT_CENTER',
-          label: '',
-          style: 'DASHED',
-        },
-      });
-    }
+    // 3. Create Start node
+    const startNode = await prisma.activityFlowNodeVersion.create({
+      data: {
+        flowVersionId: v0.id,
+        statusId: null,
+        isInitial: true,
+        description: 'Start',
+        posX: 100,
+        posY: 100,
+      },
+    });
 
-    // Fetch complete flow
-    const completeFlow = await prisma.activityFlow.findUnique({
+    // 4. Create To Do node
+    const todoNode = await prisma.activityFlowNodeVersion.create({
+      data: {
+        flowVersionId: v0.id,
+        statusId: todoStatus.id,
+        isInitial: false,
+        description: todoStatus.defaultDescription,
+        posX: 300,
+        posY: 100,
+      },
+    });
+
+    // 5. Create transition: Start → To Do
+    await prisma.activityFlowTransitionVersion.create({
+      data: {
+        flowVersionId: v0.id,
+        fromNodeId: startNode.id,
+        fromPort: 'RIGHT_CENTER',
+        toNodeId: todoNode.id,
+        toPort: 'LEFT_CENTER',
+        label: '',
+        style: 'DASHED',
+      },
+    });
+
+    // 6. Update flow to point to v0
+    await prisma.activityFlow.update({
       where: { id: flow.id },
-      include: {
-        nodes: {
-          include: { status: true },
-        },
-        transitions: true,
+      data: {
+        currentDraftVersionId: v0.id,
       },
     });
 
-    res.json(completeFlow);
+    // Return complete flow
+    const nodes = await prisma.activityFlowNodeVersion.findMany({
+      where: { flowVersionId: v0.id },
+      include: { status: true },
+    });
+
+    const transitions = await prisma.activityFlowTransitionVersion.findMany({
+      where: { flowVersionId: v0.id },
+    });
+
+    res.json({
+      ...flow,
+      currentDraftVersionId: v0.id,
+      nodes,
+      transitions,
+    });
   } catch (error) {
     console.error('Create flow error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
-// Update activity flow (auto-save draft)
+// Update activity flow (save draft)
 router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description, definitionJson, nodes, transitions } = req.body as {
+    const { name, description, nodes, transitions } = req.body as {
       name?: string;
       description?: string;
-      definitionJson?: any;
       nodes?: any[];
       transitions?: any[];
     };
 
+    // Get flow and v0 version
+    const flow = await prisma.activityFlow.findUnique({
+      where: { id },
+    });
+
+    if (!flow || !flow.currentDraftVersionId) {
+      return res.status(404).json({ success: false, message: 'Flow or draft version not found' });
+    }
+
+    // Update flow metadata
     const updateData: any = {};
     if (name !== undefined) updateData.name = name;
     if (description !== undefined) updateData.description = description;
-    if (definitionJson !== undefined) updateData.definitionJson = definitionJson;
 
-    // Update flow metadata
-    const flow = await prisma.activityFlow.update({
-      where: { id },
-      data: updateData,
-    });
+    if (Object.keys(updateData).length > 0) {
+      await prisma.activityFlow.update({
+        where: { id },
+        data: updateData,
+      });
+    }
 
-    // Handle nodes and transitions updates
+    // Update v0 nodes and transitions
     if (nodes !== undefined && transitions !== undefined) {
-      // Get existing nodes and transitions
-      const existingNodes = await prisma.activityFlowNode.findMany({ where: { flowId: id } });
-      const existingTransitions = await prisma.activityFlowTransition.findMany({ where: { flowId: id } });
+      const v0Id = flow.currentDraftVersionId;
 
-      // Delete removed nodes (will cascade delete transitions)
-      const nodeIdsToKeep = nodes.map((n: any) => n.id);
-      const nodesToDelete = existingNodes.filter((n: any) => !nodeIdsToKeep.includes(n.id));
-      for (const node of nodesToDelete) {
-        await prisma.activityFlowNode.delete({ where: { id: node.id } });
-      }
+      // Delete existing nodes and transitions in v0
+      await prisma.activityFlowTransitionVersion.deleteMany({
+        where: { flowVersionId: v0Id },
+      });
+      await prisma.activityFlowNodeVersion.deleteMany({
+        where: { flowVersionId: v0Id },
+      });
 
-      // Upsert nodes
+      // Create new nodes
       for (const node of nodes) {
-        await prisma.activityFlowNode.upsert({
-          where: { id: node.id },
-          create: {
+        await prisma.activityFlowNodeVersion.create({
+          data: {
             id: node.id,
-            flowId: id,
+            flowVersionId: v0Id,
             statusId: node.statusId,
             isInitial: node.isInitial || false,
             label: node.label || '',
@@ -203,29 +321,15 @@ router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => 
             posX: node.posX || 0,
             posY: node.posY || 0,
           },
-          update: {
-            label: node.label || '',
-            description: node.description || '',
-            posX: node.posX || 0,
-            posY: node.posY || 0,
-          },
         });
       }
 
-      // Delete removed transitions
-      const transitionIdsToKeep = transitions.map((t: any) => t.id);
-      const transitionsToDelete = existingTransitions.filter((t: any) => !transitionIdsToKeep.includes(t.id));
-      for (const transition of transitionsToDelete) {
-        await prisma.activityFlowTransition.delete({ where: { id: transition.id } });
-      }
-
-      // Upsert transitions
+      // Create new transitions
       for (const transition of transitions) {
-        await prisma.activityFlowTransition.upsert({
-          where: { id: transition.id },
-          create: {
+        await prisma.activityFlowTransitionVersion.create({
+          data: {
             id: transition.id,
-            flowId: id,
+            flowVersionId: v0Id,
             fromNodeId: transition.fromNodeId,
             fromPort: transition.fromPort as any,
             toNodeId: transition.toNodeId,
@@ -233,57 +337,230 @@ router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => 
             label: transition.label || '',
             style: transition.style as any || 'DASHED',
           },
-          update: {
-            label: transition.label || '',
-          },
         });
       }
+
+      // Update lastEditedBy
+      await prisma.activityFlowVersion.update({
+        where: { id: v0Id },
+        data: {
+          lastEditedByUserId: (req as any).user.userId,
+        },
+      });
     }
 
-    res.json(flow);
+    res.json({ success: true, message: 'Draft saved' });
   } catch (error) {
     console.error('Update flow error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
-// Publish flow
+// Publish flow (clone v0 → v(n+1))
 router.post('/:id/publish', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Validate flow has at least one initial node
-    const initialNodeCount = await prisma.activityFlowNode.count({
-      where: { flowId: id, isInitial: true },
+    const flow = await prisma.activityFlow.findUnique({
+      where: { id },
     });
 
-    if (initialNodeCount !== 1) {
+    if (!flow || !flow.currentDraftVersionId) {
+      return res.status(404).json({ success: false, message: 'Flow or draft not found' });
+    }
+
+    const v0Id = flow.currentDraftVersionId;
+
+    // Load v0 nodes and transitions
+    const v0Nodes = await prisma.activityFlowNodeVersion.findMany({
+      where: { flowVersionId: v0Id },
+    });
+
+    const v0Transitions = await prisma.activityFlowTransitionVersion.findMany({
+      where: { flowVersionId: v0Id },
+    });
+
+    // Validation: Start node must have at least one outgoing transition
+    const startNode = v0Nodes.find((n: any) => n.isInitial);
+    if (!startNode) {
       return res.status(400).json({
         success: false,
-        message: 'Flow must have exactly one initial node to publish',
+        message: 'Flow must have a Start node',
       });
     }
 
-    // Publish: set isDraft=false, increment version
-    const currentFlow = await prisma.activityFlow.findUnique({
-      where: { id },
-    });
-
-    if (!currentFlow) {
-      return res.status(404).json({ success: false, message: 'Flow not found' });
+    const startOutgoing = v0Transitions.filter((t: any) => t.fromNodeId === startNode.id);
+    if (startOutgoing.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Start node must have at least one outgoing transition',
+        problems: ['Start node has no outgoing transitions'],
+      });
     }
 
-    const flow = await prisma.activityFlow.update({
-      where: { id },
+    // Validation: All non-Start nodes must have at least one incoming transition
+    const problems: string[] = [];
+    for (const node of v0Nodes) {
+      if (node.isInitial) continue;
+
+      const incoming = v0Transitions.filter((t: any) => t.toNodeId === node.id);
+      if (incoming.length === 0) {
+        const status = await prisma.activityStatus.findUnique({ where: { id: node.statusId || undefined } });
+        problems.push(`Status "${status?.name || 'Unknown'}" has no incoming transitions`);
+      }
+    }
+
+    if (problems.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Publish validation failed',
+        problems,
+      });
+    }
+
+    // Calculate new version number
+    const newVersionNumber = flow.latestPublishedVersionNumber + 1;
+
+    // Create new published version
+    const newVersion = await prisma.activityFlowVersion.create({
       data: {
-        isDraft: false,
-        version: currentFlow.version + 1,
+        flowId: flow.id,
+        versionNumber: newVersionNumber,
+        status: 'PUBLISHED',
+        publishedAt: new Date(),
+        publishedByUserId: (req as any).user.userId,
       },
     });
 
-    res.json(flow);
+    // Clone nodes to new version
+    const nodeIdMap = new Map<string, string>();
+    for (const node of v0Nodes) {
+      const newNode = await prisma.activityFlowNodeVersion.create({
+        data: {
+          flowVersionId: newVersion.id,
+          statusId: node.statusId,
+          isInitial: node.isInitial,
+          label: node.label,
+          description: node.description,
+          posX: node.posX,
+          posY: node.posY,
+        },
+      });
+      nodeIdMap.set(node.id, newNode.id);
+    }
+
+    // Clone transitions to new version
+    for (const transition of v0Transitions) {
+      const newFromNodeId = nodeIdMap.get(transition.fromNodeId);
+      const newToNodeId = nodeIdMap.get(transition.toNodeId);
+
+      if (newFromNodeId && newToNodeId) {
+        await prisma.activityFlowTransitionVersion.create({
+          data: {
+            flowVersionId: newVersion.id,
+            fromNodeId: newFromNodeId,
+            toNodeId: newToNodeId,
+            fromPort: transition.fromPort,
+            toPort: transition.toPort,
+            label: transition.label,
+            style: transition.style,
+          },
+        });
+      }
+    }
+
+    // Update flow pointers
+    await prisma.activityFlow.update({
+      where: { id: flow.id },
+      data: {
+        latestPublishedVersionNumber: newVersionNumber,
+        latestPublishedVersionId: newVersion.id,
+      },
+    });
+
+    res.json({
+      success: true,
+      version: newVersionNumber,
+      publishedAt: newVersion.publishedAt,
+    });
   } catch (error) {
     console.error('Publish flow error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Reset draft (copy latest published → v0)
+router.post('/:id/reset-draft', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const flow = await prisma.activityFlow.findUnique({
+      where: { id },
+    });
+
+    if (!flow || !flow.latestPublishedVersionId || !flow.currentDraftVersionId) {
+      return res.status(404).json({ success: false, message: 'Flow or versions not found' });
+    }
+
+    const latestPublishedId = flow.latestPublishedVersionId;
+    const v0Id = flow.currentDraftVersionId;
+
+    // Load latest published nodes and transitions
+    const publishedNodes = await prisma.activityFlowNodeVersion.findMany({
+      where: { flowVersionId: latestPublishedId },
+    });
+
+    const publishedTransitions = await prisma.activityFlowTransitionVersion.findMany({
+      where: { flowVersionId: latestPublishedId },
+    });
+
+    // Delete v0 nodes and transitions
+    await prisma.activityFlowTransitionVersion.deleteMany({
+      where: { flowVersionId: v0Id },
+    });
+    await prisma.activityFlowNodeVersion.deleteMany({
+      where: { flowVersionId: v0Id },
+    });
+
+    // Clone published → v0
+    const nodeIdMap = new Map<string, string>();
+    for (const node of publishedNodes) {
+      const newNode = await prisma.activityFlowNodeVersion.create({
+        data: {
+          flowVersionId: v0Id,
+          statusId: node.statusId,
+          isInitial: node.isInitial,
+          label: node.label,
+          description: node.description,
+          posX: node.posX,
+          posY: node.posY,
+        },
+      });
+      nodeIdMap.set(node.id, newNode.id);
+    }
+
+    for (const transition of publishedTransitions) {
+      const newFromNodeId = nodeIdMap.get(transition.fromNodeId);
+      const newToNodeId = nodeIdMap.get(transition.toNodeId);
+
+      if (newFromNodeId && newToNodeId) {
+        await prisma.activityFlowTransitionVersion.create({
+          data: {
+            flowVersionId: v0Id,
+            fromNodeId: newFromNodeId,
+            toNodeId: newToNodeId,
+            fromPort: transition.fromPort,
+            toPort: transition.toPort,
+            label: transition.label,
+            style: transition.style,
+          },
+        });
+      }
+    }
+
+    res.json({ success: true, message: 'Draft reset to latest published version' });
+  } catch (error) {
+    console.error('Reset draft error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
@@ -294,18 +571,52 @@ router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) =>
     const { id } = req.params;
 
     // Check if flow is assigned to any workspace via flow schema
-    const usageCount = await prisma.activityFlowAssignment.count({
+    const assignments = await prisma.activityFlowAssignment.findMany({
       where: { flowId: id },
+      include: {
+        flowSchema: {
+          include: {
+            workspaces: {
+              select: { id: true, name: true },
+            },
+          },
+        },
+        activityType: {
+          select: { name: true },
+        },
+      },
     });
 
-    if (usageCount > 0) {
+    if (assignments.length > 0) {
+      // Get all versions with metadata
+      const versions = await prisma.activityFlowVersion.findMany({
+        where: { flowId: id },
+        include: {
+          publishedBy: {
+            select: { fullName: true },
+          },
+        },
+        orderBy: { versionNumber: 'desc' },
+      });
+
       return res.status(400).json({
         success: false,
-        message: `Cannot delete flow: it is assigned to ${usageCount} activity type(s) in flow schemes`,
+        message: `Cannot delete flow: it is assigned to ${assignments.length} activity type(s)`,
+        versions: versions.map((v: any) => ({
+          versionNumber: v.versionNumber,
+          status: v.status,
+          publishedAt: v.publishedAt,
+          publishedBy: v.publishedBy?.fullName || null,
+        })),
+        usedBy: assignments.map((a: any) => ({
+          activityType: a.activityType.name,
+          flowSchema: a.flowSchema.name,
+          workspaces: a.flowSchema.workspaces.map((w: any) => w.name),
+        })),
       });
     }
 
-    // Delete flow (cascade will delete nodes and transitions)
+    // Delete flow (cascade will delete versions, nodes, transitions)
     await prisma.activityFlow.delete({
       where: { id },
     });
@@ -318,4 +629,3 @@ router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) =>
 });
 
 export default router;
-

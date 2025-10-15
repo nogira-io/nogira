@@ -119,15 +119,19 @@ router.get('/:id/usage', authenticateToken, requireSystemAdmin, async (req, res)
   try {
     const { id } = req.params;
 
-    // Find all flows that use this status
-    const flowNodes = await prisma.activityFlowNode.findMany({
+    // Find all flows that use this status (check version nodes)
+    const flowNodes = await prisma.activityFlowNodeVersion.findMany({
       where: { statusId: id },
       include: {
-        flow: {
-          select: {
-            id: true,
-            name: true,
-            version: true,
+        flowVersion: {
+          include: {
+            flow: {
+              select: {
+                id: true,
+                name: true,
+                latestPublishedVersionNumber: true,
+              },
+            },
           },
         },
       },
@@ -135,12 +139,12 @@ router.get('/:id/usage', authenticateToken, requireSystemAdmin, async (req, res)
 
     // Get unique flows
     const flowsMap = new Map();
-    flowNodes.forEach(node => {
-      if (node.flow && !flowsMap.has(node.flow.id)) {
-        flowsMap.set(node.flow.id, {
-          id: node.flow.id,
-          name: node.flow.name,
-          version: node.flow.version,
+    flowNodes.forEach((node: any) => {
+      if (node.flowVersion?.flow && !flowsMap.has(node.flowVersion.flow.id)) {
+        flowsMap.set(node.flowVersion.flow.id, {
+          id: node.flowVersion.flow.id,
+          name: node.flowVersion.flow.name,
+          version: node.flowVersion.flow.latestPublishedVersionNumber,
         });
       }
     });
