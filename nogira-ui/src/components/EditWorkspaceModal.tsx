@@ -46,7 +46,7 @@ export default function EditWorkspaceModal({ isOpen, onClose, onUpdated, workspa
     setLoading(true);
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/workspaces/${workspace.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },

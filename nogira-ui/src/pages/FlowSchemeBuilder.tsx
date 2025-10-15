@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
@@ -64,7 +65,7 @@ export default function FlowSchemeBuilder() {
   const fetchTypeSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/activity-schemes', {
+      const response = await fetch(`${base}/api/activity-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch type schemes');
@@ -78,7 +79,7 @@ export default function FlowSchemeBuilder() {
   const fetchFlows = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/activity-flows', {
+      const response = await fetch(`${base}/api/activity-flows`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch flows');
@@ -93,7 +94,7 @@ export default function FlowSchemeBuilder() {
   const fetchTypesForScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/activity-schemes/${schemeId}`, {
+      const response = await fetch(`${base}/api/activity-schemes/${schemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch scheme details');
@@ -137,7 +138,7 @@ export default function FlowSchemeBuilder() {
   const fetchSchema = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/activity-flow-schemas/${id}`, {
+      const response = await fetch(`${base}/api/activity-flow-schemas/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch schema');
@@ -185,8 +186,8 @@ export default function FlowSchemeBuilder() {
       };
 
       const url = isEditMode
-        ? `http://localhost:4003/api/activity-flow-schemas/${id}`
-        : 'http://localhost:4003/api/activity-flow-schemas';
+        ? `${base}/api/activity-flow-schemas/${id}`
+        : `${base}/api/activity-flow-schemas`;
 
       const method = isEditMode ? 'PATCH' : 'POST';
 
@@ -421,7 +422,7 @@ function FlowPreviewModal({ flowId, onClose }: { flowId: string; onClose: () => 
   const fetchFlow = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/activity-flows/${flowId}`, {
+      const response = await fetch(`${base}/api/activity-flows/${flowId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch flow');

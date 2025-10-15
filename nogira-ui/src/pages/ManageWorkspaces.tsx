@@ -44,7 +44,7 @@ export default function ManageWorkspaces() {
 
   const fetchWorkspaces = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/workspaces`, {
         credentials: 'include',
       });
@@ -73,7 +73,7 @@ export default function ManageWorkspaces() {
     }
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/workspaces/${deleteWorkspace.id}`, {
         method: 'DELETE',
         credentials: 'include',

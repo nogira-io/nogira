@@ -24,7 +24,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 4000);
 
 app.use(express.json());
-app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:3003', credentials: true }));
+app.use(cors({ origin: process.env.CORS_ORIGIN, credentials: true }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });

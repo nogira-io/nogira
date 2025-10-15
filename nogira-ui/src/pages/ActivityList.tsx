@@ -54,7 +54,8 @@ export default function ActivityList() {
       const token = localStorage.getItem('token');
       
       // Check if workspace has screen scheme configured
-      const schemesRes = await fetch(`http://localhost:4003/api/workspaces/${workspaceId}/schemes`, {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      const schemesRes = await fetch(`${base}/api/workspaces/${workspaceId}/schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -64,7 +65,7 @@ export default function ActivityList() {
       }
 
       // Fetch activities
-      const response = await fetch(`http://localhost:4003/api/workspaces/${workspaceId}/activities?limit=${limit}&offset=${offset}`, {
+      const response = await fetch(`${base}/api/workspaces/${workspaceId}/activities?limit=${limit}&offset=${offset}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 

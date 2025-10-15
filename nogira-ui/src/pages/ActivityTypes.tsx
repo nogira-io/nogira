@@ -35,7 +35,7 @@ export default function ActivityTypes() {
 
   const fetchTypes = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/activity-types`, { credentials: 'include' });
       const data = await response.json();
       setTypes(data);
@@ -60,7 +60,7 @@ export default function ActivityTypes() {
     if (!deleteType) return;
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/activity-types/${deleteType.id}`, {
         method: 'DELETE',
         credentials: 'include',
@@ -197,7 +197,7 @@ function ActivityTypeModal({ isOpen, onClose, onSaved, activityType }: {
     setLoading(true);
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const url = activityType
         ? `${base}/api/activity-types/${activityType.id}`
         : `${base}/api/activity-types`;

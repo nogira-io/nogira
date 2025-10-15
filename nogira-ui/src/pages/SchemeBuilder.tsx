@@ -38,7 +38,7 @@ export default function SchemeBuilder() {
 
   const fetchData = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       
       // Fetch available types
       const typesRes = await fetch(`${base}/api/activity-types`, { credentials: 'include' });
@@ -89,7 +89,7 @@ export default function SchemeBuilder() {
     }
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       
       // Create or update scheme
       const url = id ? `${base}/api/activity-schemes/${id}` : `${base}/api/activity-schemes`;

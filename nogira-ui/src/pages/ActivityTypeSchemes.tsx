@@ -46,7 +46,7 @@ export default function ActivityTypeSchemes() {
 
   const fetchSchemes = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/activity-schemes`, { credentials: 'include' });
       const data = await response.json();
       setSchemes(data);
@@ -69,7 +69,7 @@ export default function ActivityTypeSchemes() {
     if (!confirm(`Delete scheme "${scheme.name}"?`)) return;
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/activity-schemes/${scheme.id}`, {
         method: 'DELETE',
         credentials: 'include',

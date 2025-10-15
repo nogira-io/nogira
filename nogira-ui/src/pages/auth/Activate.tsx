@@ -27,7 +27,7 @@ export default function Activate() {
     }
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/auth/validate-token/${token}`, {
         credentials: 'include',
       });
@@ -71,7 +71,7 @@ export default function Activate() {
     setActivating(true);
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/auth/activate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

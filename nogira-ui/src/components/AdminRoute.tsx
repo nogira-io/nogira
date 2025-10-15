@@ -19,7 +19,8 @@ export default function AdminRoute() {
     }
 
     try {
-      const response = await fetch('http://localhost:4003/api/auth/me', {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      const response = await fetch(`${base}/api/auth/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

@@ -10,7 +10,7 @@ export default function Login() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+    const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
     const res = await fetch(`${base}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

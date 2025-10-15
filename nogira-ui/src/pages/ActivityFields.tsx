@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { Plus, Pencil, Settings, Trash2, ToggleLeft, ToggleRight, X } from 'lucide-react';
 
 type FieldDefinition = {
@@ -39,7 +40,7 @@ export default function ActivityFields() {
   const fetchFields = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/fields', {
+      const response = await fetch(`${base}/api/fields`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch fields');
@@ -57,7 +58,7 @@ export default function ActivityFields() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/fields/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/fields/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -83,7 +84,7 @@ export default function ActivityFields() {
       const isActive = deactivateModal.settings?.isActive !== false;
       const endpoint = isActive ? 'deactivate' : 'activate';
       
-      const response = await fetch(`http://localhost:4003/api/fields/${deactivateModal.id}/${endpoint}`, {
+      const response = await fetch(`${base}/api/fields/${deactivateModal.id}/${endpoint}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -101,7 +102,7 @@ export default function ActivityFields() {
   const handleActivate = async (fieldId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/fields/${fieldId}/activate`, {
+      const response = await fetch(`${base}/api/fields/${fieldId}/activate`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -431,8 +432,8 @@ function FieldFormModal({
       };
 
       const url = isEdit 
-        ? `http://localhost:4003/api/fields/${field.id}`
-        : 'http://localhost:4003/api/fields';
+        ? `${base}/api/fields/${field.id}`
+        : `${base}/api/fields`;
       
       const method = isEdit ? 'PUT' : 'POST';
 
@@ -714,7 +715,7 @@ function ManageOptionsModal({
   const fetchOptions = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/fields/${field.id}/options`, {
+      const response = await fetch(`${base}/api/fields/${field.id}/options`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch options');
@@ -730,7 +731,7 @@ function ManageOptionsModal({
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/fields/${field.id}/options`, {
+      const response = await fetch(`${base}/api/fields/${field.id}/options`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -758,7 +759,7 @@ function ManageOptionsModal({
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/field-options/${optionId}`, {
+      const response = await fetch(`${base}/api/field-options/${optionId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

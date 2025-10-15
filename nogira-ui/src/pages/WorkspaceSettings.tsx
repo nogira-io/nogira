@@ -28,6 +28,7 @@ type WorkspaceSchemes = {
 };
 
 export default function WorkspaceSettings() {
+  const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
   const { id: workspaceId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -65,7 +66,7 @@ export default function WorkspaceSettings() {
       
       // Fetch workspace info
       console.log('Fetching workspace info...');
-      const workspaceRes = await fetch(`http://localhost:4003/api/workspaces/${workspaceId}`, {
+      const workspaceRes = await fetch(`${base}/api/workspaces/${workspaceId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       console.log('Workspace response status:', workspaceRes.status);
@@ -79,7 +80,7 @@ export default function WorkspaceSettings() {
 
       // Fetch current schemes
       console.log('Fetching schemes...');
-      const schemesRes = await fetch(`http://localhost:4003/api/workspaces/${workspaceId}/schemes`, {
+      const schemesRes = await fetch(`${base}/api/workspaces/${workspaceId}/schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       console.log('Schemes response status:', schemesRes.status);
@@ -95,7 +96,7 @@ export default function WorkspaceSettings() {
 
       // Fetch available screen schemes
       console.log('Fetching available screen schemes...');
-      const screenSchemesRes = await fetch(`http://localhost:4003/api/workspaces/${workspaceId}/screen-schemes`, {
+      const screenSchemesRes = await fetch(`${base}/api/workspaces/${workspaceId}/screen-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       console.log('Screen schemes response status:', screenSchemesRes.status);
@@ -109,7 +110,7 @@ export default function WorkspaceSettings() {
 
       // Fetch available flow schemas
       console.log('Fetching flow schemas...');
-      const flowSchemasRes = await fetch(`http://localhost:4003/api/activity-flow-schemas`, {
+      const flowSchemasRes = await fetch(`${base}/api/activity-flow-schemas`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       console.log('Flow schemas response status:', flowSchemasRes.status);
@@ -137,7 +138,7 @@ export default function WorkspaceSettings() {
     setSaving(true);
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/workspaces/${workspaceId}/schemes`, {
+      const response = await fetch(`${base}/api/workspaces/${workspaceId}/schemes`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

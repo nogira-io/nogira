@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { useNavigate } from 'react-router-dom';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 
@@ -37,7 +38,7 @@ export default function ActivityFieldSchemes() {
   const fetchSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/field-schemes', {
+      const response = await fetch(`${base}/api/field-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch schemes');
@@ -55,7 +56,7 @@ export default function ActivityFieldSchemes() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/field-schemes/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/field-schemes/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

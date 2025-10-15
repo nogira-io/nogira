@@ -77,7 +77,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
 }
 
 export async function sendActivationEmail(email: string, token: string, tokenTTLHours: number): Promise<boolean> {
-  const activationLink = `${process.env.FRONTEND_URL || 'http://localhost:3003'}/activate/${token}`;
+  const activationLink = `${process.env.FRONTEND_URL}/activate/${token}`;
   const expiryText = tokenTTLHours === 1 ? '1 hour' : `${tokenTTLHours} hours`;
 
   const html = `
@@ -167,7 +167,7 @@ If you didn't request this account, please ignore this email.
 }
 
 export async function sendPasswordResetEmail(email: string, token: string, tokenTTLHours: number): Promise<boolean> {
-  const resetLink = `${process.env.FRONTEND_URL || 'http://localhost:3003'}/reset-password/${token}`;
+  const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
   const expiryText = tokenTTLHours === 1 ? '1 hour' : `${tokenTTLHours} hours`;
 
   const html = `

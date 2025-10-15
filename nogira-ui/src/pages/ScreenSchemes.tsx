@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { useNavigate } from 'react-router-dom';
 import { Plus, Pencil, Trash2, X } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
@@ -29,7 +30,7 @@ export default function ScreenSchemes() {
   const fetchSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/screen-schemes', {
+      const response = await fetch(`${base}/api/screen-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -47,7 +48,7 @@ export default function ScreenSchemes() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/screen-schemes/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/screen-schemes/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

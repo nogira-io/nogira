@@ -42,7 +42,7 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
   // Fetch current user and set as default administrator
   useEffect(() => {
     if (isOpen) {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const token = localStorage.getItem('token');
       const headers: HeadersInit = {
         'Content-Type': 'application/json',
@@ -200,7 +200,7 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
     setLoading(true);
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const token = localStorage.getItem('token');
       const headers: HeadersInit = {
         'Content-Type': 'application/json',

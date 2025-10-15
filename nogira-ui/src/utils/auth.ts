@@ -12,6 +12,28 @@ export function setupAuthInterceptor() {
       (nextInit.headers as Headers).set('Authorization', `Bearer ${token}`);
     }
 
+    // Rewrite absolute localhost API/UI calls to runtime base (env-driven)
+    try {
+      const apiBase = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      const uiOrigin = window.location.origin;
+      const toUrlString = (req: RequestInfo | URL) => (typeof req === 'string' ? req : req.toString());
+      const originalUrl = toUrlString(input);
+
+      // Only process absolute URLs; leave relative paths intact
+      if (/^https?:\/\//i.test(originalUrl)) {
+        const parsed = new URL(originalUrl);
+        if (parsed.hostname === 'localhost') {
+          // Decide target origin based on path namespace
+          const isApi = parsed.pathname.startsWith('/api/');
+          const targetOrigin = isApi && apiBase ? apiBase : uiOrigin;
+          const rebuilt = targetOrigin.replace(/\/$/, '') + parsed.pathname + parsed.search + parsed.hash;
+          input = rebuilt;
+        }
+      }
+    } catch (_) {
+      // noop: if parsing fails, proceed with original request
+    }
+
     const response = await originalFetch(input, nextInit);
 
     // If unauthorized, logout; if forbidden, go to /forbidden

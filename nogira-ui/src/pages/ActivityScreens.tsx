@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { useNavigate } from 'react-router-dom';
 import { Plus, Pencil, Trash2, Workflow, SquareChartGantt, X } from 'lucide-react';
 
@@ -40,7 +41,7 @@ export default function ActivityScreens() {
   const fetchScreens = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/screens', {
+      const response = await fetch(`${base}/api/screens`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch screens');
@@ -58,7 +59,7 @@ export default function ActivityScreens() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/screens/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/screens/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

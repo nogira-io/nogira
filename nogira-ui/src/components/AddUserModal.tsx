@@ -26,7 +26,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
 
   const fetchSmtpStatus = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/settings`, {
         credentials: 'include',
       });
@@ -56,7 +56,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
     setLoading(true);
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

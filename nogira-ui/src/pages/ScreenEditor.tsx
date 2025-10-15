@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, X, Plus, Grip, Lock } from 'lucide-react';
 import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -52,7 +53,7 @@ export default function ScreenEditor() {
   const fetchFieldSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/field-schemes', {
+      const response = await fetch(`${base}/api/field-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -66,7 +67,7 @@ export default function ScreenEditor() {
   const fetchFieldsForScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/field-schemes/${schemeId}`, {
+      const response = await fetch(`${base}/api/field-schemes/${schemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -82,7 +83,7 @@ export default function ScreenEditor() {
   const fetchScreen = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/screens/${id}`, {
+      const response = await fetch(`${base}/api/screens/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -119,8 +120,8 @@ export default function ScreenEditor() {
       const token = localStorage.getItem('token');
 
       const metaUrl = isEditMode
-        ? `http://localhost:4003/api/screens/${id}`
-        : 'http://localhost:4003/api/screens';
+        ? `${base}/api/screens/${id}`
+        : `${base}/api/screens`;
 
       const metaResponse = await fetch(metaUrl, {
         method: isEditMode ? 'PUT' : 'POST',
@@ -152,7 +153,7 @@ export default function ScreenEditor() {
         isLocked: f.isLocked,
       }));
 
-      const fieldsResponse = await fetch(`http://localhost:4003/api/screens/${screenId}/fields`, {
+      const fieldsResponse = await fetch(`${base}/api/screens/${screenId}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

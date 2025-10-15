@@ -25,7 +25,7 @@ export default function ManageUsers() {
 
   const fetchUsers = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/users`, { credentials: 'include' });
       const data = await response.json();
       setUsers(data || []);
@@ -52,7 +52,7 @@ export default function ManageUsers() {
     }
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/users/${deleteUser.id}`, {
         method: 'DELETE',
         credentials: 'include',

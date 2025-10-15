@@ -27,7 +27,7 @@ export default function ManageAccount() {
 
   const fetchProfile = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const token = localStorage.getItem('token');
       
       const response = await fetch(`${base}/api/auth/me`, {
@@ -55,7 +55,7 @@ export default function ManageAccount() {
 
   const handleSaveName = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const token = localStorage.getItem('token');
       
       const response = await fetch(`${base}/api/auth/me`, {
@@ -89,7 +89,7 @@ export default function ManageAccount() {
 
   const handleSaveTimezone = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const token = localStorage.getItem('token');
       
       const response = await fetch(`${base}/api/auth/me`, {

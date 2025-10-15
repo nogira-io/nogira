@@ -131,7 +131,13 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
         }
       } else {
         console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
-        console.log(`[INFO] SMTP not configured - activation link: http://localhost:3003/activate/${token}`);
+        const frontendUrl = process.env.FRONTEND_URL;
+        if (frontendUrl) {
+          console.log(`[INFO] SMTP not configured - activation link: ${frontendUrl}/activate/${token}`);
+        } else {
+          console.warn('[WARN] FRONTEND_URL is not configured; unable to render full activation link.');
+          console.log(`[INFO] Activation path: /activate/${token}`);
+        }
       }
     }
 

@@ -34,7 +34,7 @@ export default function SystemSettings() {
 
   const fetchSettings = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/settings`, { credentials: 'include' });
       const data = await response.json();
       setSettings(data);
@@ -56,7 +56,7 @@ export default function SystemSettings() {
 
   const handleSaveTokenTTL = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -79,7 +79,7 @@ export default function SystemSettings() {
 
   const handleSaveTimezone = async () => {
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -106,7 +106,7 @@ export default function SystemSettings() {
     }
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/settings/smtp`, {
         method: 'DELETE',
         credentials: 'include',

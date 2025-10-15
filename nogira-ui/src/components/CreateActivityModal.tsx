@@ -49,6 +49,7 @@ type CreateActivityModalProps = {
 };
 
 export default function CreateActivityModal({ open, onClose, onSuccess, defaultWorkspaceId }: CreateActivityModalProps) {
+  const base = (window as any)._env_?.REACT_APP_API_BASE_URL
   const [workspaces, setWorkspaces] = useState<any[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(defaultWorkspaceId || '');
@@ -93,7 +94,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
       const token = localStorage.getItem('token');
 
       // Fetch current user
-      const userRes = await fetch('http://localhost:4003/api/auth/me', {
+      const userRes = await fetch(`${base}/api/auth/me`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (userRes.ok) {
@@ -102,7 +103,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
       }
 
       // Fetch workspaces
-      const workspacesRes = await fetch('http://localhost:4003/api/workspaces', {
+      const workspacesRes = await fetch(`${base}/api/workspaces`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (workspacesRes.ok) {
@@ -111,7 +112,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
       }
 
       // Fetch all users for assignee picker
-      const usersRes = await fetch('http://localhost:4003/api/users', {
+      const usersRes = await fetch(`${base}/api/users`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (usersRes.ok) {
@@ -133,7 +134,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
   const fetchActivityTypes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/workspaces/${selectedWorkspaceId}/activity-type-options`, {
+      const response = await fetch(`${base}/api/workspaces/${selectedWorkspaceId}/activity-type-options`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       
@@ -154,7 +155,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(
-        `http://localhost:4003/api/workspaces/${selectedWorkspaceId}/screens/for-type/${selectedTypeId}`,
+        `${base}/api/workspaces/${selectedWorkspaceId}/screens/for-type/${selectedTypeId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
@@ -250,7 +251,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
         return payload;
       }).filter(Boolean);
 
-      const response = await fetch('http://localhost:4003/api/activities', {
+      const response = await fetch(`${base}/api/activities`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

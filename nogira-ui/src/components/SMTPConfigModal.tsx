@@ -43,7 +43,7 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
     }
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/settings/smtp/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -95,7 +95,7 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
     setLoading(true);
 
     try {
-      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/settings/smtp`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },

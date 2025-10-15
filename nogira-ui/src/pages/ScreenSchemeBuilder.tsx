@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, X, Plus, Save, Grip } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
@@ -55,7 +56,7 @@ export default function ScreenSchemeBuilder() {
   const fetchTypeSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/activity-schemes', {
+      const response = await fetch(`${base}/api/activity-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -68,7 +69,7 @@ export default function ScreenSchemeBuilder() {
   const fetchFieldSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:4003/api/field-schemes', {
+      const response = await fetch(`${base}/api/field-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -81,7 +82,7 @@ export default function ScreenSchemeBuilder() {
   const fetchTypesForScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/activity-schemes/${schemeId}`, {
+      const response = await fetch(`${base}/api/activity-schemes/${schemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -113,7 +114,7 @@ export default function ScreenSchemeBuilder() {
   const fetchFieldsForScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/field-schemes/${schemeId}`, {
+      const response = await fetch(`${base}/api/field-schemes/${schemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -127,7 +128,7 @@ export default function ScreenSchemeBuilder() {
   const fetchScreensForFieldScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/screens?fieldSchemeId=${schemeId}&screenType=STANDARD`, {
+      const response = await fetch(`${base}/api/screens?fieldSchemeId=${schemeId}&screenType=STANDARD`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -140,7 +141,7 @@ export default function ScreenSchemeBuilder() {
   const fetchScheme = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:4003/api/screen-schemes/${id}`, {
+      const response = await fetch(`${base}/api/screen-schemes/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -185,8 +186,8 @@ export default function ScreenSchemeBuilder() {
 
       // Save meta
       const metaUrl = isEditMode
-        ? `http://localhost:4003/api/screen-schemes/${id}`
-        : 'http://localhost:4003/api/screen-schemes';
+        ? `${base}/api/screen-schemes/${id}`
+        : `${base}/api/screen-schemes`;
 
       const metaResponse = await fetch(metaUrl, {
         method: isEditMode ? 'PUT' : 'POST',
@@ -208,7 +209,7 @@ export default function ScreenSchemeBuilder() {
 
       // Save screen fields for each type
       for (const assignment of assignments) {
-        const screenFieldsResponse = await fetch(`http://localhost:4003/api/screens/${assignment.screenId}/fields`, {
+        const screenFieldsResponse = await fetch(`${base}/api/screens/${assignment.screenId}/fields`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -226,7 +227,7 @@ export default function ScreenSchemeBuilder() {
         screenId: a.screenId,
       }));
 
-      const assignmentsResponse = await fetch(`http://localhost:4003/api/screen-schemes/${schemeId}/assignments`, {
+      const assignmentsResponse = await fetch(`${base}/api/screen-schemes/${schemeId}/assignments`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -276,7 +277,7 @@ export default function ScreenSchemeBuilder() {
       const token = localStorage.getItem('token');
       
       // Create screen
-      const response = await fetch('http://localhost:4003/api/screens', {
+      const response = await fetch(`${base}/api/screens`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -300,7 +301,7 @@ export default function ScreenSchemeBuilder() {
         isLocked: field.isSystem, // System fields locked
       }));
 
-      await fetch(`http://localhost:4003/api/screens/${newScreen.id}/fields`, {
+      await fetch(`${base}/api/screens/${newScreen.id}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -403,7 +404,7 @@ export default function ScreenSchemeBuilder() {
         isLocked: fieldSchemeFields.find((fld: any) => fld.id === f.fieldId)?.isSystem || false,
       }));
 
-      const response = await fetch(`http://localhost:4003/api/screens/${screenId}/fields`, {
+      const response = await fetch(`${base}/api/screens/${screenId}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -633,7 +634,7 @@ function ScreenEditorPanel({
 
     // Save to backend
     const token = localStorage.getItem('token');
-    await fetch(`http://localhost:4003/api/screens/${assignment.screenId}/fields`, {
+    await fetch(`${base}/api/screens/${assignment.screenId}/fields`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
