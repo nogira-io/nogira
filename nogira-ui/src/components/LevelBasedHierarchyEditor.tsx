@@ -248,7 +248,7 @@ export default function LevelBasedHierarchyEditor({
         onDragEnd={handleDragEnd}
       >
         <div style={levelsContainerStyle}>
-          {allLevels.map((levelData) => {
+          {allLevels.slice().reverse().map((levelData) => {
             const enabled = isLevelEnabled(levelData.level);
             const isValidDrop = enabled && overLevel === levelData.level && activeId !== null;
             const isInvalidDrop = !enabled && overLevel === levelData.level && activeId !== null;

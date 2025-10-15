@@ -20,6 +20,13 @@ const defaultActivityTypes = [
   { key: 'PROBLEM', name: 'Problem', description: 'Root cause problem', icon: 'AlertCircle', color: '#F97316' },
   { key: 'REQUEST', name: 'Request', description: 'Service request', icon: 'Mail', color: '#3B82F6' },
   { key: 'CHANGE', name: 'Change', description: 'Change request', icon: 'GitBranch', color: '#8B5CF6' },
+  
+  // Project & Planning types
+  { key: 'PROJECT', name: 'Project', description: 'Project container', icon: 'Flag', color: '#111827' },
+  { key: 'DELIVERABLE', name: 'Deliverable', description: 'Project deliverable', icon: 'Package', color: '#111827' },
+  { key: 'ACTION', name: 'Action', description: 'Action item', icon: 'BookmarkCheck', color: '#3B82F6' },
+  { key: 'RISK', name: 'Risk', description: 'Project risk', icon: 'OctagonAlert', color: '#F97316' },
+  { key: 'MILESTONE', name: 'Milestone', description: 'Project milestone', icon: 'MapPinCheckInside', color: '#1E3A8A' },
 ];
 
 export async function seedActivityTypes() {

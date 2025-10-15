@@ -100,9 +100,12 @@ export default function ActivityTypeSchemes() {
       return <span style={{ color: '#98A2B3', fontSize: 13 }}>No types</span>;
     }
 
+    // Reverse levels to show highest level first (top), lowest level last (bottom)
+    const reversedLevels = [...scheme.levels].reverse();
+
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {scheme.levels.map((level) => {
+        {reversedLevels.map((level) => {
           if (level.assignments.length === 0) return null;
           
           return (
