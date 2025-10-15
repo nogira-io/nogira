@@ -193,16 +193,6 @@ export default function ActivityFields() {
                   </td>
                   <td style={{ ...tdStyle, textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                      {!field.isSystem && (
-                        <button
-                          onClick={() => setEditModal(field)}
-                          style={iconBtnStyle}
-                          title="Edit"
-                        >
-                          <Pencil size={16} />
-                        </button>
-                      )}
-                      
                       {hasOptions && (
                         <button
                           onClick={() => setOptionsModal(field)}
@@ -214,6 +204,16 @@ export default function ActivityFields() {
                       )}
 
                       {!field.isSystem && (
+                        <button
+                          onClick={() => setEditModal(field)}
+                          style={iconBtnStyle}
+                          title="Edit"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      )}
+
+                      {!field.isSystem && (
                         <>
                           {isActive ? (
                             <button
@@ -221,7 +221,7 @@ export default function ActivityFields() {
                               style={iconBtnStyle}
                               title="Deactivate"
                             >
-                              <ToggleLeft size={16} style={{ color: '#667085' }} />
+                              <ToggleRight size={16} style={{ color: '#10B981' }} />
                             </button>
                           ) : (
                             <button
@@ -229,7 +229,7 @@ export default function ActivityFields() {
                               style={iconBtnStyle}
                               title="Activate"
                             >
-                              <ToggleRight size={16} style={{ color: '#10B981' }} />
+                              <ToggleLeft size={16} style={{ color: '#667085' }} />
                             </button>
                           )}
 
@@ -242,7 +242,7 @@ export default function ActivityFields() {
                             title="Delete"
                             disabled={field._count && field._count.values > 0}
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={16} style={{ color: '#B42318' }} />
                           </button>
                         </>
                       )}

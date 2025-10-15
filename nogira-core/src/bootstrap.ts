@@ -3,8 +3,11 @@ import prisma from './prisma.js';
 import { seedActivityTypes } from './seed-activity-types.js';
 import { seedActivityStatuses } from './seed-activity-statuses.js';
 import { seedSystemFields } from './seed-system-fields.js';
+import { seedCustomFields } from './seed-custom-fields.js';
+import { seedFieldSchemes } from './seed-field-schemes.js';
 import { seedActivityFlows } from './seed-activity-flows.js';
 import { seedActivityTypeSchemes } from './seed-activity-type-schemes.js';
+import { seedActivityFlowSchemas } from './seed-activity-flow-schemas.js';
 
 // Generate random string with specified charset and length
 function generateRandom(length: number, charset: string): string {
@@ -112,10 +115,19 @@ export async function bootstrapInstance() {
   // 9. Seed system fields
   await seedSystemFields();
 
-  // 10. Seed default activity flows (requires statuses)
+  // 10. Seed custom fields
+  await seedCustomFields();
+
+  // 11. Seed field schemes (requires system + custom fields)
+  await seedFieldSchemes();
+
+  // 12. Seed default activity flows (requires statuses)
   await seedActivityFlows();
 
-  // 11. Seed default activity type schemes (requires types)
+  // 13. Seed default activity type schemes (requires types)
   await seedActivityTypeSchemes();
+
+  // 14. Seed default activity flow schemes (requires type schemes + flows)
+  await seedActivityFlowSchemas();
 }
 
