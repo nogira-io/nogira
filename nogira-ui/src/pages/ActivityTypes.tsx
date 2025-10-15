@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Plus, Edit, Trash2, X } from 'lucide-react';
+import { Plus, Edit, Trash2, X, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
+
+// Curated list of ~50 icons for project/service desk use
+const CURATED_ICONS = [
+  'Circle', 'Square', 'CheckSquare', 'ListTodo', 'FileText', 'Bookmark',
+  'Bug', 'Wrench', 'Package', 'Settings', 'Database', 'Server',
+  'Flag', 'AlertCircle', 'AlertTriangle', 'XCircle', 'CheckCircle', 'Info',
+  'Clock', 'Hourglass', 'TrendingUp', 'Target', 'Zap', 'Activity',
+  'User', 'Users', 'UserPlus', 'Shield', 'Lock', 'Unlock',
+  'MessageSquare', 'Mail', 'Phone', 'Bell', 'BellRing', 'Inbox',
+  'File', 'FileCheck', 'Folder', 'Archive', 'Layers', 'Copy',
+  'GitBranch', 'GitMerge', 'Repeat', 'RotateCw', 'RefreshCw', 'ArrowRight',
+  'Star', 'Heart', 'Sparkles', 'Award', 'Trophy', 'Bookmark'
+];
 
 // Helper to render Lucide icon dynamically
 const renderIcon = (iconName?: string, size = 18, color?: string) => {
@@ -179,6 +192,27 @@ function ActivityTypeModal({ isOpen, onClose, onSaved, activityType }: {
   const [color, setColor] = useState(activityType?.color || '#6B7280');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [iconSearch, setIconSearch] = useState('');
+  const [iconPage, setIconPage] = useState(0);
+
+  // Filter and paginate icons
+  const filteredIcons = CURATED_ICONS.filter(iconName =>
+    iconName.toLowerCase().includes(iconSearch.toLowerCase())
+  );
+  const ICONS_PER_PAGE = 25; // 5x5 grid
+  const totalPages = Math.ceil(filteredIcons.length / ICONS_PER_PAGE);
+  const paginatedIcons = filteredIcons.slice(
+    iconPage * ICONS_PER_PAGE,
+    (iconPage + 1) * ICONS_PER_PAGE
+  );
+
+  const handleIconSelect = (iconName: string) => {
+    setIcon(iconName);
+    setIconPickerOpen(false);
+    setIconSearch('');
+    setIconPage(0);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,7 +270,7 @@ function ActivityTypeModal({ isOpen, onClose, onSaved, activityType }: {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {error && <div style={errorStyle}>{error}</div>}
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -277,29 +311,130 @@ function ActivityTypeModal({ isOpen, onClose, onSaved, activityType }: {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div>
-              <label style={labelStyle}>Icon (Lucide name)</label>
-              <input
-                type="text"
-                value={icon}
-                onChange={(e) => setIcon(e.target.value)}
-                placeholder="BookOpen"
-                style={inputStyle}
-              />
-              <p style={hintStyle}>e.g., BookOpen, Bug, Target</p>
+          {/* Layout B: Left 70% (Icon + Color) | Right 30% (Preview) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '70% 30%', gap: 16 }}>
+            {/* Left: Icon and Color */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ position: 'relative' }}>
+                <label style={labelStyle}>Icon</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => setIconPickerOpen(!iconPickerOpen)}
+                    style={iconSearchBtnStyle}
+                    title="Select icon"
+                  >
+                    <Search size={16} />
+                  </button>
+                  <input
+                    type="text"
+                    value={icon}
+                    readOnly
+                    placeholder="Select an icon"
+                    style={{ ...inputStyle, flex: 1, background: '#F9FAFB', cursor: 'default' }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Color</label>
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  style={{ ...inputStyle, height: 40 }}
+                />
+              </div>
             </div>
 
+            {/* Right: Preview */}
             <div>
-              <label style={labelStyle}>Color</label>
-              <input
-                type="color"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                style={{ ...inputStyle, height: 40 }}
-              />
+              <label style={labelStyle}>Preview</label>
+              <div style={previewBoxStyle}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 64, height: 64, borderRadius: 8, background: color }}>
+                  {renderIcon(icon, 32, '#fff')}
+                </div>
+              </div>
             </div>
           </div>
+
+          {/* Icon Picker Modal */}
+          {iconPickerOpen && (
+            <div style={iconPickerOverlayStyle} onClick={() => setIconPickerOpen(false)}>
+              <div style={iconPickerModalStyle} onClick={(e) => e.stopPropagation()}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <h4 style={{ fontSize: 16, fontWeight: 600 }}>Select Icon</h4>
+                  <button type="button" onClick={() => setIconPickerOpen(false)} style={closeBtnStyle}>
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {/* Search */}
+                <input
+                  type="text"
+                  value={iconSearch}
+                  onChange={(e) => { setIconSearch(e.target.value); setIconPage(0); }}
+                  placeholder="Search icons..."
+                  style={{ ...inputStyle, marginBottom: 12 }}
+                  autoFocus
+                />
+
+                {/* 5x5 Grid */}
+                <div style={iconGridStyle}>
+                  {paginatedIcons.map((iconName) => {
+                    const IconComponent = (LucideIcons as any)[iconName];
+                    const isSelected = icon === iconName;
+                    return (
+                      <button
+                        key={iconName}
+                        type="button"
+                        onClick={() => handleIconSelect(iconName)}
+                        style={{
+                          ...iconCellStyle,
+                          border: isSelected ? '2px solid #111827' : '1px solid #EAECF0',
+                          background: isSelected ? '#F3F4F6' : '#fff',
+                        }}
+                        title={iconName}
+                      >
+                        {IconComponent && <IconComponent size={24} />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 12 }}>
+                    <button
+                      type="button"
+                      onClick={() => setIconPage(Math.max(0, iconPage - 1))}
+                      disabled={iconPage === 0}
+                      style={paginationBtnStyle}
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <span style={{ fontSize: 13, color: '#667085' }}>
+                      Page {iconPage + 1} of {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIconPage(Math.min(totalPages - 1, iconPage + 1))}
+                      disabled={iconPage >= totalPages - 1}
+                      style={paginationBtnStyle}
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                )}
+
+                {filteredIcons.length === 0 && (
+                  <div style={{ textAlign: 'center', padding: 20, color: '#667085', fontSize: 13 }}>
+                    No icons found
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
             <button type="button" onClick={onClose} style={cancelBtnStyle} disabled={loading}>
@@ -495,5 +630,81 @@ const errorStyle: React.CSSProperties = {
   padding: '10px 12px',
   borderRadius: 8,
   fontSize: 13,
+};
+
+const iconSearchBtnStyle: React.CSSProperties = {
+  padding: '10px 12px',
+  border: '1px solid #EAECF0',
+  borderRadius: 8,
+  background: '#fff',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  color: '#667085',
+};
+
+const previewBoxStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 16,
+  background: '#F5F5F5',
+  border: '1px solid #EAECF0',
+  borderRadius: 8,
+  minHeight: 120,
+};
+
+const iconPickerOverlayStyle: React.CSSProperties = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  background: 'rgba(0, 0, 0, 0.3)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 3000,
+};
+
+const iconPickerModalStyle: React.CSSProperties = {
+  background: '#fff',
+  borderRadius: 12,
+  padding: 20,
+  width: '90%',
+  maxWidth: 450,
+  boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
+};
+
+const iconGridStyle: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(5, 1fr)',
+  gap: 8,
+  maxHeight: 300,
+  overflowY: 'auto',
+  padding: 4,
+};
+
+const iconCellStyle: React.CSSProperties = {
+  padding: 12,
+  borderRadius: 6,
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  transition: 'all 0.15s',
+  background: '#fff',
+};
+
+const paginationBtnStyle: React.CSSProperties = {
+  padding: '6px 10px',
+  border: '1px solid #EAECF0',
+  borderRadius: 6,
+  background: '#fff',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  color: '#667085',
 };
 
