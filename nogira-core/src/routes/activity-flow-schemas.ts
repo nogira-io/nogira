@@ -36,11 +36,6 @@ router.get('/', async (req, res) => {
             },
           },
         },
-        _count: {
-          select: {
-            workspaces: true,
-          },
-        },
       },
       orderBy: {
         updatedAt: 'desc',

@@ -1,0 +1,67 @@
+# ============================================
+# DEFAULT ACTIVITY SCREEN SCHEMES
+# ============================================
+
+- name: "DEFAULT: Development Screen Scheme"
+  description: "Screen scheme for development teams"
+  fieldScheme: "DEFAULT: Software Field Scheme"
+  typeScheme: "DEFAULT: Development Type Scheme"
+  mappings:
+    - Story -> "DEFAULT: Scrum Screen"
+    - Task -> "DEFAULT: Kanban Screen"
+    - Bug -> "DEFAULT: Scrum Screen"
+    - Sub-task -> "DEFAULT: Development Generic Screen"
+
+- name: "DEFAULT: Generic Screen Scheme"
+  description: "Screen scheme for general task management"
+  fieldScheme: "DEFAULT: Minimal Field Scheme"
+  typeScheme: "DEFAULT: Generic Type Scheme"
+  mappings:
+    - Task -> "DEFAULT: Generic Screen"
+    - Sub-task -> "DEFAULT: Generic Screen"
+
+- name: "DEFAULT: Portfolio Screen Scheme"
+  description: "Screen scheme for portfolio-level management"
+  fieldScheme: "DEFAULT: Complete Field Scheme"
+  typeScheme: "DEFAULT: Portfolio Type Scheme"
+  mappings:
+    - Theme -> "DEFAULT: Portfolio Screen"
+    - Epic -> "DEFAULT: Portfolio Screen"
+    - Initiative -> "DEFAULT: Portfolio Screen"
+
+- name: "DEFAULT: Program Screen Scheme"
+  description: "Screen scheme for program-level feature management"
+  fieldScheme: "DEFAULT: Program Type Scheme"
+  typeScheme: "DEFAULT: Program Type Scheme"
+  mappings:
+    - Feature -> "DEFAULT: Program Screen"
+
+- name: "DEFAULT: Project Screen Scheme"
+  description: "Screen scheme for project and delivery tracking"
+  fieldScheme: "DEFAULT: Project Field Scheme"
+  typeScheme: "DEFAULT: Project Type Scheme"
+  mappings:
+    - Project -> "DEFAULT: Project Management Screen"
+    - Deliverable -> "DEFAULT: Project Management Screen"
+    - Milestone -> "DEFAULT: Project Management Screen"
+
+- name: "DEFAULT: Service Desk Screen Scheme"
+  description: "Screen scheme for service desk operations"
+  fieldScheme: "DEFAULT: Service Desk Field Scheme"
+  typeScheme: "DEFAULT: Service Desk Type Scheme"
+  mappings:
+    - Incident -> "DEFAULT: Service Desk Screen"
+    - Problem -> "DEFAULT: Service Desk Screen"
+    - Request -> "DEFAULT: Service Desk Screen"
+    - Change -> "DEFAULT: Service Desk Screen"
+
+- name: "DEFAULT: Software Screen Scheme"
+  description: "Screen scheme for software development lifecycle"
+  fieldScheme: "DEFAULT: Software Field Scheme"
+  typeScheme: "DEFAULT: Software Type Scheme"
+  mappings:
+    - Feature -> "DEFAULT: Software Generic Screen"
+    - Story -> "DEFAULT: Scrum Screen"
+    - Task -> "DEFAULT: Kanban Screen"
+    - Bug -> "DEFAULT: Scrum Screen"
+    - Sub-task -> "DEFAULT: Software Generic Screen"

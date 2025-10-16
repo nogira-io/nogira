@@ -26,9 +26,6 @@ type ActivityFlowSchema = {
       latestPublishedVersionNumber: number;
     };
   }>;
-  _count: {
-    workspaces: number;
-  };
   updatedAt: string;
 };
 
@@ -127,22 +124,8 @@ export default function ActivityFlowSchemes() {
               display: 'inline-flex', 
               alignItems: 'center', 
               gap: 4,
-              padding: '2px 8px',
-              background: '#F9FAFB',
-              borderRadius: 4,
             }}>
-              <span style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                justifyContent: 'center', 
-                width: 18, 
-                height: 18, 
-                borderRadius: 6, 
-                background: assignment.activityType.color || '#6C8EBF',
-                color: '#fff',
-              }}>
-                {renderIcon(assignment.activityType.icon, 12, '#fff')}
-              </span>
+              {renderIcon(assignment.activityType.icon, 14, assignment.activityType.color)}
               <span style={{ fontWeight: 500 }}>{assignment.activityType.name}</span>
               <span style={{ color: '#667085' }}>→</span>
               <span>{assignment.flow.name} (v{assignment.flow.latestPublishedVersionNumber})</span>
@@ -233,13 +216,8 @@ export default function ActivityFlowSchemes() {
                       </button>
                       <button
                         onClick={() => setDeleteModal(schema)}
-                        style={{
-                          ...deleteIconBtnStyle,
-                          opacity: schema._count.workspaces > 0 ? 0.5 : 1,
-                          cursor: schema._count.workspaces > 0 ? 'not-allowed' : 'pointer',
-                        }}
-                        title={schema._count.workspaces > 0 ? 'In use by workspaces' : 'Delete'}
-                        disabled={schema._count.workspaces > 0}
+                        style={deleteIconBtnStyle}
+                        title="Delete"
                       >
                         <Trash2 size={16} />
                       </button>

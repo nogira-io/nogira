@@ -1,0 +1,172 @@
+# ============================================
+# DEFAULT SCREEN CONFIGURATIONS (WITH REQUIRED FIELDS)
+# ============================================
+
+- name: "DEFAULT: Scrum Screen"
+  description: "Optimised screen for software development stories and bugs"
+  fieldScheme: "DEFAULT: Software Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Story Points
+    - Sprint
+    - Fix Version
+    - Priority (Required)
+    - Assignee (Required)
+    - Reporter
+    - Labels
+    - Component
+    - Environment
+    - Acceptance Criteria
+    - Due Date
+    - Start Date
+  types:
+    - Story
+    - Task
+    - Bug
+
+- name: "DEFAULT: Kanban Screen"
+  description: "Lightweight screen for continuous flow tasks"
+  fieldScheme: "DEFAULT: Software Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Priority (Required)
+    - Assignee (Required)
+    - Reporter
+    - Labels
+    - Component
+    - Due Date
+  types:
+    - Task
+    - Bug
+
+- name: "DEFAULT: Project Management Screen"
+  description: "Comprehensive screen for project-level tracking and planning"
+  fieldScheme: "DEFAULT: Project Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Owner (Required)
+    - Progress
+    - Budget
+    - Risk Level
+    - Dependencies
+    - Start Date
+    - Due Date (Required)
+    - Resolution
+  types:
+    - Project
+    - Deliverable
+    - Milestone
+
+- name: "DEFAULT: Portfolio Screen"
+  description: "Three-level screen for portfolio and program management"
+  fieldScheme: "DEFAULT: Complete Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Owner (Required)
+    - Progress
+    - Budget
+    - Risk Level
+    - Dependencies
+    - Start Date
+    - Due Date
+    - Resolution
+  types:
+    - Theme
+    - Epic
+    - Initiative
+
+- name: "DEFAULT: Service Desk Screen"
+  description: "Screen for customer support and incident management"
+  fieldScheme: "DEFAULT: Service Desk Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Reporter (Required)
+    - Assignee
+    - Request Type (Required)
+    - Impact
+    - Urgency
+    - Affected Service
+    - Customer (Required)
+    - Root Cause
+    - SLA Target
+    - Priority (Required)
+    - Labels
+    - Due Date
+  types:
+    - Incident
+    - Problem
+    - Request
+    - Change
+
+- name: "DEFAULT: Program Screen"
+  description: "Simplified screen for managing features at program level"
+  fieldScheme: "DEFAULT: Program Type Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Owner (Required)
+    - Progress
+    - Dependencies
+    - Risk Level
+    - Start Date
+    - Due Date
+  types:
+    - Feature
+
+- name: "DEFAULT: Generic Screen"
+  description: "Minimal screen for simple task management and general use"
+  fieldScheme: "DEFAULT: Minimal Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Reporter (Required)
+    - Assignee (Required)
+    - Priority
+  types:
+    - Task
+    - Sub-task
+
+
+- name: "DEFAULT: Software Generic Screen"
+  description: "Generic screen for software-related features and sub-tasks"
+  fieldScheme: "DEFAULT: Software Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Reporter (Required)
+    - Assignee (Required)
+    - Priority (Required)
+    - Labels
+    - Component
+    - Environment
+    - Fix Version
+    - Story Points
+    - Sprint
+    - Acceptance Criteria
+    - Due Date
+    - Start Date
+  types:
+    - Feature
+    - Sub-task
+
+- name: "DEFAULT: Development Generic Screen"
+  description: "Simplified screen for development sub-tasks and internal work items"
+  fieldScheme: "DEFAULT: Software Field Scheme"
+  fields:
+    - Summary (Required)
+    - Description
+    - Assignee (Required)
+    - Reporter
+    - Priority (Required)
+    - Labels
+    - Component
+    - Environment
+    - Due Date
+    - Start Date
+  types:
+    - Sub-task

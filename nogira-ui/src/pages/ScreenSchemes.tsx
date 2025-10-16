@@ -15,6 +15,9 @@ type ScreenScheme = {
     screen: { id: string; name: string; screenType: string };
   }>;
   updatedAt: string;
+  _count?: {
+    Workspace: number;
+  };
 };
 
 export default function ScreenSchemes() {
@@ -65,10 +68,10 @@ export default function ScreenSchemes() {
     }
   };
 
-  const renderIcon = (iconName: string) => {
+  const renderIcon = (iconName: string, size = 10, color?: string) => {
     if (!iconName) return null;
     const IconComponent = (LucideIcons as any)[iconName];
-    return IconComponent ? <IconComponent size={10} /> : null;
+    return IconComponent ? <IconComponent size={size} style={{ color: color || '#667085' }} /> : null;
   };
 
   if (loading) {
@@ -103,9 +106,9 @@ export default function ScreenSchemes() {
             <thead>
               <tr style={theadRowStyle}>
                 <th style={thStyle}>Name</th>
-                <th style={thStyle}>Type Scheme</th>
-                <th style={thStyle}>Field Scheme</th>
+                <th style={thStyle}>Linked Schemes</th>
                 <th style={thStyle}>Mappings</th>
+                <th style={thStyle}>Workspaces</th>
                 <th style={{ ...thStyle, width: 100, textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -113,19 +116,34 @@ export default function ScreenSchemes() {
               {schemes.map((scheme) => (
                 <tr key={scheme.id} style={tbodyRowStyle}>
                   <td style={tdStyle}><div style={{ fontWeight: 500 }}>{scheme.name}</div></td>
-                  <td style={tdStyle}>{scheme.activityTypeScheme.name}</td>
-                  <td style={tdStyle}>{scheme.fieldScheme.name}</td>
+                  <td style={tdStyle}>
+                    <div style={{ fontSize: 13, color: '#344054' }}>
+                      <div style={{ marginBottom: 2 }}>
+                        <span style={{ fontWeight: 500, color: '#667085' }}>Type</span>
+                        <span style={{ color: '#667085', margin: '0 8px' }}>→</span>
+                        <span>{scheme.activityTypeScheme.name}</span>
+                      </div>
+                      <div>
+                        <span style={{ fontWeight: 500, color: '#667085' }}>Field</span>
+                        <span style={{ color: '#667085', margin: '0 8px' }}>→</span>
+                        <span>{scheme.fieldScheme.name}</span>
+                      </div>
+                    </div>
+                  </td>
                   <td style={tdStyle}>
                     {scheme.assignments.map(a => (
                       <div key={a.id} style={{ fontSize: 12, marginBottom: 2 }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <span style={{ display: 'inline-flex', width: 14, height: 14, borderRadius: 3, background: a.activityType.color, color: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-                            {renderIcon(a.activityType.icon)}
-                          </span>
+                          {renderIcon(a.activityType.icon, 14, a.activityType.color)}
                           {a.activityType.name} → {a.screen.name}
                         </span>
                       </div>
                     ))}
+                  </td>
+                  <td style={tdStyle}>
+                    <div style={{ fontSize: 14, color: '#344054', fontWeight: 500 }}>
+                      {scheme._count?.Workspace || 0}
+                    </div>
                   </td>
                   <td style={{ ...tdStyle, textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
