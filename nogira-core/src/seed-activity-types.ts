@@ -33,18 +33,12 @@ export async function seedActivityTypes() {
   console.log('🌱 Seeding default activity types...');
 
   for (const typeData of defaultActivityTypes) {
-    const existing = await prisma.activityType.findUnique({
+    await prisma.activityType.upsert({
       where: { key: typeData.key },
+      create: typeData,
+      update: {}, // Don't update if already exists, just ensure it exists
     });
-
-    if (!existing) {
-      await prisma.activityType.create({
-        data: typeData,
-      });
-      console.log(`  ✓ Created activity type: ${typeData.name} (${typeData.key})`);
-    } else {
-      console.log(`  → Activity type already exists: ${typeData.name} (${typeData.key})`);
-    }
+    console.log(`  ✓ Created/verified activity type: ${typeData.name} (${typeData.key})`);
   }
 
   console.log('✅ Activity types seeded');

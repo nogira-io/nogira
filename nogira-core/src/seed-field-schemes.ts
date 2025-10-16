@@ -138,25 +138,17 @@ export async function seedFieldSchemes() {
   console.log('🌱 Seeding default field schemes...');
 
   for (const schemeDef of defaultFieldSchemes) {
-    // Check if scheme already exists
-    const existing = await prisma.fieldScheme.findFirst({
+    // Upsert field scheme (create if not exists, don't update if exists)
+    const scheme = await prisma.fieldScheme.upsert({
       where: { name: schemeDef.name },
-    });
-
-    if (existing) {
-      console.log(`  → Field scheme already exists: ${schemeDef.name}`);
-      continue;
-    }
-
-    // Create field scheme
-    const scheme = await prisma.fieldScheme.create({
-      data: {
+      create: {
         name: schemeDef.name,
         description: schemeDef.description,
       },
+      update: {}, // Don't update if already exists
     });
 
-    // Add fields to scheme
+    // Add fields to scheme (upsert each field mapping)
     let addedCount = 0;
     for (const fieldMapping of schemeDef.fields) {
       // Find field by key
@@ -169,21 +161,28 @@ export async function seedFieldSchemes() {
         continue;
       }
 
-      // Create field scheme field
-      await prisma.fieldSchemeField.create({
-        data: {
+      // Upsert field scheme field
+      await prisma.fieldSchemeField.upsert({
+        where: {
+          fieldSchemeId_fieldId: {
+            fieldSchemeId: scheme.id,
+            fieldId: field.id,
+          },
+        },
+        create: {
           fieldSchemeId: scheme.id,
           fieldId: field.id,
           required: fieldMapping.required,
           hidden: fieldMapping.hidden,
           orderIndex: fieldMapping.orderIndex,
         },
+        update: {}, // Don't update if already exists
       });
 
       addedCount++;
     }
 
-    console.log(`  ✓ Created field scheme: ${schemeDef.name} (${addedCount} fields)`);
+    console.log(`  ✓ Created/verified field scheme: ${schemeDef.name} (${addedCount} fields)`);
   }
 
   console.log('✅ Field schemes seeded');
