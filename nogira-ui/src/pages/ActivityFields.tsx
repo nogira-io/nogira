@@ -236,13 +236,13 @@ export default function ActivityFields() {
                           <button
                             onClick={() => setDeleteModal(field)}
                             style={{
-                              ...iconBtnStyle,
+                              ...deleteIconBtnStyle,
                               opacity: field._count && field._count.values > 0 ? 0.5 : 1,
                             }}
                             title="Delete"
                             disabled={field._count && field._count.values > 0}
                           >
-                            <Trash2 size={16} style={{ color: '#B42318' }} />
+                            <Trash2 size={16} />
                           </button>
                         </>
                       )}
@@ -845,7 +845,7 @@ function ManageOptionsModal({
               </div>
               <button
                 onClick={() => handleDeleteOption(option.id)}
-                style={{ ...iconBtnStyle, border: 'none' }}
+                style={{ ...deleteIconBtnStyle }}
                 title="Delete"
               >
                 <Trash2 size={14} />
@@ -935,13 +935,24 @@ const tdStyle: React.CSSProperties = {
 
 const iconBtnStyle: React.CSSProperties = {
   background: 'none',
-  border: '1px solid #EAECF0',
-  borderRadius: 6,
-  padding: 8,
+  border: 'none',
   cursor: 'pointer',
+  padding: 6,
+  color: '#667085',
   display: 'flex',
   alignItems: 'center',
-  color: '#667085',
+  borderRadius: 6,
+};
+
+const deleteIconBtnStyle: React.CSSProperties = {
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  padding: 6,
+  color: '#B42318',
+  display: 'flex',
+  alignItems: 'center',
+  borderRadius: 6,
 };
 
 const overlayStyle: React.CSSProperties = {

@@ -167,7 +167,7 @@ export default function ActivityFieldSchemes() {
                       <button
                         onClick={() => setDeleteModal(scheme)}
                         style={{
-                          ...iconBtnStyle,
+                          ...deleteIconBtnStyle,
                           opacity: scheme._count.screens > 0 ? 0.5 : 1,
                         }}
                         title={
@@ -284,13 +284,24 @@ const tdStyle: React.CSSProperties = {
 
 const iconBtnStyle: React.CSSProperties = {
   background: 'none',
-  border: '1px solid #EAECF0',
-  borderRadius: 6,
-  padding: 8,
+  border: 'none',
   cursor: 'pointer',
+  padding: 6,
+  color: '#667085',
   display: 'flex',
   alignItems: 'center',
-  color: '#667085',
+  borderRadius: 6,
+};
+
+const deleteIconBtnStyle: React.CSSProperties = {
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  padding: 6,
+  color: '#B42318',
+  display: 'flex',
+  alignItems: 'center',
+  borderRadius: 6,
 };
 
 const overlayStyle: React.CSSProperties = {

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, CheckCircle, X } from 'lucide-react';
 
 export default function Activate() {
   const { token } = useParams<{ token: string }>();
@@ -14,6 +14,7 @@ export default function Activate() {
   const [activating, setActivating] = useState(false);
   const [error, setError] = useState('');
   const [tokenValid, setTokenValid] = useState(false);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   useEffect(() => {
     validateToken();
@@ -86,9 +87,15 @@ export default function Activate() {
         return;
       }
 
-      // Success - redirect to login
-      alert('Account activated successfully! Please log in.');
-      navigate('/login');
+      // Success - auto-login
+      const data = await response.json();
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+        sessionStorage.setItem('currentUser', JSON.stringify(data.user));
+      }
+      
+      setActivating(false);
+      setShowWelcomeModal(true);
     } catch (err) {
       setError('Network error. Please try again.');
       setActivating(false);
@@ -194,6 +201,36 @@ export default function Activate() {
           </button>
         </form>
       </div>
+
+      {/* Welcome Modal */}
+      {showWelcomeModal && (
+        <div style={modalOverlayStyle} onClick={() => setShowWelcomeModal(false)}>
+          <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <div style={successIconStyle}>
+                <CheckCircle size={48} />
+              </div>
+              <h3 style={modalTitleStyle}>Welcome to NoGira!</h3>
+            </div>
+            
+            <div style={modalContentStyle}>
+              <p style={modalTextStyle}>
+                Your account has been successfully activated and you're now logged in. 
+                Welcome to NoGira!
+              </p>
+            </div>
+            
+            <div style={modalActionsStyle}>
+              <button 
+                onClick={() => navigate('/home')} 
+                style={modalButtonStyle}
+              >
+                Get Started
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -280,5 +317,85 @@ const hintStyle: React.CSSProperties = {
   fontSize: 12,
   color: '#667085',
   marginTop: 4,
+};
+
+// Modal styles
+const modalOverlayStyle: React.CSSProperties = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  background: 'rgba(0, 0, 0, 0.5)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 2000,
+};
+
+const modalStyle: React.CSSProperties = {
+  background: '#fff',
+  borderRadius: 12,
+  padding: 0,
+  width: '90%',
+  maxWidth: 480,
+  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+  overflow: 'hidden',
+};
+
+const modalHeaderStyle: React.CSSProperties = {
+  padding: '32px 32px 16px 32px',
+  textAlign: 'center',
+  background: '#F9FAFB',
+  borderBottom: '1px solid #EAECF0',
+};
+
+const successIconStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 80,
+  height: 80,
+  background: '#10B981',
+  borderRadius: '50%',
+  margin: '0 auto 16px auto',
+  color: '#fff',
+};
+
+const modalTitleStyle: React.CSSProperties = {
+  fontSize: 24,
+  fontWeight: 600,
+  margin: 0,
+  color: '#111827',
+};
+
+const modalContentStyle: React.CSSProperties = {
+  padding: '24px 32px',
+};
+
+const modalTextStyle: React.CSSProperties = {
+  fontSize: 16,
+  lineHeight: '24px',
+  color: '#374151',
+  margin: 0,
+  textAlign: 'center',
+};
+
+const modalActionsStyle: React.CSSProperties = {
+  padding: '0 32px 32px 32px',
+  display: 'flex',
+  justifyContent: 'center',
+};
+
+const modalButtonStyle: React.CSSProperties = {
+  padding: '12px 24px',
+  border: 'none',
+  borderRadius: 8,
+  background: '#111827',
+  color: '#fff',
+  fontSize: 16,
+  fontWeight: 500,
+  cursor: 'pointer',
+  minWidth: 120,
 };
 

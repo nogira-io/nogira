@@ -108,18 +108,14 @@ export default function ActivityFlowSchemes() {
     }
   };
 
-  const renderIcon = (iconName: string, size: number = 12) => {
-    if (!iconName) return null;
+  // Helper to render Lucide icon dynamically
+  const renderIcon = (iconName?: string, size = 18, color?: string) => {
+    if (!iconName) return <span style={{ fontSize: size }}>📋</span>;
     
-    // Dynamically get the Lucide icon component
     const IconComponent = (LucideIcons as any)[iconName];
+    if (!IconComponent) return <span style={{ fontSize: size }}>📋</span>;
     
-    if (IconComponent) {
-      return <IconComponent size={size} />;
-    }
-    
-    // Fallback
-    return <span style={{ fontSize: 10 }}>{iconName}</span>;
+    return <IconComponent size={size} color={color || 'currentColor'} />;
   };
 
   const renderMappings = (assignments: ActivityFlowSchema['assignments']) => {
@@ -139,13 +135,13 @@ export default function ActivityFlowSchemes() {
                 display: 'inline-flex', 
                 alignItems: 'center', 
                 justifyContent: 'center', 
-                width: 16, 
-                height: 16, 
-                borderRadius: 3, 
+                width: 18, 
+                height: 18, 
+                borderRadius: 6, 
                 background: assignment.activityType.color || '#6C8EBF',
                 color: '#fff',
               }}>
-                {renderIcon(assignment.activityType.icon, 10)}
+                {renderIcon(assignment.activityType.icon, 12, '#fff')}
               </span>
               <span style={{ fontWeight: 500 }}>{assignment.activityType.name}</span>
               <span style={{ color: '#667085' }}>→</span>
@@ -238,7 +234,7 @@ export default function ActivityFlowSchemes() {
                       <button
                         onClick={() => setDeleteModal(schema)}
                         style={{
-                          ...iconBtnStyle,
+                          ...deleteIconBtnStyle,
                           opacity: schema._count.workspaces > 0 ? 0.5 : 1,
                           cursor: schema._count.workspaces > 0 ? 'not-allowed' : 'pointer',
                         }}
@@ -352,13 +348,24 @@ const tdStyle: React.CSSProperties = {
 
 const iconBtnStyle: React.CSSProperties = {
   background: 'none',
-  border: '1px solid #EAECF0',
-  borderRadius: 6,
-  padding: 8,
+  border: 'none',
   cursor: 'pointer',
+  padding: 6,
+  color: '#667085',
   display: 'flex',
   alignItems: 'center',
-  color: '#667085',
+  borderRadius: 6,
+};
+
+const deleteIconBtnStyle: React.CSSProperties = {
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  padding: 6,
+  color: '#B42318',
+  display: 'flex',
+  alignItems: 'center',
+  borderRadius: 6,
 };
 
 const overlayStyle: React.CSSProperties = {

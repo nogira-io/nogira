@@ -11,9 +11,8 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
-  const [setPasswordNow, setSetPasswordNow] = useState(true);
+  const [passwordOption, setPasswordOption] = useState<'password' | 'email'>('password');
   const [isSystemAdmin, setIsSystemAdmin] = useState(false);
-  const [sendEmail, setSendEmail] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [smtpEnabled, setSmtpEnabled] = useState(false);
@@ -23,6 +22,13 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
       fetchSmtpStatus();
     }
   }, [isOpen]);
+
+  // Auto-select email option when SMTP is enabled and modal opens
+  useEffect(() => {
+    if (isOpen && smtpEnabled) {
+      setPasswordOption('email');
+    }
+  }, [isOpen, smtpEnabled]);
 
   const fetchSmtpStatus = async () => {
     try {
@@ -48,8 +54,8 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
       return;
     }
 
-    if (setPasswordNow && !password) {
-      setError('Password is required when "Set password now" is checked');
+    if (passwordOption === 'password' && !password) {
+      setError('Password is required when "Set password" option is selected');
       return;
     }
 
@@ -64,9 +70,9 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
         body: JSON.stringify({
           email,
           fullName,
-          password: setPasswordNow ? password : null,
+          password: passwordOption === 'password' ? password : null,
           globalRole: isSystemAdmin ? 'SYSTEM_ADMIN' : 'USER',
-          sendEmail,
+          sendEmail: passwordOption === 'email',
         }),
       });
 
@@ -81,9 +87,8 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
       setEmail('');
       setFullName('');
       setPassword('');
-      setSetPasswordNow(true);
+      setPasswordOption('password');
       setIsSystemAdmin(false);
-      setSendEmail(false);
       setLoading(false);
       onCreated?.();
       onClose();
@@ -143,19 +148,38 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
             </label>
           </div>
 
-          <div style={checkboxRowStyle}>
-            <input
-              type="checkbox"
-              checked={setPasswordNow}
-              onChange={(e) => setSetPasswordNow(e.target.checked)}
-              id="setPasswordNow"
-            />
-            <label htmlFor="setPasswordNow" style={{ fontSize: 14, cursor: 'pointer' }}>
-              Set password now
-            </label>
+          <div style={radioGroupStyle}>
+            <label style={labelStyle}>Password Setup</label>
+            <div style={radioOptionsStyle}>
+              <div style={radioRowStyle}>
+                <input
+                  type="radio"
+                  checked={passwordOption === 'password'}
+                  onChange={() => setPasswordOption('password')}
+                  id="setPassword"
+                  name="passwordOption"
+                />
+                <label htmlFor="setPassword" style={radioLabelStyle}>
+                  Set password now
+                </label>
+              </div>
+              <div style={{ ...radioRowStyle, opacity: smtpEnabled ? 1 : 0.5 }}>
+                <input
+                  type="radio"
+                  checked={passwordOption === 'email'}
+                  onChange={() => setPasswordOption('email')}
+                  id="sendEmail"
+                  name="passwordOption"
+                  disabled={!smtpEnabled}
+                />
+                <label htmlFor="sendEmail" style={{ ...radioLabelStyle, cursor: smtpEnabled ? 'pointer' : 'not-allowed' }}>
+                  {smtpEnabled ? 'Send email invitation' : 'Send email invitation (SMTP not configured)'}
+                </label>
+              </div>
+            </div>
           </div>
 
-          {setPasswordNow && (
+          {passwordOption === 'password' && (
             <div>
               <label style={labelStyle}>Password *</label>
               <input
@@ -166,21 +190,6 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
                 style={inputStyle}
                 required
               />
-            </div>
-          )}
-
-          {!setPasswordNow && (
-            <div style={{ ...checkboxRowStyle, opacity: smtpEnabled ? 1 : 0.5 }}>
-              <input
-                type="checkbox"
-                checked={sendEmail}
-                onChange={(e) => setSendEmail(e.target.checked)}
-                id="sendEmail"
-                disabled={!smtpEnabled}
-              />
-              <label htmlFor="sendEmail" style={{ fontSize: 14, cursor: smtpEnabled ? 'pointer' : 'not-allowed' }}>
-                {smtpEnabled ? 'Send email invitation' : 'Send email invitation (SMTP not configured)'}
-              </label>
             </div>
           )}
 
@@ -256,6 +265,34 @@ const checkboxRowStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 8,
+};
+
+const radioGroupStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+};
+
+const radioOptionsStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+  padding: '12px',
+  border: '1px solid #EAECF0',
+  borderRadius: 8,
+  background: '#FAFBFC',
+};
+
+const radioRowStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+};
+
+const radioLabelStyle: React.CSSProperties = {
+  fontSize: 14,
+  cursor: 'pointer',
+  color: '#344054',
 };
 
 const cancelBtnStyle: React.CSSProperties = {

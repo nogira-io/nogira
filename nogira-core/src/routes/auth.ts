@@ -284,9 +284,29 @@ router.post('/activate', async (req, res) => {
 
     console.log(`[AUTH] Account activated for user: ${passwordToken.user.email}`);
 
+    // Generate JWT token for auto-login
+    const jwtToken = jwt.sign(
+      { 
+        userId: passwordToken.user.id, 
+        email: passwordToken.user.email,
+        globalRole: passwordToken.user.globalRole 
+      },
+      process.env.JWT_SECRET!,
+      { expiresIn: '7d' }
+    );
+
+    // Return user data and token for auto-login
     res.json({
       success: true,
       message: 'Account activated successfully',
+      token: jwtToken,
+      user: {
+        id: passwordToken.user.id,
+        email: passwordToken.user.email,
+        fullName: passwordToken.user.fullName,
+        globalRole: passwordToken.user.globalRole,
+        emailVerified: true,
+      },
     });
   } catch (error) {
     console.error('Activate account error:', error);

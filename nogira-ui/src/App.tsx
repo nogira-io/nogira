@@ -3,6 +3,7 @@ import Layout from './components/Layout/Layout';
 import SettingsLayout from './components/Layout/SettingsLayout';
 import Home from './pages/Home';
 import MyWork from './pages/MyWork';
+import Workspaces from './pages/Workspaces';
 import Dashboards from './pages/Dashboards';
 import Favorites from './pages/Favorites';
 import Filters from './pages/Filters';
@@ -59,6 +60,7 @@ export default function App() {
         <Route element={<Layout />}>
         <Route path="/home" element={<Home />} />
         <Route path="/home/my-work" element={<MyWork />} />
+        <Route path="/home/workspaces" element={<Workspaces />} />
         <Route path="/home/dashboards" element={<Dashboards />} />
         <Route path="/home/favorites" element={<Favorites />} />
         <Route path="/home/filters" element={<Filters />} />

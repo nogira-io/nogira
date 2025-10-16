@@ -4,7 +4,7 @@ import { Search, Plus, Settings as SettingsIcon, Users, Briefcase, Gauge, Packag
 import { useParams } from 'react-router-dom';
 import CreateWorkspaceModal from '../CreateWorkspaceModal';
 import CreateActivityModal from '../CreateActivityModal';
-import { logout } from '../../utils/auth';
+import { logout, getCurrentUser } from '../../utils/auth';
 
 export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -13,6 +13,10 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
   const [createActivityModalOpen, setCreateActivityModalOpen] = useState(false);
   const navigate = useNavigate();
   const { workspaceId } = useParams<{ workspaceId?: string }>();
+  
+  // Get current user to check admin status
+  const currentUser = getCurrentUser();
+  const isSystemAdmin = currentUser?.globalRole === 'SYSTEM_ADMIN';
 
   const handleMenuClick = (path: string) => {
     setSettingsOpen(false);
@@ -54,19 +58,25 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
               <div style={menuItem} onClick={() => handleMenuClick('/settings/workspaces')}>
                 <Folders size={16} /> Manage workspaces
               </div>
-              <div style={{ ...menuDivider }} />
               <div style={menuItem} onClick={() => handleMenuClick('/settings/activity-types')}>
                 <FolderCog size={16} /> Workspace Settings
               </div>
-              <div style={menuItem} onClick={() => handleMenuClick('/settings/system')}>
-                <Gauge size={16} /> System settings
-              </div>
-              <div style={menuItem} onClick={() => handleMenuClick('/settings/users')}>
-                <Users size={16} /> Manage users
-              </div>
-              <div style={menuItem} onClick={() => handleMenuClick('/settings/apps')}>
-                <Package size={16} /> Manage apps
-              </div>
+              
+              {/* Admin-only items below separator */}
+              {isSystemAdmin && (
+                <>
+                  <div style={{ ...menuDivider }} />
+                  <div style={menuItem} onClick={() => handleMenuClick('/settings/system')}>
+                    <Gauge size={16} /> System settings
+                  </div>
+                  <div style={menuItem} onClick={() => handleMenuClick('/settings/users')}>
+                    <Users size={16} /> Manage users
+                  </div>
+                  <div style={menuItem} onClick={() => handleMenuClick('/settings/apps')}>
+                    <Package size={16} /> Manage apps
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>
