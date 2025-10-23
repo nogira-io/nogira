@@ -1,0 +1,686 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://u_nogira:nogira_pass@localhost:5432/db_nogira"
+}
+
+model Activity {
+  id                             String               @id
+  key                            String               @unique
+  workspaceId                    String
+  activityTypeId                 String
+  currentStatusId                String
+  summary                        String
+  description                    String?
+  reporterId                     String
+  assigneeId                     String?
+  parentId                       String?
+  createdAt                      DateTime             @default(now())
+  updatedAt                      DateTime
+  ActivityType                   ActivityType         @relation(fields: [activityTypeId], references: [id])
+  User_Activity_assigneeIdToUser User?                @relation("Activity_assigneeIdToUser", fields: [assigneeId], references: [id])
+  ActivityStatus                 ActivityStatus       @relation(fields: [currentStatusId], references: [id])
+  Activity                       Activity?            @relation("ActivityToActivity", fields: [parentId], references: [id])
+  other_Activity                 Activity[]           @relation("ActivityToActivity")
+  User_Activity_reporterIdToUser User                 @relation("Activity_reporterIdToUser", fields: [reporterId], references: [id])
+  Workspace                      Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ActivityAttachment             ActivityAttachment[]
+  ActivityFieldValue             ActivityFieldValue[]
+
+  @@index([assigneeId])
+  @@index([currentStatusId])
+  @@index([reporterId])
+  @@index([workspaceId, activityTypeId])
+}
+
+model ActivityAttachment {
+  id               String   @id
+  activityId       String
+  fileName         String
+  mimeType         String
+  sizeBytes        Int
+  storageKey       String
+  uploadedByUserId String
+  createdAt        DateTime @default(now())
+  Activity         Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+}
+
+model ActivityFieldOptionValue {
+  id                 String             @id
+  valueId            String
+  optionId           String
+  orderIndex         Int                @default(0)
+  FieldOption        FieldOption        @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  ActivityFieldValue ActivityFieldValue @relation(fields: [valueId], references: [id], onDelete: Cascade)
+
+  @@unique([valueId, optionId])
+  @@index([valueId, orderIndex])
+}
+
+model ActivityFieldUserValue {
+  id                 String             @id
+  valueId            String
+  userId             String
+  User               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ActivityFieldValue ActivityFieldValue @relation(fields: [valueId], references: [id], onDelete: Cascade)
+
+  @@unique([valueId, userId])
+  @@index([valueId])
+}
+
+model ActivityFieldValue {
+  id                       String                     @id
+  activityId               String
+  fieldId                  String
+  stringValue              String?
+  textValue                String?
+  numberValue              Float?
+  boolValue                Boolean?
+  dateValue                DateTime?
+  dateTimeValue            DateTime?
+  urlValue                 String?
+  optionId                 String?
+  userId                   String?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime
+  ActivityFieldOptionValue ActivityFieldOptionValue[]
+  ActivityFieldUserValue   ActivityFieldUserValue[]
+  Activity                 Activity                   @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  FieldDefinition          FieldDefinition            @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  FieldOption              FieldOption?               @relation(fields: [optionId], references: [id])
+  User                     User?                      @relation(fields: [userId], references: [id])
+
+  @@unique([activityId, fieldId])
+  @@index([fieldId])
+}
+
+model ActivityFlow {
+  id                           String                   @id
+  name                         String
+  description                  String                   @default("")
+  createdAt                    DateTime                 @default(now())
+  updatedAt                    DateTime
+  currentDraftVersionId        String?
+  latestPublishedVersionId     String?
+  latestPublishedVersionNumber Int                      @default(0)
+  ActivityFlowAssignment       ActivityFlowAssignment[]
+  ActivityFlowNode             ActivityFlowNode[]
+  ActivityFlowTransition       ActivityFlowTransition[]
+  ActivityFlowVersion          ActivityFlowVersion[]
+
+  @@index([name])
+}
+
+model ActivityFlowAssignment {
+  id                  String             @id
+  flowSchemaId        String
+  activityTypeId      String
+  flowId              String
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime
+  pinnedVersionNumber Int?
+  ActivityType        ActivityType       @relation(fields: [activityTypeId], references: [id])
+  ActivityFlow        ActivityFlow       @relation(fields: [flowId], references: [id])
+  ActivityFlowSchema  ActivityFlowSchema @relation(fields: [flowSchemaId], references: [id], onDelete: Cascade)
+
+  @@unique([flowSchemaId, activityTypeId])
+  @@index([flowId])
+}
+
+model ActivityFlowNode {
+  id                                                                         String                   @id
+  flowId                                                                     String
+  statusId                                                                   String?
+  isInitial                                                                  Boolean                  @default(false)
+  label                                                                      String                   @default("")
+  description                                                                String                   @default("")
+  posX                                                                       Int                      @default(0)
+  posY                                                                       Int                      @default(0)
+  width                                                                      Int?
+  height                                                                     Int?
+  createdAt                                                                  DateTime                 @default(now())
+  updatedAt                                                                  DateTime
+  ActivityFlow                                                               ActivityFlow             @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  ActivityStatus                                                             ActivityStatus?          @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  ActivityFlowTransition_ActivityFlowTransition_fromNodeIdToActivityFlowNode ActivityFlowTransition[] @relation("ActivityFlowTransition_fromNodeIdToActivityFlowNode")
+  ActivityFlowTransition_ActivityFlowTransition_toNodeIdToActivityFlowNode   ActivityFlowTransition[] @relation("ActivityFlowTransition_toNodeIdToActivityFlowNode")
+
+  @@index([flowId])
+  @@index([statusId])
+}
+
+model ActivityFlowNodeVersion {
+  id                                                                                              String                          @id
+  flowVersionId                                                                                   String
+  statusId                                                                                        String?
+  isInitial                                                                                       Boolean                         @default(false)
+  label                                                                                           String                          @default("")
+  description                                                                                     String                          @default("")
+  posX                                                                                            Int                             @default(0)
+  posY                                                                                            Int                             @default(0)
+  createdAt                                                                                       DateTime                        @default(now())
+  updatedAt                                                                                       DateTime
+  ActivityFlowVersion                                                                             ActivityFlowVersion             @relation(fields: [flowVersionId], references: [id], onDelete: Cascade)
+  ActivityStatus                                                                                  ActivityStatus?                 @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  ActivityFlowTransitionVersion_ActivityFlowTransitionVersion_fromNodeIdToActivityFlowNodeVersion ActivityFlowTransitionVersion[] @relation("ActivityFlowTransitionVersion_fromNodeIdToActivityFlowNodeVersion")
+  ActivityFlowTransitionVersion_ActivityFlowTransitionVersion_toNodeIdToActivityFlowNodeVersion   ActivityFlowTransitionVersion[] @relation("ActivityFlowTransitionVersion_toNodeIdToActivityFlowNodeVersion")
+
+  @@index([flowVersionId])
+  @@index([statusId])
+}
+
+model ActivityFlowSchema {
+  id                     String                   @id
+  name                   String                   @unique
+  description            String?
+  activityTypeSchemeId   String
+  isDefault              Boolean                  @default(false)
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime
+  ActivityFlowAssignment ActivityFlowAssignment[]
+  ActivityTypeScheme     ActivityTypeScheme       @relation(fields: [activityTypeSchemeId], references: [id])
+  Workspace              Workspace[]
+
+  @@index([name])
+}
+
+model ActivityFlowTransition {
+  id                                                                   String           @id
+  flowId                                                               String
+  fromNodeId                                                           String
+  fromPort                                                             FlowPort
+  toNodeId                                                             String
+  toPort                                                               FlowPort
+  label                                                                String?
+  style                                                                FlowEdgeStyle    @default(DASHED)
+  rules                                                                Json?
+  createdAt                                                            DateTime         @default(now())
+  updatedAt                                                            DateTime
+  ActivityFlow                                                         ActivityFlow     @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  ActivityFlowNode_ActivityFlowTransition_fromNodeIdToActivityFlowNode ActivityFlowNode @relation("ActivityFlowTransition_fromNodeIdToActivityFlowNode", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  ActivityFlowNode_ActivityFlowTransition_toNodeIdToActivityFlowNode   ActivityFlowNode @relation("ActivityFlowTransition_toNodeIdToActivityFlowNode", fields: [toNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([flowId, fromNodeId, fromPort, toNodeId, toPort])
+  @@index([flowId, fromNodeId])
+  @@index([flowId, toNodeId])
+}
+
+model ActivityFlowTransitionVersion {
+  id                                                                                        String                  @id
+  flowVersionId                                                                             String
+  fromNodeId                                                                                String
+  toNodeId                                                                                  String
+  fromPort                                                                                  FlowPort                @default(RIGHT_CENTER)
+  toPort                                                                                    FlowPort                @default(LEFT_CENTER)
+  label                                                                                     String                  @default("")
+  style                                                                                     FlowEdgeStyle           @default(DASHED)
+  createdAt                                                                                 DateTime                @default(now())
+  updatedAt                                                                                 DateTime
+  ActivityFlowVersion                                                                       ActivityFlowVersion     @relation(fields: [flowVersionId], references: [id], onDelete: Cascade)
+  ActivityFlowNodeVersion_ActivityFlowTransitionVersion_fromNodeIdToActivityFlowNodeVersion ActivityFlowNodeVersion @relation("ActivityFlowTransitionVersion_fromNodeIdToActivityFlowNodeVersion", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  ActivityFlowNodeVersion_ActivityFlowTransitionVersion_toNodeIdToActivityFlowNodeVersion   ActivityFlowNodeVersion @relation("ActivityFlowTransitionVersion_toNodeIdToActivityFlowNodeVersion", fields: [toNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([flowVersionId, fromNodeId, fromPort, toNodeId, toPort])
+  @@index([flowVersionId])
+  @@index([fromNodeId])
+  @@index([toNodeId])
+}
+
+model ActivityFlowVersion {
+  id                                                String                          @id
+  flowId                                            String
+  versionNumber                                     Int
+  status                                            String
+  definitionJson                                    Json?
+  publishedByUserId                                 String?
+  lastEditedByUserId                                String?
+  publishedAt                                       DateTime?
+  createdAt                                         DateTime                        @default(now())
+  updatedAt                                         DateTime
+  ActivityFlowNodeVersion                           ActivityFlowNodeVersion[]
+  ActivityFlowTransitionVersion                     ActivityFlowTransitionVersion[]
+  ActivityFlow                                      ActivityFlow                    @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  User_ActivityFlowVersion_lastEditedByUserIdToUser User?                           @relation("ActivityFlowVersion_lastEditedByUserIdToUser", fields: [lastEditedByUserId], references: [id])
+  User_ActivityFlowVersion_publishedByUserIdToUser  User?                           @relation("ActivityFlowVersion_publishedByUserIdToUser", fields: [publishedByUserId], references: [id])
+
+  @@unique([flowId, versionNumber])
+  @@index([flowId, status])
+  @@index([versionNumber])
+}
+
+model ActivityStatus {
+  id                      String                    @id
+  key                     String                    @unique
+  name                    String
+  category                ActivityStatusCategory
+  color                   String?
+  defaultDescription      String                    @default("")
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime
+  Activity                Activity[]
+  ActivityFlowNode        ActivityFlowNode[]
+  ActivityFlowNodeVersion ActivityFlowNodeVersion[]
+
+  @@index([category])
+  @@index([key])
+}
+
+model ActivityType {
+  id                           String                         @id
+  key                          String                         @unique
+  name                         String
+  description                  String?
+  icon                         String?
+  color                        String?
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime
+  Activity                     Activity[]
+  ActivityFlowAssignment       ActivityFlowAssignment[]
+  ActivityTypeSchemeAssignment ActivityTypeSchemeAssignment[]
+  ScreenAssignment             ScreenAssignment[]
+
+  @@index([key])
+}
+
+model ActivityTypeScheme {
+  id                      String                    @id
+  name                    String                    @unique
+  description             String?
+  isDefault               Boolean                   @default(false)
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime
+  maxLevels               Int                       @default(4)
+  ActivityFlowSchema      ActivityFlowSchema[]
+  ActivityTypeSchemeLevel ActivityTypeSchemeLevel[]
+  ScreenScheme            ScreenScheme[]
+  Workspace               Workspace[]
+
+  @@index([name])
+}
+
+model ActivityTypeSchemeAssignment {
+  id                      String                  @id
+  schemeLevelId           String
+  typeId                  String
+  orderIndex              Int                     @default(0)
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime
+  ActivityTypeSchemeLevel ActivityTypeSchemeLevel @relation(fields: [schemeLevelId], references: [id], onDelete: Cascade)
+  ActivityType            ActivityType            @relation(fields: [typeId], references: [id])
+
+  @@unique([schemeLevelId, typeId])
+  @@index([schemeLevelId, orderIndex])
+}
+
+model ActivityTypeSchemeLevel {
+  id                           String                         @id
+  schemeId                     String
+  level                        Int
+  createdAt                    DateTime                       @default(now())
+  updatedAt                    DateTime
+  ActivityTypeSchemeAssignment ActivityTypeSchemeAssignment[]
+  ActivityTypeScheme           ActivityTypeScheme             @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+
+  @@unique([schemeId, level])
+  @@index([schemeId, level])
+}
+
+model AuditLog {
+  id         String   @id
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String?
+  data       Json?
+  createdAt  DateTime @default(now())
+  User       User?    @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([targetType, targetId])
+}
+
+model Directory {
+  id                   String                 @id
+  name                 String                 @unique
+  type                 DirectoryType
+  isDefault            Boolean                @default(false)
+  isActive             Boolean                @default(true)
+  config               Json?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime
+  UserDirectoryAccount UserDirectoryAccount[]
+
+  @@index([type, isActive])
+}
+
+model FieldDefinition {
+  id                 String               @id
+  key                String               @unique
+  name               String
+  type               FieldType
+  uiHint             FieldUiHint
+  isSystem           Boolean              @default(false)
+  isEditable         Boolean              @default(true)
+  settings           Json?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime
+  ActivityFieldValue ActivityFieldValue[]
+  FieldOption        FieldOption[]
+  FieldSchemeField   FieldSchemeField[]
+  ScreenField        ScreenField[]
+}
+
+model FieldOption {
+  id                       String                     @id
+  fieldId                  String
+  key                      String
+  label                    String
+  orderIndex               Int                        @default(0)
+  color                    String?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime
+  ActivityFieldOptionValue ActivityFieldOptionValue[]
+  ActivityFieldValue       ActivityFieldValue[]
+  FieldDefinition          FieldDefinition            @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldId, key])
+  @@index([fieldId, orderIndex])
+}
+
+model FieldScheme {
+  id               String             @id
+  name             String             @unique
+  description      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime
+  FieldSchemeField FieldSchemeField[]
+  Screen           Screen[]
+  ScreenScheme     ScreenScheme[]
+}
+
+model FieldSchemeField {
+  id              String          @id
+  fieldSchemeId   String
+  fieldId         String
+  required        Boolean         @default(false)
+  hidden          Boolean         @default(false)
+  orderIndex      Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime
+  FieldDefinition FieldDefinition @relation(fields: [fieldId], references: [id])
+  FieldScheme     FieldScheme     @relation(fields: [fieldSchemeId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldSchemeId, fieldId])
+  @@index([fieldSchemeId, orderIndex])
+}
+
+model InstanceSettings {
+  id                    String    @id @default("INSTANCE")
+  auditRetentionDays    Int?
+  passwordTokenTTLHours Int       @default(48)
+  smtpEnabled           Boolean   @default(false)
+  smtpHost              String?
+  smtpPort              Int?
+  smtpUsername          String?
+  smtpPassword          String?
+  smtpSecure            Boolean?
+  fromEmail             String?
+  fromName              String?
+  replyToEmail          String?
+  smtpUpdatedAt         DateTime?
+  smtpUpdatedByUserId   String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime
+  defaultTimezone       String    @default("UTC")
+}
+
+model PasswordToken {
+  id        String       @id
+  userId    String
+  token     String       @unique
+  purpose   TokenPurpose
+  expiresAt DateTime
+  used      Boolean      @default(false)
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+  User      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, expiresAt, used])
+}
+
+model Screen {
+  id               String             @id
+  name             String             @unique
+  screenType       ScreenType
+  description      String?
+  fieldSchemeId    String
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime
+  FieldScheme      FieldScheme        @relation(fields: [fieldSchemeId], references: [id])
+  ScreenAssignment ScreenAssignment[]
+  ScreenField      ScreenField[]
+
+  @@index([name])
+  @@index([screenType])
+}
+
+model ScreenAssignment {
+  id             String       @id
+  screenSchemeId String
+  activityTypeId String
+  screenId       String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime
+  ActivityType   ActivityType @relation(fields: [activityTypeId], references: [id])
+  Screen         Screen       @relation(fields: [screenId], references: [id])
+  ScreenScheme   ScreenScheme @relation(fields: [screenSchemeId], references: [id], onDelete: Cascade)
+
+  @@unique([screenSchemeId, activityTypeId])
+  @@index([screenId])
+}
+
+model ScreenField {
+  id              String          @id
+  screenId        String
+  fieldId         String
+  orderIndex      Int             @default(0)
+  required        Boolean         @default(false)
+  isLocked        Boolean         @default(false)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime
+  FieldDefinition FieldDefinition @relation(fields: [fieldId], references: [id])
+  Screen          Screen          @relation(fields: [screenId], references: [id], onDelete: Cascade)
+
+  @@unique([screenId, fieldId])
+  @@index([screenId, orderIndex])
+}
+
+model ScreenScheme {
+  id                   String             @id
+  name                 String             @unique
+  description          String?
+  activityTypeSchemeId String
+  fieldSchemeId        String
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime
+  ScreenAssignment     ScreenAssignment[]
+  ActivityTypeScheme   ActivityTypeScheme @relation(fields: [activityTypeSchemeId], references: [id])
+  FieldScheme          FieldScheme        @relation(fields: [fieldSchemeId], references: [id])
+  Workspace            Workspace[]
+
+  @@index([name])
+}
+
+model User {
+  id                                                               String                   @id
+  email                                                            String                   @unique
+  password                                                         String?
+  emailVerified                                                    Boolean                  @default(false)
+  globalRole                                                       GlobalRole               @default(USER)
+  createdAt                                                        DateTime                 @default(now())
+  updatedAt                                                        DateTime
+  fullName                                                         String?
+  timezone                                                         String                   @default("UTC")
+  Activity_Activity_assigneeIdToUser                               Activity[]               @relation("Activity_assigneeIdToUser")
+  Activity_Activity_reporterIdToUser                               Activity[]               @relation("Activity_reporterIdToUser")
+  ActivityFieldUserValue                                           ActivityFieldUserValue[]
+  ActivityFieldValue                                               ActivityFieldValue[]
+  ActivityFlowVersion_ActivityFlowVersion_lastEditedByUserIdToUser ActivityFlowVersion[]    @relation("ActivityFlowVersion_lastEditedByUserIdToUser")
+  ActivityFlowVersion_ActivityFlowVersion_publishedByUserIdToUser  ActivityFlowVersion[]    @relation("ActivityFlowVersion_publishedByUserIdToUser")
+  AuditLog                                                         AuditLog[]
+  PasswordToken                                                    PasswordToken[]
+  UserDirectoryAccount                                             UserDirectoryAccount[]
+  WorkspaceMembership                                              WorkspaceMembership[]
+}
+
+model UserDirectoryAccount {
+  id          String    @id
+  userId      String
+  directoryId String
+  username    String
+  externalId  String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime
+  Directory   Directory @relation(fields: [directoryId], references: [id], onDelete: Cascade)
+  User        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([directoryId, username])
+  @@index([userId, directoryId])
+}
+
+model Workspace {
+  id                   String                @id
+  name                 String
+  slug                 String                @unique
+  type                 WorkspaceType
+  parentId             String?
+  rootId               String?
+  path                 String                @default("/")
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime
+  activityTypeSchemeId String?
+  activityFlowSchemaId String?
+  screenSchemeId       String?
+  Activity             Activity[]
+  ActivityFlowSchema   ActivityFlowSchema?   @relation(fields: [activityFlowSchemaId], references: [id])
+  ActivityTypeScheme   ActivityTypeScheme?   @relation(fields: [activityTypeSchemeId], references: [id])
+  Workspace            Workspace?            @relation("WorkspaceToWorkspace", fields: [parentId], references: [id])
+  other_Workspace      Workspace[]           @relation("WorkspaceToWorkspace")
+  ScreenScheme         ScreenScheme?         @relation(fields: [screenSchemeId], references: [id])
+  WorkspaceMembership  WorkspaceMembership[]
+
+  @@index([activityFlowSchemaId])
+  @@index([activityTypeSchemeId])
+  @@index([parentId])
+  @@index([path])
+  @@index([rootId])
+  @@index([screenSchemeId])
+  @@index([type])
+}
+
+model WorkspaceMembership {
+  id          String        @id
+  workspaceId String
+  userId      String
+  role        WorkspaceRole
+  createdAt   DateTime      @default(now())
+  createdBy   String?
+  User        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId, role])
+  @@index([workspaceId, role])
+}
+
+enum ActivityStatusCategory {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum DirectoryType {
+  INTERNAL
+  LDAP
+}
+
+enum FieldType {
+  TEXT
+  TEXTAREA
+  MARKDOWN
+  NUMBER
+  TOGGLE
+  DATE
+  DATETIME
+  SINGLE_SELECT
+  MULTI_SELECT
+  USER_SINGLE
+  USER_MULTI
+  URL
+}
+
+enum FieldUiHint {
+  INPUT
+  TEXTAREA
+  MARKDOWN
+  DROPDOWN
+  RADIO
+  CHECKBOXES
+  TAGS
+  COLOR_TAGS
+}
+
+enum FlowEdgeStyle {
+  DASHED
+  SOLID
+}
+
+enum FlowPort {
+  TOP_LEFT
+  TOP_CENTER
+  TOP_RIGHT
+  RIGHT_TOP
+  RIGHT_CENTER
+  RIGHT_BOTTOM
+  BOTTOM_RIGHT
+  BOTTOM_CENTER
+  BOTTOM_LEFT
+  LEFT_BOTTOM
+  LEFT_CENTER
+  LEFT_TOP
+}
+
+enum GlobalRole {
+  USER
+  SYSTEM_ADMIN
+}
+
+enum ScreenType {
+  STANDARD
+  TRANSITION
+}
+
+enum TokenPurpose {
+  ACCOUNT_ACTIVATION
+  PASSWORD_RESET
+}
+
+enum WorkspaceRole {
+  ADMIN
+  USER
+  GUEST
+}
+
+enum WorkspaceType {
+  PORTFOLIO
+  PROGRAM
+  DEVELOPMENT
+  SERVICE_DESK
+  CUSTOM
+}

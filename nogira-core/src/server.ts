@@ -17,6 +17,7 @@ import fieldSchemesRouter from './routes/field-schemes.js';
 import screensRouter from './routes/screens.js';
 import screenSchemesRouter from './routes/screen-schemes.js';
 import { bootstrapInstance } from './bootstrap.js';
+import { createAdminFromEnv } from './admin-recovery.js';
 
 dotenv.config();
 
@@ -50,6 +51,7 @@ app.use('/api/screen-schemes', screenSchemesRouter);
 async function start() {
   try {
     await bootstrapInstance();
+    await createAdminFromEnv(); // Check for emergency admin from env vars
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`✅ NoGira core listening on ${PORT}`);
     });
