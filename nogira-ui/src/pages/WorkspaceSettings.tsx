@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Settings } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
+import WorkspaceSettingsWizard from '../components/WorkspaceSettingsWizard/WorkspaceSettingsWizard';
 
 type ScreenScheme = {
   id: string;
@@ -39,6 +40,7 @@ export default function WorkspaceSettings() {
   const [availableFlowSchemas, setAvailableFlowSchemas] = useState<FlowSchema[]>([]);
   const [selectedScreenSchemeId, setSelectedScreenSchemeId] = useState<string>('');
   const [selectedFlowSchemaId, setSelectedFlowSchemaId] = useState<string>('');
+  const [showWizard, setShowWizard] = useState(false);
 
   // Debug: Component mount
   useEffect(() => {
@@ -184,6 +186,12 @@ export default function WorkspaceSettings() {
   }
 
   const isDisabled = schemes?.hasActivities || false;
+  
+  // Check if workspace is configured (has all required schemes)
+  const isConfigured = schemes?.screenScheme && schemes?.activityTypeScheme && schemes?.fieldScheme;
+  
+  // Show wizard if not configured
+  const shouldShowWizard = !isConfigured;
 
   return (
     <div style={containerStyle}>
@@ -193,14 +201,48 @@ export default function WorkspaceSettings() {
           <ArrowLeft size={16} />
           Back to Workspaces
         </button>
-        <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>
-          {workspace?.name} - Settings
-        </h2>
+        <div style={headerTitleStyle}>
+          <h2 style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>
+            {workspace?.name} - Settings
+          </h2>
+          {isConfigured && (
+            <button 
+              onClick={() => setShowWizard(true)}
+              style={configureButtonStyle}
+            >
+              <Settings size={16} />
+              Configure
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Activity Settings Section */}
-      <div style={sectionStyle}>
-        <h3 style={sectionTitleStyle}>Activity Settings</h3>
+      {/* Show Wizard if not configured - INLINE */}
+      {shouldShowWizard && (
+        <div style={wizardContainerStyle}>
+          <h3 style={sectionTitleStyle}>Configure Workspace</h3>
+          <p style={wizardDescriptionStyle}>
+            This workspace needs to be configured. Please select the schemes for your workspace.
+          </p>
+          <WorkspaceSettingsWizard 
+            workspaceId={workspaceId!}
+            onClose={() => setShowWizard(false)}
+          />
+        </div>
+      )}
+
+      {/* Show Wizard Modal if Configure button clicked */}
+      {showWizard && isConfigured && (
+        <WorkspaceSettingsWizard 
+          workspaceId={workspaceId!}
+          onClose={() => setShowWizard(false)}
+        />
+      )}
+
+      {/* Activity Settings Section - Only show if configured */}
+      {isConfigured && (
+        <div style={sectionStyle}>
+          <h3 style={sectionTitleStyle}>Activity Settings</h3>
         
         {isDisabled && (
           <div style={warningBoxStyle}>
@@ -382,12 +424,17 @@ export default function WorkspaceSettings() {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }
 
 const containerStyle: React.CSSProperties = { padding: '24px 32px', maxWidth: 1200 };
 const headerStyle: React.CSSProperties = { marginBottom: 24, display: 'flex', flexDirection: 'column', gap: 12 };
+const headerTitleStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' };
+const configureButtonStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', background: '#000', color: '#fff', border: 'none', borderRadius: 6, fontSize: 14, fontWeight: 500, cursor: 'pointer' };
+const wizardContainerStyle: React.CSSProperties = { background: '#fff', border: '1px solid #EAECF0', borderRadius: 8, padding: 24, marginBottom: 24 };
+const wizardDescriptionStyle: React.CSSProperties = { fontSize: 14, color: '#667085', marginBottom: 20 };
 const backBtnStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', background: 'none', border: '1px solid #EAECF0', borderRadius: 6, fontSize: 14, color: '#344054', cursor: 'pointer', width: 'fit-content' };
 const sectionStyle: React.CSSProperties = { background: '#fff', border: '1px solid #EAECF0', borderRadius: 8, padding: 24 };
 const sectionTitleStyle: React.CSSProperties = { fontSize: 18, fontWeight: 600, marginBottom: 20, color: '#111827' };
@@ -401,4 +448,14 @@ const readOnlyValueStyle: React.CSSProperties = { padding: '8px 12px', backgroun
 const detailsBoxStyle: React.CSSProperties = { marginTop: 12, padding: 12, background: '#F9FAFB', border: '1px solid #EAECF0', borderRadius: 6 };
 const typeBadgeStyle: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 8px', background: '#fff', border: '1px solid #EAECF0', borderRadius: 4, fontSize: 12 };
 const saveBtnStyle: React.CSSProperties = { padding: '10px 20px', background: '#111827', color: '#fff', border: 'none', borderRadius: 6, fontSize: 14, fontWeight: 500, cursor: 'pointer' };
+
+// Add CSS animation for spinner
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+`;
+document.head.appendChild(style);
 
