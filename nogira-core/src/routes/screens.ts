@@ -8,21 +8,14 @@ const prisma = new PrismaClient();
 // GET /api/screens - List all screens
 router.get('/', async (req, res) => {
   try {
-    const { fieldSchemeId, screenType } = req.query;
+    const { screenType } = req.query;
 
     const where: any = {};
-    if (fieldSchemeId) where.fieldSchemeId = fieldSchemeId;
     if (screenType) where.screenType = screenType;
 
     const screens = await prisma.screen.findMany({
       where,
       include: {
-        fieldScheme: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
         fields: {
           include: {
             field: {
@@ -61,7 +54,6 @@ router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
     const screen = await prisma.screen.findUnique({
       where: { id },
       include: {
-        fieldScheme: true,
         fields: {
           include: {
             field: true,
@@ -85,10 +77,10 @@ router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
 // POST /api/screens - Create screen
 router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
-    const { name, screenType, description, fieldSchemeId } = req.body;
+    const { name, screenType, description } = req.body;
 
-    if (!name || !screenType || !fieldSchemeId) {
-      return res.status(400).json({ error: 'Name, screenType, and fieldSchemeId are required' });
+    if (!name || !screenType) {
+      return res.status(400).json({ error: 'Name and screenType are required' });
     }
 
     // Get system fields
@@ -102,7 +94,6 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
         name,
         screenType,
         description,
-        fieldSchemeId,
         fields: screenType === 'STANDARD' ? {
           create: systemFields.map((field, index) => ({
             fieldId: field.id,
@@ -113,7 +104,6 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
         } : undefined,
       },
       include: {
-        fieldScheme: true,
         fields: {
           include: {
             field: true,
@@ -290,6 +280,84 @@ router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) =>
   } catch (error) {
     console.error('Failed to delete screen:', error);
     res.status(500).json({ error: 'Failed to delete screen' });
+  }
+});
+
+// PUT /api/screens/:id/fields/:fieldId/layout-settings - Update layout settings for a screen field
+router.put('/:id/fields/:fieldId/layout-settings', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { id, fieldId } = req.params;
+    const { creationDefaultValue, creationRequiredTo, creationHideTo, viewHideTo, viewEditableBy } = req.body;
+
+    // Verify screen field exists
+    const screenField = await prisma.screenField.findFirst({
+      where: {
+        screenId: id,
+        fieldId: fieldId,
+      },
+    });
+
+    if (!screenField) {
+      return res.status(404).json({ error: 'Screen field not found' });
+    }
+
+    // Upsert layout settings
+    const layoutSettings = await prisma.screenFieldLayoutSettings.upsert({
+      where: { screenFieldId: screenField.id },
+      update: {
+        creationDefaultValue,
+        creationRequiredTo,
+        creationHideTo,
+        viewHideTo,
+        viewEditableBy,
+      },
+      create: {
+        screenFieldId: screenField.id,
+        creationDefaultValue,
+        creationRequiredTo,
+        creationHideTo,
+        viewHideTo,
+        viewEditableBy,
+      },
+    });
+
+    res.json(layoutSettings);
+  } catch (error) {
+    console.error('Failed to update layout settings:', error);
+    res.status(500).json({ error: 'Failed to update layout settings' });
+  }
+});
+
+// GET /api/screens/:id/fields/:fieldId/layout-settings - Get layout settings for a screen field
+router.get('/:id/fields/:fieldId/layout-settings', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { id, fieldId } = req.params;
+
+    // Find screen field
+    const screenField = await prisma.screenField.findFirst({
+      where: {
+        screenId: id,
+        fieldId: fieldId,
+      },
+      include: {
+        layoutSettings: true,
+      },
+    });
+
+    if (!screenField) {
+      return res.status(404).json({ error: 'Screen field not found' });
+    }
+
+    res.json(screenField.layoutSettings || {
+      creationDefaultValue: null,
+      creationRequiredTo: 'None',
+      creationHideTo: 'None',
+      viewHideTo: 'None',
+      viewEditableBy: 'All',
+    });
+  } catch (error) {
+    console.error('Failed to get layout settings:', error);
+    res.status(500).json({ error: 'Failed to get layout settings' });
   }
 });
 

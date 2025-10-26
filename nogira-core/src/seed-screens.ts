@@ -201,7 +201,6 @@ export async function seedScreens() {
         name: screenDef.name,
         description: screenDef.description,
         screenType: 'STANDARD',
-        fieldSchemeId: fieldScheme.id,
       },
       update: {}, // Don't update if already exists
     });

@@ -26,7 +26,7 @@ router.get('/', async (req, res) => {
         },
         _count: {
           select: {
-            screens: true,
+            screenSchemes: true,
           },
         },
       },
@@ -203,7 +203,7 @@ router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) =>
       include: {
         _count: {
           select: {
-            screens: true,
+            screenSchemes: true,
           },
         },
       },
@@ -213,11 +213,11 @@ router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) =>
       return res.status(404).json({ error: 'Field scheme not found' });
     }
 
-    const isUsed = scheme._count.screens > 0;
+    const isUsed = scheme._count.screenSchemes > 0;
 
     if (isUsed) {
       return res.status(400).json({
-        error: `Cannot delete field scheme. It is used in ${scheme._count.screens} screen(s).`,
+        error: `Cannot delete field scheme. It is used in ${scheme._count.screenSchemes} screen scheme(s).`,
       });
     }
 

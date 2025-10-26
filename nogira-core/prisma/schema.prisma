@@ -612,7 +612,6 @@ model FieldScheme {
 
   fields        FieldSchemeField[]
   screenSchemes ScreenScheme[]
-  screens       Screen[]
 }
 
 model FieldSchemeField {
@@ -637,8 +636,6 @@ model Screen {
   name          String      @unique
   screenType    ScreenType
   description   String?
-  fieldScheme   FieldScheme @relation(fields: [fieldSchemeId], references: [id], onDelete: Restrict)
-  fieldSchemeId String
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -661,8 +658,23 @@ model ScreenField {
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
 
+  layoutSettings ScreenFieldLayoutSettings?
+
   @@unique([screenId, fieldId])
   @@index([screenId, orderIndex])
+}
+
+model ScreenFieldLayoutSettings {
+  id                    String     @id @default(uuid())
+  screenField          ScreenField @relation(fields: [screenFieldId], references: [id], onDelete: Cascade)
+  screenFieldId        String     @unique
+  creationDefaultValue String?
+  creationRequiredTo    String?    @default("None")
+  creationHideTo        String?    @default("None")
+  viewHideTo           String?    @default("None")
+  viewEditableBy       String?    @default("All")
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 }
 
 // ========== Screen Schemes (map Type → Screen) ==========

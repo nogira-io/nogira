@@ -92,6 +92,7 @@ export default function App() {
         <Route path="/settings/activity-screens" element={<ActivityScreens />} />
         <Route path="/settings/activity-screens/:id" element={<ScreenEditor />} />
         <Route path="/settings/activity-screen-schemes" element={<ScreenSchemes />} />
+        <Route path="/settings/activity-screen-schemes/new" element={<ScreenSchemeBuilder />} />
         <Route path="/settings/activity-screen-schemes/:id" element={<ScreenSchemeBuilder />} />
         <Route path="/settings/notification-templates" element={<NotificationTemplates />} />
         <Route path="/settings/notification-schemes" element={<NotificationSchemes />} />

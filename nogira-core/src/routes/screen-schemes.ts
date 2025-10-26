@@ -247,6 +247,49 @@ router.put('/:id/assignments', authenticateToken, requireSystemAdmin, async (req
   }
 });
 
+// GET /api/screen-schemes/:id/available-fields - Get available fields for scheme
+router.get('/:id/available-fields', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const scheme = await prisma.screenScheme.findUnique({
+      where: { id },
+      include: {
+        fieldScheme: {
+          include: {
+            fields: {
+              include: {
+                field: {
+                  select: {
+                    id: true,
+                    key: true,
+                    name: true,
+                    type: true,
+                    isSystem: true,
+                    isEditable: true,
+                  },
+                },
+              },
+              orderBy: { orderIndex: 'asc' },
+            },
+          },
+        },
+      },
+    });
+
+    if (!scheme) {
+      return res.status(404).json({ error: 'Screen scheme not found' });
+    }
+
+    // Return fields from the scheme's field scheme
+    const fields = scheme.fieldScheme.fields.map(f => f.field);
+    res.json(fields);
+  } catch (error) {
+    console.error('Failed to fetch available fields:', error);
+    res.status(500).json({ error: 'Failed to fetch available fields' });
+  }
+});
+
 // DELETE /api/screen-schemes/:id - Delete scheme
 router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {

@@ -8,10 +8,6 @@ type Screen = {
   name: string;
   screenType: 'STANDARD' | 'TRANSITION';
   description?: string;
-  fieldScheme: {
-    id: string;
-    name: string;
-  };
   fields: Array<{
     id: string;
     field: {
@@ -121,7 +117,6 @@ export default function ActivityScreens() {
               <tr style={theadRowStyle}>
                 <th style={{ ...thStyle, width: 60 }}>Type</th>
                 <th style={thStyle}>Name</th>
-                <th style={thStyle}>Field Scheme</th>
                 <th style={thStyle}>Fields</th>
                 <th style={{ ...thStyle, width: 120 }}>Updated</th>
                 <th style={{ ...thStyle, width: 100, textAlign: 'right' }}>Actions</th>
@@ -142,9 +137,6 @@ export default function ActivityScreens() {
                         {screen.description}
                       </div>
                     )}
-                  </td>
-                  <td style={tdStyle}>
-                    <div style={{ color: '#344054' }}>{screen.fieldScheme.name}</div>
                   </td>
                   <td style={tdStyle}>
                     <div style={{ fontSize: 13, color: '#667085' }}>
