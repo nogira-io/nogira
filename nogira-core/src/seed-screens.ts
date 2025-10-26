@@ -180,21 +180,8 @@ export async function seedScreens() {
     }
   ];
 
-  // First, create the missing "DEFAULT: Program Type Scheme" field scheme
-  await createProgramFieldScheme();
-
   for (const screenDef of screensData) {
-    // Find the field scheme
-    const fieldScheme = await prisma.fieldScheme.findUnique({
-      where: { name: screenDef.fieldScheme },
-    });
-
-    if (!fieldScheme) {
-      console.warn(`  ⚠️  Field scheme "${screenDef.fieldScheme}" not found, skipping screen "${screenDef.name}"`);
-      continue;
-    }
-
-    // Upsert screen
+    // Upsert screen (independent of field schemes)
     const screen = await prisma.screen.upsert({
       where: { name: screenDef.name },
       create: {
@@ -217,65 +204,6 @@ export async function seedScreens() {
   console.log('✅ Screens seeded');
 }
 
-async function createProgramFieldScheme() {
-  // Check if "DEFAULT: Program Type Scheme" already exists
-  const existing = await prisma.fieldScheme.findUnique({
-    where: { name: 'DEFAULT: Program Type Scheme' },
-  });
-
-  if (existing) {
-    console.log('  → Program field scheme already exists');
-    return;
-  }
-
-  // Create the Program field scheme
-  const scheme = await prisma.fieldScheme.create({
-    data: {
-      name: 'DEFAULT: Program Type Scheme',
-      description: 'Field scheme for program-level feature management',
-    },
-  });
-
-  // Define fields for program management
-  const programFields = [
-    { fieldKey: 'SUMMARY', required: true, hidden: false, orderIndex: 0 },
-    { fieldKey: 'DESCRIPTION', required: false, hidden: false, orderIndex: 1 },
-    { fieldKey: 'OWNER', required: true, hidden: false, orderIndex: 2 },
-    { fieldKey: 'PROGRESS', required: false, hidden: false, orderIndex: 3 },
-    { fieldKey: 'DEPENDENCIES', required: false, hidden: false, orderIndex: 4 },
-    { fieldKey: 'RISK_LEVEL', required: false, hidden: false, orderIndex: 5 },
-    { fieldKey: 'START_DATE', required: false, hidden: false, orderIndex: 6 },
-    { fieldKey: 'DUE_DATE', required: false, hidden: false, orderIndex: 7 },
-  ];
-
-  let addedCount = 0;
-  for (const fieldMapping of programFields) {
-    // Find field by key
-    const field = await prisma.fieldDefinition.findUnique({
-      where: { key: fieldMapping.fieldKey },
-    });
-
-    if (!field) {
-      console.warn(`  ⚠️  Field "${fieldMapping.fieldKey}" not found, skipping`);
-      continue;
-    }
-
-    // Create field scheme field
-    await prisma.fieldSchemeField.create({
-      data: {
-        fieldSchemeId: scheme.id,
-        fieldId: field.id,
-        required: fieldMapping.required,
-        hidden: fieldMapping.hidden,
-        orderIndex: fieldMapping.orderIndex,
-      },
-    });
-
-    addedCount++;
-  }
-
-  console.log(`  ✓ Created field scheme: DEFAULT: Program Type Scheme (${addedCount} fields)`);
-}
 
 async function processScreenFields(screenId: string, fields: string[], screenName: string) {
   let addedCount = 0;

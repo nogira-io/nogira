@@ -54,7 +54,7 @@ export async function seedScreenSchemes() {
     {
       name: "DEFAULT: Program Screen Scheme",
       description: "Screen scheme for program-level feature management",
-      fieldScheme: "DEFAULT: Program Type Scheme",
+      fieldScheme: "DEFAULT: Project Field Scheme",
       typeScheme: "DEFAULT: Program Type Scheme",
       mappings: [
         { activityTypeKey: "FEATURE", screenName: "DEFAULT: Program Screen" }

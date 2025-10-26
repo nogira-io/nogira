@@ -132,6 +132,20 @@ const defaultFieldSchemes: FieldSchemeDefinition[] = [
       { fieldKey: 'DEPENDENCIES', required: false, hidden: false, orderIndex: 26 },
     ],
   },
+  {
+    name: 'DEFAULT: Program Type Scheme',
+    description: 'Field scheme for program-level feature management',
+    fields: [
+      { fieldKey: 'SUMMARY', required: true, hidden: false, orderIndex: 0 },
+      { fieldKey: 'DESCRIPTION', required: false, hidden: false, orderIndex: 1 },
+      { fieldKey: 'OWNER', required: true, hidden: false, orderIndex: 2 },
+      { fieldKey: 'PROGRESS', required: false, hidden: false, orderIndex: 3 },
+      { fieldKey: 'DEPENDENCIES', required: false, hidden: false, orderIndex: 4 },
+      { fieldKey: 'RISK_LEVEL', required: false, hidden: false, orderIndex: 5 },
+      { fieldKey: 'START_DATE', required: false, hidden: false, orderIndex: 6 },
+      { fieldKey: 'DUE_DATE', required: false, hidden: false, orderIndex: 7 },
+    ],
+  },
 ];
 
 export async function seedFieldSchemes() {

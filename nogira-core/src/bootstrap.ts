@@ -8,6 +8,8 @@ import { seedFieldSchemes } from './seed-field-schemes.js';
 import { seedActivityFlows } from './seed-activity-flows.js';
 import { seedActivityTypeSchemes } from './seed-activity-type-schemes.js';
 import { seedActivityFlowSchemas } from './seed-activity-flow-schemas.js';
+import { seedScreens } from './seed-screens.js';
+import { seedScreenSchemes } from './seed-screen-schemes.js';
 
 // Generate random string with specified charset and length
 function generateRandom(length: number, charset: string): string {
@@ -129,5 +131,11 @@ export async function bootstrapInstance() {
 
   // 14. Seed default activity flow schemes (requires type schemes + flows)
   await seedActivityFlowSchemas();
+
+  // 15. Seed default screens (requires field schemes)
+  await seedScreens();
+
+  // 16. Seed default screen schemes (requires screens + activity type schemes)
+  await seedScreenSchemes();
 }
 
