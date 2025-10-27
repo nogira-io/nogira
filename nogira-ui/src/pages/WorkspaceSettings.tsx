@@ -35,6 +35,7 @@ export default function WorkspaceSettings() {
   const [loading, setLoading] = useState(true);
   const [workspace, setWorkspace] = useState<any>(null);
   const [schemes, setSchemes] = useState<WorkspaceSchemes | null>(null);
+  const [screenSchemeDetails, setScreenSchemeDetails] = useState<any>(null);
   const [showWizard, setShowWizard] = useState(false);
 
   // Debug: Component mount
@@ -85,6 +86,19 @@ export default function WorkspaceSettings() {
         const data = await schemesRes.json();
         console.log('Schemes data:', data);
         setSchemes(data);
+        
+        // Fetch screen scheme details with fields
+        if (data.screenScheme?.id) {
+          console.log('Fetching screen scheme details...');
+          const screenSchemeRes = await fetch(`${base}/api/workspace-settings/screen-schemes/${data.screenScheme.id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (screenSchemeRes.ok) {
+            const screenSchemeData = await screenSchemeRes.json();
+            console.log('Screen scheme details:', screenSchemeData);
+            setScreenSchemeDetails(screenSchemeData);
+          }
+        }
       } else {
         console.error('Failed to fetch schemes:', await schemesRes.text());
       }
@@ -229,21 +243,23 @@ export default function WorkspaceSettings() {
         )}
 
 
-        {/* Activity Type Scheme (Read-Only) */}
+        {/* 1. Activity Type Scheme */}
         {schemes?.screenScheme && (
           <div style={readOnlyFieldStyle}>
-            <label style={labelStyle}>Activity Type Scheme</label>
+            <label style={labelStyle}>1. Activity Type Scheme</label>
             <div style={readOnlyValueStyle}>
               {schemes?.screenScheme?.activityTypeScheme?.name || schemes?.activityTypeScheme?.name || 'Not configured'}
             </div>
             <div style={helpTextStyle}>
-              Derived from selected Screen Scheme (read-only)
+              Shows the hierarchy of activity types organized by levels
             </div>
             
             {(schemes?.activityTypeScheme || schemes?.screenScheme?.activityTypeScheme) && (
               <div style={detailsBoxStyle}>
-                <div style={{ fontWeight: 500, marginBottom: 8, fontSize: 13 }}>Hierarchy:</div>
-                {(schemes?.screenScheme?.activityTypeScheme?.levels || schemes?.activityTypeScheme?.levels || []).map((level: any) => (
+                <div style={{ fontWeight: 500, marginBottom: 12, fontSize: 13 }}>Hierarchy:</div>
+                {(schemes?.screenScheme?.activityTypeScheme?.levels || schemes?.activityTypeScheme?.levels || [])
+                  .sort((a: any, b: any) => b.level - a.level) // Sort highest to lowest
+                  .map((level: any) => (
                   <div key={level.id} style={{ marginBottom: 12 }}>
                     <div style={{ fontSize: 12, fontWeight: 500, color: '#667085', marginBottom: 4 }}>
                       Level {level.level}:
@@ -263,61 +279,141 @@ export default function WorkspaceSettings() {
           </div>
         )}
 
-        {/* Field Scheme (Read-Only) */}
-        {schemes?.screenScheme && (
+        {/* 2. Activity Flow Schema */}
+        {schemes?.activityFlowSchema && (
           <div style={readOnlyFieldStyle}>
-            <label style={labelStyle}>Activity Field Scheme</label>
+            <label style={labelStyle}>2. Activity Flow Schema</label>
             <div style={readOnlyValueStyle}>
-              {schemes?.screenScheme?.fieldScheme?.name || schemes?.fieldScheme?.name || 'Not configured'}
+              {schemes?.activityFlowSchema?.name || 'Not configured'}
             </div>
             <div style={helpTextStyle}>
-              Derived from selected Screen Scheme (read-only)
+              Workflow configuration for activity types
             </div>
             
-            {(schemes?.fieldScheme || schemes?.screenScheme?.fieldScheme) && (
+            {schemes?.activityFlowSchema?.assignments && (
               <div style={detailsBoxStyle}>
-                <div style={{ fontWeight: 500, marginBottom: 8, fontSize: 13 }}>Fields:</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {(schemes?.screenScheme?.fieldScheme?.fields || schemes?.fieldScheme?.fields || []).slice(0, 10).map((sf: any) => (
-                    <div key={sf.id} style={{ fontSize: 12, color: '#344054' }}>
-                      • {sf.field.name} 
-                      {sf.field.isSystem && (
-                        <span style={{ fontSize: 10, color: '#10B981', marginLeft: 6, background: '#F0FDF4', padding: '2px 6px', borderRadius: 3 }}>
-                          SYSTEM
-                        </span>
-                      )}
+                <div style={{ fontWeight: 500, marginBottom: 12, fontSize: 13 }}>Type → Flow Mappings:</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {(schemes?.activityFlowSchema?.assignments || []).map((assignment: any) => (
+                    <div key={assignment.id} style={{ fontSize: 12, color: '#344054', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        {renderIcon(assignment.activityType?.icon, assignment.activityType?.color)}
+                        <span style={{ fontWeight: 500 }}>{assignment.activityType?.name}</span>
+                      </div>
+                      <span style={{ color: '#667085' }}>→</span>
+                      <span>{assignment.flow?.name || assignment.activityFlow?.name} v{assignment.flow?.latestPublishedVersionNumber || assignment.activityFlow?.latestPublishedVersionNumber}</span>
                     </div>
                   ))}
-                  {((schemes?.screenScheme?.fieldScheme?.fields || schemes?.fieldScheme?.fields || []).length > 10) && (
-                    <div style={{ fontSize: 12, color: '#667085', marginTop: 4 }}>
-                      +{(schemes?.screenScheme?.fieldScheme?.fields || schemes?.fieldScheme?.fields || []).length - 10} more fields
-                    </div>
-                  )}
                 </div>
               </div>
             )}
           </div>
         )}
 
-
-        {/* Type → Screen Mappings */}
-        {schemes?.screenScheme?.assignments && (
+        {/* 3. Activity Field Scheme */}
+        {schemes?.screenScheme && (
           <div style={readOnlyFieldStyle}>
-            <label style={labelStyle}>Type → Screen Mappings</label>
-            <div style={detailsBoxStyle}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {(schemes?.screenScheme?.assignments || []).map((assignment: any) => (
-                  <div key={assignment.id} style={{ fontSize: 12, color: '#344054', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      {renderIcon(assignment.activityType.icon, assignment.activityType.color)}
-                      <span style={{ fontWeight: 500 }}>{assignment.activityType.name}</span>
-                    </div>
-                    <span style={{ color: '#667085' }}>→</span>
-                    <span>{assignment.screen.name}</span>
-                  </div>
-                ))}
-              </div>
+            <label style={labelStyle}>3. Activity Field Scheme</label>
+            <div style={readOnlyValueStyle}>
+              {schemes?.screenScheme?.fieldScheme?.name || schemes?.fieldScheme?.name || 'Not configured'}
             </div>
+            <div style={helpTextStyle}>
+              Fields available for activities in this workspace
+            </div>
+            
+            {(schemes?.fieldScheme || schemes?.screenScheme?.fieldScheme) && (
+              <div style={detailsBoxStyle}>
+                <div style={{ fontWeight: 500, marginBottom: 12, fontSize: 13 }}>Fields:</div>
+                {(schemes?.screenScheme?.fieldScheme?.fields || schemes?.fieldScheme?.fields || []) && (() => {
+                  const fields = (schemes?.screenScheme?.fieldScheme?.fields || schemes?.fieldScheme?.fields || []).map((sf: any) => sf.field || sf);
+                  // Distribute fields across 3 columns
+                  const columns: any[][] = [[], [], []];
+                  fields.forEach((field: any, index: number) => {
+                    columns[index % 3].push(field);
+                  });
+                  return (
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+                      {columns.map((column, columnIndex) => (
+                        <div key={columnIndex} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {column.map((field: any) => (
+                            <div key={field.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#344054' }}>
+                              <span>• {field.name}</span>
+                              {field.isSystem && (
+                                <span style={{ fontSize: 10, color: '#10B981', background: '#F0FDF4', padding: '2px 6px', borderRadius: 3 }}>
+                                  SYSTEM
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 4. Activity Screen Scheme */}
+        {schemes?.screenScheme && (
+          <div style={readOnlyFieldStyle}>
+            <label style={labelStyle}>4. Activity Screen Scheme</label>
+            <div style={readOnlyValueStyle}>
+              {schemes?.screenScheme?.name || 'Not configured'}
+            </div>
+            <div style={helpTextStyle}>
+              Defines which screen (form) is used for each activity type
+            </div>
+            
+            {screenSchemeDetails?.assignments && (
+              <div style={detailsBoxStyle}>
+                <div style={{ fontWeight: 500, marginBottom: 12, fontSize: 13 }}>Type → Screen Mappings:</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {(screenSchemeDetails?.assignments || []).map((assignment: any) => {
+                    // Extract fields from nested structure (fields[].field)
+                    const screenFields = assignment.screen?.fields?.map((item: any) => item.field || item) || [];
+                    // Distribute fields across 3 columns
+                    const columns: any[][] = [[], [], []];
+                    screenFields.forEach((field: any, index: number) => {
+                      columns[index % 3].push(field);
+                    });
+                    return (
+                      <div key={assignment.id} style={{ padding: 12, background: '#fff', border: '1px solid #EAECF0', borderRadius: 6 }}>
+                        <div style={{ fontSize: 12, color: '#344054', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                            {renderIcon(assignment.activityType?.icon, assignment.activityType?.color)}
+                            <span style={{ fontWeight: 500 }}>{assignment.activityType?.name}</span>
+                          </div>
+                          <span style={{ color: '#667085' }}>→</span>
+                          <span style={{ fontWeight: 500 }}>{assignment.screen?.name}</span>
+                        </div>
+                        
+                        {/* Fields preview in 3 columns */}
+                        {screenFields.length > 0 && (
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 8 }}>
+                            {columns.map((column, columnIndex) => (
+                              <div key={columnIndex} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                {column.map((field: any) => (
+                                  <div key={field.id} style={{ fontSize: 11, color: '#667085' }}>
+                                    • {field.name}
+                                    {field.isSystem && (
+                                      <span style={{ fontSize: 9, color: '#10B981', background: '#F0FDF4', padding: '1px 4px', borderRadius: 2, marginLeft: 4 }}>
+                                        SYS
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

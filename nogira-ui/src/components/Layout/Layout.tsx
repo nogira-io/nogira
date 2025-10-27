@@ -35,6 +35,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function Layout() {
   const navigate = useNavigate();
+  const params = useParams<{ id?: string }>();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -48,6 +49,13 @@ export default function Layout() {
       .then((data) => setWorkspaces(data || []))
       .catch(() => setWorkspaces([]));
   }, []);
+
+  // Update selected workspace when URL params change
+  useEffect(() => {
+    if (params.id && params.id !== selectedWorkspaceId) {
+      setSelectedWorkspaceId(params.id);
+    }
+  }, [params.id, selectedWorkspaceId]);
 
   const selected = useMemo(() => workspaces.find(w => w.id === selectedWorkspaceId) || workspaces[0] || null, [workspaces, selectedWorkspaceId]);
 
