@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import WorkspaceCreationProgress from './WorkspaceCreationProgress';
 
 interface CreateWorkspaceModalProps {
   isOpen: boolean;
@@ -31,6 +32,9 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
   const [parentId, setParentId] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showProgress, setShowProgress] = useState(false);
+  const [progressStage, setProgressStage] = useState(0);
+  const [progressComplete, setProgressComplete] = useState(false);
   
   // Data fetching
   const [users, setUsers] = useState<User[]>([]);
@@ -201,6 +205,13 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
 
     setLoading(true);
 
+    // Show progress modal if workspace type has a template (not CUSTOM)
+    const hasTemplate = type !== 'CUSTOM';
+    if (hasTemplate) {
+      setShowProgress(true);
+      setProgressStage(1); // Start with "Creating workspace..."
+    }
+
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const token = localStorage.getItem('token');
@@ -224,6 +235,21 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
         payload.parentId = parentId;
       }
       
+      // Simulate progress updates during creation
+      if (hasTemplate) {
+        setProgressStage(2); // "Cloning Activity Type Scheme..."
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        setProgressStage(3); // "Cloning Field Scheme..."
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        setProgressStage(4); // "Cloning Screen Scheme & Screens..."
+        await new Promise(resolve => setTimeout(resolve, 800));
+        
+        setProgressStage(5); // "Cloning Flow Schema..."
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      
       const response = await fetch(`${base}/api/workspaces`, {
         method: 'POST',
         headers,
@@ -236,6 +262,7 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
         const data = await response.json().catch(() => ({}));
         setError(data?.message || 'Failed to create workspace');
         setLoading(false);
+        setShowProgress(false);
         return;
       }
 
@@ -251,35 +278,64 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
         console.error('No workspace ID found in response:', createdWorkspace);
         setError('Failed to get workspace ID from response');
         setLoading(false);
+        setShowProgress(false);
         return;
       }
 
-      // Success - reset form
-      setName('');
-      setKey('');
-      setType('DEVELOPMENT');
-      setDescription('');
-      setAdministratorId('');
-      setParentId('');
-      setSelectedUser(null);
-      setUserSearchQuery('');
-      setShowUserDropdown(false);
-      setLoading(false);
-      onCreated?.();
-      onClose();
-      
-      // Navigate to workspace settings
-      navigate(`/workspaces/${workspaceId}/settings`);
+      // Check if schemes were cloned
+      const schemesCloned = createdWorkspace.schemesCloned || createdWorkspace.hasTemplate;
+
+      // Update progress to completion
+      if (hasTemplate) {
+        setProgressStage(6); // Show final "Congratulations!" message
+        setProgressComplete(true);
+      }
+
+      // Wait a moment to show success message, then redirect
+      setTimeout(() => {
+        // Success - reset form
+        setName('');
+        setKey('');
+        setType('DEVELOPMENT');
+        setDescription('');
+        setAdministratorId('');
+        setParentId('');
+        setSelectedUser(null);
+        setUserSearchQuery('');
+        setShowUserDropdown(false);
+        setLoading(false);
+        onCreated?.();
+        
+        // Navigate to workspace settings
+        navigate(`/workspaces/${workspaceId}/settings`);
+      }, hasTemplate ? 2000 : 500);
     } catch (err) {
       setError('Network error. Please try again.');
       setLoading(false);
+      setShowProgress(false);
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div style={overlayStyle} onClick={onClose}>
+    <>
+      {showProgress && (
+        <WorkspaceCreationProgress
+          workspaceName={name}
+          workspaceType={type}
+          currentStage={progressStage}
+          isComplete={progressComplete}
+          onClose={() => {
+            setShowProgress(false);
+            setProgressStage(0);
+            setProgressComplete(false);
+            onClose();
+          }}
+        />
+      )}
+      
+      <div style={overlayStyle} onClick={onClose}>
       <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
         <div style={headerStyle}>
           <h3 style={{ fontSize: 18, fontWeight: 600 }}>Create Workspace</h3>
@@ -464,6 +520,7 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
         </form>
       </div>
     </div>
+    </>
   );
 }
 

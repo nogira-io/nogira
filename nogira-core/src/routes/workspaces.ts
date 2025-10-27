@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { getWorkspaceTemplate } from '../config/workspace-templates.js';
+import { cloneWorkspaceSchemes } from '../services/cloning.js';
 
 const router = Router();
 
@@ -74,12 +76,14 @@ router.post('/', async (req, res) => {
       rootId = parent.rootId || parent.id;
     }
 
+    const workspaceType = (type as any) || 'DEVELOPMENT';
+
     // Create workspace
     const workspace = await prisma.workspace.create({
       data: {
         name,
         slug: key,
-        type: (type as any) || 'DEVELOPMENT',
+        type: workspaceType,
         parentId: parentId || null,
         rootId,
         path,
@@ -87,6 +91,35 @@ router.post('/', async (req, res) => {
     });
 
     // TODO: Create workspace membership for creator as ADMIN
+
+    // Check if this workspace type has a template
+    const template = getWorkspaceTemplate(workspaceType);
+    let clonedSchemes = null;
+
+    if (template) {
+      try {
+        console.log(`🔄 Workspace type ${workspaceType} has a template, starting cloning...`);
+        clonedSchemes = await cloneWorkspaceSchemes(workspace.id, workspaceType, key);
+        
+        // Update workspace with cloned scheme IDs
+        await prisma.workspace.update({
+          where: { id: workspace.id },
+          data: {
+            activityTypeSchemeId: clonedSchemes.activityTypeSchemeId,
+            screenSchemeId: clonedSchemes.screenSchemeId,
+            activityFlowSchemaId: clonedSchemes.flowSchemaId,
+          },
+        });
+        
+        console.log(`✅ Workspace ${key} configured with cloned schemes`);
+      } catch (error) {
+        console.error('⚠️  Failed to clone schemes for workspace:', error);
+        // Continue with workspace creation even if cloning fails
+        // The workspace will need manual configuration via wizard
+      }
+    } else {
+      console.log(`ℹ️  Workspace type ${workspaceType} has no template, user must configure manually`);
+    }
 
     res.status(201).json({
       success: true,
@@ -98,6 +131,8 @@ router.post('/', async (req, res) => {
         type: workspace.type,
         path: workspace.path,
       },
+      hasTemplate: !!template,
+      schemesCloned: clonedSchemes !== null,
     });
   } catch (error) {
     console.error('Create workspace error:', error);
