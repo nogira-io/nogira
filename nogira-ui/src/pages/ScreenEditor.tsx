@@ -243,7 +243,7 @@ export default function ScreenEditor() {
   const fetchFieldSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/field-schemes`, {
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -258,7 +258,7 @@ export default function ScreenEditor() {
   const fetchAllFields = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/fields`, {
+      const response = await fetch(`${base}/api/workspace-settings/fields`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -319,7 +319,7 @@ export default function ScreenEditor() {
   const fetchFieldsForScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/field-schemes/${schemeId}`, {
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes/${schemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -335,7 +335,7 @@ export default function ScreenEditor() {
   const fetchScreen = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/screens/${id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -372,8 +372,8 @@ export default function ScreenEditor() {
       const token = localStorage.getItem('token');
 
       const metaUrl = isEditMode
-        ? `${base}/api/screens/${id}`
-        : `${base}/api/screens`;
+        ? `${base}/api/workspace-settings/screens/${id}`
+        : `${base}/api/workspace-settings/screens`;
 
       const metaResponse = await fetch(metaUrl, {
         method: isEditMode ? 'PUT' : 'POST',
@@ -431,7 +431,7 @@ export default function ScreenEditor() {
 
       console.log('Sending fields payload:', { fields: fieldsPayload });
 
-      const fieldsResponse = await fetch(`${base}/api/screens/${screenId}/fields`, {
+      const fieldsResponse = await fetch(`${base}/api/workspace-settings/screens/${screenId}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -453,7 +453,7 @@ export default function ScreenEditor() {
       }));
 
       if (configPayload.length > 0) {
-        const configResponse = await fetch(`${base}/api/screens/${screenId}/field-configurations`, {
+        const configResponse = await fetch(`${base}/api/workspace-settings/screens/${screenId}/field-configurations`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',

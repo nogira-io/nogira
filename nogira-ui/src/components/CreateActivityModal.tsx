@@ -112,7 +112,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
       }
 
       // Fetch all users for assignee picker
-      const usersRes = await fetch(`${base}/api/users`, {
+      const usersRes = await fetch(`${base}/api/system/users`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (usersRes.ok) {

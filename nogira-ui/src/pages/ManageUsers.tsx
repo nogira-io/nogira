@@ -26,7 +26,7 @@ export default function ManageUsers() {
   const fetchUsers = async () => {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/users`, { credentials: 'include' });
+      const response = await fetch(`${base}/api/system/users`, { credentials: 'include' });
       const data = await response.json();
       setUsers(data || []);
     } catch (error) {
@@ -53,7 +53,7 @@ export default function ManageUsers() {
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/users/${deleteUser.id}`, {
+      const response = await fetch(`${base}/api/system/users/${deleteUser.id}`, {
         method: 'DELETE',
         credentials: 'include',
       });

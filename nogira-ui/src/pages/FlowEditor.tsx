@@ -130,7 +130,7 @@ function FlowEditorInner() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-flows/${id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flows/${id}`, {
         credentials: 'include',
         headers,
       });
@@ -240,7 +240,7 @@ function FlowEditorInner() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-statuses`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-statuses`, {
         credentials: 'include',
         headers,
       });
@@ -448,7 +448,7 @@ function FlowEditorInner() {
         style: 'DASHED',
       }));
 
-      await fetch(`${base}/api/activity-flows/${flow.id}`, {
+      await fetch(`${base}/api/workspace-settings/activity-flows/${flow.id}`, {
         method: 'PATCH',
         headers,
         credentials: 'include',
@@ -513,7 +513,7 @@ function FlowEditorInner() {
       const headers: HeadersInit = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-flows/${flow.id}/publish`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flows/${flow.id}/publish`, {
         method: 'POST',
         headers,
         credentials: 'include',

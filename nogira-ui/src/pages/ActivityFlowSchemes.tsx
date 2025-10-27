@@ -42,7 +42,7 @@ export default function ActivityFlowSchemes() {
   const fetchSchemas = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-flow-schemas`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flow-schemas`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -62,7 +62,7 @@ export default function ActivityFlowSchemes() {
   const handleClone = async (schemaId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-flow-schemas/${schemaId}/clone`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flow-schemas/${schemaId}/clone`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -85,7 +85,7 @@ export default function ActivityFlowSchemes() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-flow-schemas/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flow-schemas/${deleteModal.id}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,

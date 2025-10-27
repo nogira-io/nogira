@@ -35,7 +35,7 @@ export default function SystemSettings() {
   const fetchSettings = async () => {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/settings`, { credentials: 'include' });
+      const response = await fetch(`${base}/api/system/settings`, { credentials: 'include' });
       const data = await response.json();
       setSettings(data);
       setApplicationName(data?.applicationName || 'NoGira');
@@ -57,7 +57,7 @@ export default function SystemSettings() {
   const handleSaveTokenTTL = async () => {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/settings`, {
+      const response = await fetch(`${base}/api/system/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -80,7 +80,7 @@ export default function SystemSettings() {
   const handleSaveTimezone = async () => {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/settings`, {
+      const response = await fetch(`${base}/api/system/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -107,7 +107,7 @@ export default function SystemSettings() {
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/settings/smtp`, {
+      const response = await fetch(`${base}/api/system/settings/smtp`, {
         method: 'DELETE',
         credentials: 'include',
       });

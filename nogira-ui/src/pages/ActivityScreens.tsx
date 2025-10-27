@@ -37,7 +37,7 @@ export default function ActivityScreens() {
   const fetchScreens = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/screens`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch screens');
@@ -55,7 +55,7 @@ export default function ActivityScreens() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/screens/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

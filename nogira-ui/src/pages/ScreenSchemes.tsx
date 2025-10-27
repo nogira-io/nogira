@@ -33,7 +33,7 @@ export default function ScreenSchemes() {
   const fetchSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/screen-schemes`, {
+      const response = await fetch(`${base}/api/workspace-settings/screen-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -51,7 +51,7 @@ export default function ScreenSchemes() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/screen-schemes/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/screen-schemes/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

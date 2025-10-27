@@ -33,7 +33,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
   const fetchSmtpStatus = async () => {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/settings`, {
+      const response = await fetch(`${base}/api/system/settings`, {
         credentials: 'include',
       });
       if (response.ok) {
@@ -63,7 +63,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/users`, {
+      const response = await fetch(`${base}/api/system/users`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

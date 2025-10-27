@@ -20,8 +20,8 @@ export default function WorkspaceSettingsWizard({ workspaceId, onClose }: Worksp
   const handleModalConfirm = () => {
     setShowCompletionModal(false);
     onClose();
-    // Refresh the page to show updated settings
-    window.location.reload();
+    // Note: Parent component (WorkspaceSettings) will refresh data via fetchData
+    // We don't need to reload the page - just close wizard and return to view
   };
 
   const handleWizardClose = () => {

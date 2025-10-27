@@ -43,7 +43,7 @@ export default function EditUserModal({ isOpen, onClose, onUpdated, user }: Edit
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/users/${user.id}`, {
+      const response = await fetch(`${base}/api/system/users/${user.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

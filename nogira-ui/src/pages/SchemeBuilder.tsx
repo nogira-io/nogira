@@ -41,13 +41,13 @@ export default function SchemeBuilder() {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       
       // Fetch available types
-      const typesRes = await fetch(`${base}/api/activity-types`, { credentials: 'include' });
+      const typesRes = await fetch(`${base}/api/workspace-settings/activity-types`, { credentials: 'include' });
       const types = await typesRes.json();
       setAvailableTypes(types);
 
       // If editing, fetch scheme
       if (id) {
-        const schemeRes = await fetch(`${base}/api/activity-schemes/${id}`, { credentials: 'include' });
+        const schemeRes = await fetch(`${base}/api/workspace-settings/activity-schemes/${id}`, { credentials: 'include' });
         const scheme = await schemeRes.json();
         setSchemeName(scheme.name);
         setSchemeDescription(scheme.description || '');
@@ -92,7 +92,7 @@ export default function SchemeBuilder() {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       
       // Create or update scheme
-      const url = id ? `${base}/api/activity-schemes/${id}` : `${base}/api/activity-schemes`;
+      const url = id ? `${base}/api/workspace-settings/activity-schemes/${id}` : `${base}/api/workspace-settings/activity-schemes`;
       const method = id ? 'PATCH' : 'POST';
       
       const response = await fetch(url, {
@@ -121,7 +121,7 @@ export default function SchemeBuilder() {
         orderIndex: node.orderIndex,
       }));
 
-      await fetch(`${base}/api/activity-schemes/${schemeId}/nodes`, {
+      await fetch(`${base}/api/workspace-settings/activity-schemes/${schemeId}/nodes`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

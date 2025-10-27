@@ -47,7 +47,7 @@ export default function ActivityTypeSchemes() {
   const fetchSchemes = async () => {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/activity-schemes`, { credentials: 'include' });
+      const response = await fetch(`${base}/api/workspace-settings/activity-schemes`, { credentials: 'include' });
       const data = await response.json();
       setSchemes(data);
     } catch (error) {
@@ -70,7 +70,7 @@ export default function ActivityTypeSchemes() {
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/activity-schemes/${scheme.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-schemes/${scheme.id}`, {
         method: 'DELETE',
         credentials: 'include',
       });

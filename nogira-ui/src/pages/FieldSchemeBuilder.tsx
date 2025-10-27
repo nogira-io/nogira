@@ -44,7 +44,7 @@ export default function FieldSchemeBuilder() {
   const fetchFields = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/fields`, {
+      const response = await fetch(`${base}/api/workspace-settings/fields`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch fields');
@@ -74,7 +74,7 @@ export default function FieldSchemeBuilder() {
   const fetchScheme = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/field-schemes/${id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch scheme');
@@ -110,8 +110,8 @@ export default function FieldSchemeBuilder() {
       
       // Create/update scheme metadata
       const metaUrl = isEditMode
-        ? `${base}/api/field-schemes/${id}`
-        : `${base}/api/field-schemes`;
+        ? `${base}/api/workspace-settings/field-schemes/${id}`
+        : `${base}/api/workspace-settings/field-schemes`;
       
       const metaResponse = await fetch(metaUrl, {
         method: isEditMode ? 'PUT' : 'POST',
@@ -141,7 +141,7 @@ export default function FieldSchemeBuilder() {
         orderIndex: f.orderIndex,
       }));
 
-      const fieldsResponse = await fetch(`${base}/api/field-schemes/${schemeId}/fields`, {
+      const fieldsResponse = await fetch(`${base}/api/workspace-settings/field-schemes/${schemeId}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

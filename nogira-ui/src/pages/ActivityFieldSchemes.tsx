@@ -38,7 +38,7 @@ export default function ActivityFieldSchemes() {
   const fetchSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/field-schemes`, {
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch schemes');
@@ -56,7 +56,7 @@ export default function ActivityFieldSchemes() {
 
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/field-schemes/${deleteModal.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes/${deleteModal.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

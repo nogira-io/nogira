@@ -65,7 +65,7 @@ export default function FlowSchemeBuilder() {
   const fetchTypeSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-schemes`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch type schemes');
@@ -79,7 +79,7 @@ export default function FlowSchemeBuilder() {
   const fetchFlows = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-flows`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flows`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch flows');
@@ -94,7 +94,7 @@ export default function FlowSchemeBuilder() {
   const fetchTypesForScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-schemes/${schemeId}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-schemes/${schemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch scheme details');
@@ -138,7 +138,7 @@ export default function FlowSchemeBuilder() {
   const fetchSchema = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-flow-schemas/${id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flow-schemas/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch schema');
@@ -186,8 +186,8 @@ export default function FlowSchemeBuilder() {
       };
 
       const url = isEditMode
-        ? `${base}/api/activity-flow-schemas/${id}`
-        : `${base}/api/activity-flow-schemas`;
+        ? `${base}/api/workspace-settings/activity-flow-schemas/${id}`
+        : `${base}/api/workspace-settings/activity-flow-schemas`;
 
       const method = isEditMode ? 'PATCH' : 'POST';
 
@@ -422,7 +422,7 @@ function FlowPreviewModal({ flowId, onClose }: { flowId: string; onClose: () => 
   const fetchFlow = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-flows/${flowId}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flows/${flowId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed to fetch flow');

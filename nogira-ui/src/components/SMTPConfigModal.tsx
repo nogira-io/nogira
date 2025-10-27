@@ -44,7 +44,7 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/settings/smtp/test`, {
+      const response = await fetch(`${base}/api/system/settings/smtp/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -96,7 +96,7 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/settings/smtp`, {
+      const response = await fetch(`${base}/api/system/settings/smtp`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

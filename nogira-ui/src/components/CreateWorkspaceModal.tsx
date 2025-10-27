@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 interface CreateWorkspaceModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ type Workspace = {
 };
 
 export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: CreateWorkspaceModalProps) {
+  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [key, setKey] = useState('');
   const [type, setType] = useState<string>('DEVELOPMENT');
@@ -72,7 +74,7 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
         });
       
       // Fetch all users
-      fetch(`${base}/api/users`, { 
+      fetch(`${base}/api/system/users`, { 
         credentials: 'include',
         headers,
       })
@@ -229,9 +231,25 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
         body: JSON.stringify(payload),
       });
 
+      let createdWorkspace;
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         setError(data?.message || 'Failed to create workspace');
+        setLoading(false);
+        return;
+      }
+
+      // Get the created workspace data
+      createdWorkspace = await response.json();
+      console.log('Created workspace:', createdWorkspace);
+      
+      // Extract workspace ID (could be in different locations in response)
+      const workspaceId = createdWorkspace.id || createdWorkspace.workspace?.id || createdWorkspace.data?.id;
+      console.log('Workspace ID:', workspaceId);
+      
+      if (!workspaceId) {
+        console.error('No workspace ID found in response:', createdWorkspace);
+        setError('Failed to get workspace ID from response');
         setLoading(false);
         return;
       }
@@ -249,6 +267,9 @@ export default function CreateWorkspaceModal({ isOpen, onClose, onCreated }: Cre
       setLoading(false);
       onCreated?.();
       onClose();
+      
+      // Navigate to workspace settings
+      navigate(`/workspaces/${workspaceId}/settings`);
     } catch (err) {
       setError('Network error. Please try again.');
       setLoading(false);

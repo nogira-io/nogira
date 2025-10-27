@@ -37,7 +37,7 @@ export default function ActivityFlows() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-flows`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flows`, {
         credentials: 'include',
         headers,
       });
@@ -59,7 +59,7 @@ export default function ActivityFlows() {
       const headers: HeadersInit = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-flows`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flows`, {
         method: 'POST',
         headers,
         credentials: 'include',
@@ -104,7 +104,7 @@ export default function ActivityFlows() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-flows/${flowToDelete.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-flows/${flowToDelete.id}`, {
         method: 'DELETE',
         credentials: 'include',
         headers,

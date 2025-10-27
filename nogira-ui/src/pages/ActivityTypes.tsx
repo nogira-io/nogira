@@ -49,7 +49,7 @@ export default function ActivityTypes() {
   const fetchTypes = async () => {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/activity-types`, { credentials: 'include' });
+      const response = await fetch(`${base}/api/workspace-settings/activity-types`, { credentials: 'include' });
       const data = await response.json();
       setTypes(data);
     } catch (error) {
@@ -74,7 +74,7 @@ export default function ActivityTypes() {
 
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
-      const response = await fetch(`${base}/api/activity-types/${deleteType.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-types/${deleteType.id}`, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -233,8 +233,8 @@ function ActivityTypeModal({ isOpen, onClose, onSaved, activityType }: {
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const url = activityType
-        ? `${base}/api/activity-types/${activityType.id}`
-        : `${base}/api/activity-types`;
+        ? `${base}/api/workspace-settings/activity-types/${activityType.id}`
+        : `${base}/api/workspace-settings/activity-types`;
       const method = activityType ? 'PATCH' : 'POST';
 
       const response = await fetch(url, {

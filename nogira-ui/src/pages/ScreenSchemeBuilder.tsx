@@ -1,12 +1,8 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, X, Plus, Save } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
-import { DndContext, closestCenter, DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import SortableScreenField, { FieldDefinition, ScreenField, FieldConfiguration } from '../components/ScreenField/SortableScreenField';
-import AvailableFieldItem from '../components/ScreenField/AvailableFieldItem';
 import LayoutSettingsModal from '../components/ScreenField/LayoutSettingsModal';
 
 type ScreenAssignment = {
@@ -34,6 +30,7 @@ export default function ScreenSchemeBuilder() {
   const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(isEditMode);
   const [saving, setSaving] = useState(false);
+  const [availableFields, setAvailableFields] = useState<any[]>([]);
   const [fieldSearchQuery, setFieldSearchQuery] = useState('');
   const [selectedScreenId, setSelectedScreenId] = useState<string | null>(null);
   const [screenSearchQuery, setScreenSearchQuery] = useState('');
@@ -46,7 +43,6 @@ export default function ScreenSchemeBuilder() {
   const [filteredSchemes, setFilteredSchemes] = useState<any[]>([]);
   const [showSchemeDropdown, setShowSchemeDropdown] = useState(false);
   const [allFields, setAllFields] = useState<any[]>([]);
-  const [fieldConfigurations, setFieldConfigurations] = useState<Record<string, FieldConfiguration>>({});
   const [layoutSettingsModal, setLayoutSettingsModal] = useState<{
     isOpen: boolean;
     fieldId: string;
@@ -84,7 +80,7 @@ export default function ScreenSchemeBuilder() {
   const fetchTypeSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-schemes`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -97,7 +93,7 @@ export default function ScreenSchemeBuilder() {
   const fetchFieldSchemes = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/field-schemes`, {
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -110,7 +106,7 @@ export default function ScreenSchemeBuilder() {
   const fetchAllScreens = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/screens?screenType=STANDARD`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens?screenType=STANDARD`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -123,7 +119,7 @@ export default function ScreenSchemeBuilder() {
   const fetchAllFields = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/fields`, {
+      const response = await fetch(`${base}/api/workspace-settings/fields`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -145,7 +141,7 @@ export default function ScreenSchemeBuilder() {
   const fetchTypesForScheme = async (schemeId: string) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/activity-schemes/${schemeId}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-schemes/${schemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -177,12 +173,12 @@ export default function ScreenSchemeBuilder() {
   const fetchAvailableFields = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/field-schemes/${selectedFieldSchemeId}`, {
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes/${selectedFieldSchemeId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
       const scheme = await response.json();
-      // availableFields is now computed with useMemo
+      setAvailableFields(scheme.fields.map((f: any) => f.field));
     } catch (error) {
       console.error('Failed to fetch available fields');
     }
@@ -191,7 +187,7 @@ export default function ScreenSchemeBuilder() {
   const fetchScheme = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/screen-schemes/${id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/screen-schemes/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error();
@@ -235,8 +231,8 @@ export default function ScreenSchemeBuilder() {
 
       // Save meta
       const metaUrl = isEditMode
-        ? `${base}/api/screen-schemes/${id}`
-        : `${base}/api/screen-schemes`;
+        ? `${base}/api/workspace-settings/screen-schemes/${id}`
+        : `${base}/api/workspace-settings/screen-schemes`;
 
       const metaResponse = await fetch(metaUrl, {
         method: isEditMode ? 'PUT' : 'POST',
@@ -257,7 +253,7 @@ export default function ScreenSchemeBuilder() {
 
       // Save screen fields for each type
       for (const assignment of assignments) {
-        const screenFieldsResponse = await fetch(`${base}/api/screens/${assignment.screenId}/fields`, {
+        const screenFieldsResponse = await fetch(`${base}/api/workspace-settings/screens/${assignment.screenId}/fields`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -275,7 +271,7 @@ export default function ScreenSchemeBuilder() {
         screenId: a.screenId,
       }));
 
-      const assignmentsResponse = await fetch(`${base}/api/screen-schemes/${schemeId}/assignments`, {
+      const assignmentsResponse = await fetch(`${base}/api/workspace-settings/screen-schemes/${schemeId}/assignments`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -323,7 +319,7 @@ export default function ScreenSchemeBuilder() {
       const token = localStorage.getItem('token');
       
       // Create screen
-      const response = await fetch(`${base}/api/screens`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -346,7 +342,7 @@ export default function ScreenSchemeBuilder() {
         isLocked: field.isSystem, // System fields locked
       }));
 
-      await fetch(`${base}/api/screens/${newScreen.id}/fields`, {
+      await fetch(`${base}/api/workspace-settings/screens/${newScreen.id}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -375,69 +371,30 @@ export default function ScreenSchemeBuilder() {
     }
   };
 
-  const addFieldToType = (typeId: string, fieldId: string) => {
-    
-    if (!selectedScreenId) {
-      alert('Please select a screen first');
-      return;
-    }
+  const addFieldToType = async (typeId: string, fieldId: string) => {
+    const assignment = assignments.find(a => a.activityTypeId === typeId);
+    if (!assignment) return;
+    if (assignment.screenFields.find(f => f.fieldId === fieldId)) return;
 
-    // Use immutable state updates
-    setAssignments(prev => {
-      const idx = prev.findIndex(a => a.activityTypeId === typeId);
-      
-      // Helper to create screen field
-      const toScreenField = (fieldId: string) => ({
+    const updatedFields = [
+      ...assignment.screenFields,
+      {
         fieldId,
         required: false,
-        orderIndex: 0, // Will be set properly below
-      });
+        orderIndex: assignment.screenFields.length,
+      },
+    ];
 
-      if (idx === -1) {
-        // Create new assignment with current screen fields + new field
-        const initialFields = currentScreenFields.map((f: any) => ({
-          fieldId: f.fieldId,
-          required: f.required,
-          orderIndex: f.orderIndex,
-        }));
-        
-        const newField = toScreenField(fieldId);
-        newField.orderIndex = initialFields.length;
-        
-        const newAssignment = {
-          activityTypeId: typeId,
-          screenId: selectedScreenId,
-          screenFields: [...initialFields, newField],
-        };
-        
-        return [...prev, newAssignment]; // NEW ARRAY
-      }
+    // Update local state
+    setAssignments(assignments.map(a => 
+      a.activityTypeId === typeId ? { ...a, screenFields: updatedFields } : a
+    ));
 
-      const existingAssignment = prev[idx];
-      
-      // Check if field already exists
-      if (existingAssignment.screenFields.some(sf => sf.fieldId === fieldId)) {
-        return prev; // No change
-      }
-
-      const newField = toScreenField(fieldId);
-      newField.orderIndex = existingAssignment.screenFields.length;
-      
-      const updatedAssignment = {
-        ...existingAssignment,
-        screenFields: [...existingAssignment.screenFields, newField],
-      };
-
-      const next = [...prev];
-      next[idx] = updatedAssignment; // REPLACE BY INDEX
-      return next; // NEW ARRAY
-    });
-
-    // Mark as having unsaved changes
-    setHasUnsavedChanges(true);
+    // Auto-save to backend
+    await saveScreenFields(assignment.screenId, updatedFields);
   };
 
-  const removeFieldFromType = (typeId: string, fieldId: string) => {
+  const removeFieldFromType = async (typeId: string, fieldId: string) => {
     const assignment = assignments.find(a => a.activityTypeId === typeId);
     if (!assignment) return;
 
@@ -454,11 +411,11 @@ export default function ScreenSchemeBuilder() {
       a.activityTypeId === typeId ? { ...a, screenFields: updatedFields } : a
     ));
 
-    // Mark as having unsaved changes
-    setHasUnsavedChanges(true);
+    // Auto-save to backend
+    await saveScreenFields(assignment.screenId, updatedFields);
   };
 
-  const toggleRequiredForType = (typeId: string, fieldId: string) => {
+  const toggleRequiredForType = async (typeId: string, fieldId: string) => {
     const assignment = assignments.find(a => a.activityTypeId === typeId);
     if (!assignment) return;
 
@@ -474,8 +431,8 @@ export default function ScreenSchemeBuilder() {
       a.activityTypeId === typeId ? { ...a, screenFields: updatedFields } : a
     ));
 
-    // Mark as having unsaved changes
-    setHasUnsavedChanges(true);
+    // Auto-save to backend
+    await saveScreenFields(assignment.screenId, updatedFields);
   };
 
   const saveScreenFields = async (screenId: string, fields: any[]) => {
@@ -488,7 +445,7 @@ export default function ScreenSchemeBuilder() {
         isLocked: availableFields.find((fld: any) => fld.id === f.fieldId)?.isSystem || false,
       }));
 
-      const response = await fetch(`${base}/api/screens/${screenId}/fields`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens/${screenId}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -506,14 +463,7 @@ export default function ScreenSchemeBuilder() {
   };
 
   const handleAddField = (fieldId: string) => {
-    console.log('handleAddField called with:', fieldId);
-    console.log('selectedTypeId:', selectedTypeId);
-    console.log('selectedScreenId:', selectedScreenId);
-    
-    if (!selectedTypeId || !selectedScreenId) {
-      alert('Please select a screen first');
-      return;
-    }
+    if (!selectedTypeId) return;
     addFieldToType(selectedTypeId, fieldId);
   };
 
@@ -528,8 +478,7 @@ export default function ScreenSchemeBuilder() {
         : a
     ));
 
-    // Mark as having unsaved changes
-    setHasUnsavedChanges(true);
+    saveScreenFields(assignment.screenId, fields);
   };
 
   const handleToggleRequired = (fieldId: string) => {
@@ -542,44 +491,16 @@ export default function ScreenSchemeBuilder() {
     removeFieldFromType(selectedTypeId, fieldId);
   };
 
-  const handleConfigureField = (screenField: ScreenField) => {
-    setLayoutSettingsModal({
-      isOpen: true,
-      fieldId: screenField.fieldId,
-      fieldName: screenField.field.name,
-      settings: fieldConfigurations[screenField.fieldId] || {
-        defaultValue: '',
-        requiredTo: 'none',
-        hideToCreation: 'none',
-        hideToView: 'none',
-        editableBy: 'all'
-      },
-    });
-  };
-
-  const updateFieldConfiguration = (fieldId: string, config: FieldConfiguration) => {
-    setFieldConfigurations(prev => ({
-      ...prev,
-      [fieldId]: config
-    }));
-  };
-
   const handleOpenLayoutSettings = (fieldId: string, fieldName: string) => {
     setLayoutSettingsModal({
       isOpen: true,
       fieldId,
       fieldName,
-      settings: fieldConfigurations[fieldId] || {
-        defaultValue: '',
-        requiredTo: 'none',
-        hideToCreation: 'none',
-        hideToView: 'none',
-        editableBy: 'all'
-      },
+      settings: {}, // TODO: Load existing settings
     });
   };
 
-  const handleSaveLayoutSettings = async (fieldId: string, settings: any) => {
+  const handleSaveLayoutSettings = async (fieldId: string, settings: Record<string, any>) => {
     try {
       const token = localStorage.getItem('token');
       const currentAssignment = assignments.find(a => a.activityTypeId === selectedTypeId);
@@ -589,7 +510,7 @@ export default function ScreenSchemeBuilder() {
         return;
       }
 
-      const response = await fetch(`${base}/api/screens/${currentAssignment.screenId}/fields/${fieldId}/layout-settings`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens/${currentAssignment.screenId}/fields/${fieldId}/layout-settings`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -621,79 +542,29 @@ export default function ScreenSchemeBuilder() {
     return IconComponent ? <IconComponent size={14} /> : null;
   };
 
-  // Derive currentAssignment from state with proper dependencies
-  const currentAssignment = useMemo(
-    () => assignments.find(a => a.activityTypeId === selectedTypeId),
-    [assignments, selectedTypeId]
-  );
-  
+  const currentAssignment = selectedTypeId ? assignments.find(a => a.activityTypeId === selectedTypeId) : null;
   const currentScreen = selectedScreenId ? screens.find(s => s.id === selectedScreenId) : null;
-  
-  // Use local assignment fields if available, otherwise fall back to screen fields from database
-  const currentScreenFields = currentAssignment?.screenFields?.map((f: any) => {
-    // Find the field definition from allFields (since we removed field scheme dependency)
-    const fieldDef = allFields.find((af: any) => af.id === f.fieldId);
-    
-    
-    return {
-      fieldId: f.fieldId,
-      field: fieldDef || {
-        id: f.fieldId,
-        key: 'UNKNOWN',
-        name: 'Unknown Field',
-        type: 'text',
-        isSystem: false,
-        schemeId: null,
-      },
-      orderIndex: f.orderIndex,
-      required: f.required,
-      isLocked: false, // Local fields are not locked
-    };
-  }).sort((a: any, b: any) => a.orderIndex - b.orderIndex) || 
-  currentScreen?.fields?.map((f: any) => ({
-    fieldId: f.field.id,
-    field: {
-      id: f.field.id,
-      key: f.field.key,
-      name: f.field.name,
-      type: f.field.type,
-      isSystem: f.field.isSystem,
-      schemeId: f.field.schemeId,
-    },
-    orderIndex: f.orderIndex,
+  const currentScreenFields = currentScreen?.fields?.map((f: any) => ({
+    id: f.field.id,
+    name: f.field.name,
+    type: f.field.type,
+    key: f.field.key,
+    isSystem: f.field.isSystem,
     required: f.required,
-    isLocked: f.isLocked || f.field.isSystem,
+    orderIndex: f.orderIndex,
   })).sort((a: any, b: any) => a.orderIndex - b.orderIndex) || [];
 
-  // Compute availableFields from allFields and currentAssignment
-  const availableFields = useMemo(() => {
-    const currentFieldIds = new Set(
-      (currentAssignment?.screenFields ?? currentScreenFields).map((sf: any) => sf.fieldId)
-    );
-    
-    return allFields.filter(f => !currentFieldIds.has(f.id));
-  }, [allFields, currentAssignment, currentScreenFields]);
-  
-
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const oldIndex = currentScreenFields.findIndex((f: ScreenField) => f.fieldId === active.id);
-    const newIndex = currentScreenFields.findIndex((f: ScreenField) => f.fieldId === over.id);
-
-    const reordered = [...currentScreenFields];
-    const [moved] = reordered.splice(oldIndex, 1);
-    reordered.splice(newIndex, 0, moved);
-
-    const updated = reordered.map((f, i) => ({ ...f, orderIndex: i }));
-    handleReorderFields(updated);
-  };
-
   const getAvailableForSelection = () => {
-    return availableFields;
+    if (!selectedFieldSchemeId) {
+      // Show all fields from all schemes when no scheme selected
+      return allFields.filter(field => 
+        !currentScreenFields.find((sf: any) => sf.id === field.id)
+      );
+    }
+    // Show fields from selected scheme only
+    return availableFields.filter(field => 
+      !currentScreenFields.find((sf: any) => sf.id === field.id)
+    );
   };
 
   const handleSaveScreen = async () => {
@@ -726,7 +597,7 @@ export default function ScreenSchemeBuilder() {
       const token = localStorage.getItem('token');
       
       // Create new screen
-      const response = await fetch(`${base}/api/screens`, {
+      const response = await fetch(`${base}/api/workspace-settings/screens`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -741,24 +612,15 @@ export default function ScreenSchemeBuilder() {
       if (!response.ok) throw new Error();
       const newScreen = await response.json();
 
-      // Add system fields to the new screen by default
-      const systemFieldKeys = [
-        'SUMMARY', 'DESCRIPTION', 'REPORTER', 'ASSIGNEE', 
-        'PRIORITY', 'LABELS', 'DUE_DATE', 'START_DATE', 'RESOLUTION'
-      ];
-      
-      const systemFields = allFields.filter(field => 
-        systemFieldKeys.includes(field.key)
-      );
-      
-      const defaultFieldsPayload = systemFields.map((field: any, index: number) => ({
+      // Add default fields to the new screen
+      const defaultFieldsPayload = availableFields.map((field: any, index: number) => ({
         fieldId: field.id,
         orderIndex: index,
         required: field.key === 'SUMMARY', // Only Summary required by default
         isLocked: field.isSystem, // System fields locked
       }));
 
-      await fetch(`${base}/api/screens/${newScreen.id}/fields`, {
+      await fetch(`${base}/api/workspace-settings/screens/${newScreen.id}/fields`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -926,7 +788,7 @@ export default function ScreenSchemeBuilder() {
                             setShowCreateScreen(false);
                           }}
                           placeholder="Search for a screen..."
-                          style={{...inputStyle, width: '100%'}}
+                          style={inputStyle}
                         />
                         {screenSearchQuery && (
                           <div style={screenSearchResultsStyle}>
@@ -985,22 +847,48 @@ export default function ScreenSchemeBuilder() {
                       Save Screen
                     </button>
                   </div>
-                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                    <SortableContext items={currentScreenFields.map((f: ScreenField) => f.fieldId)} strategy={verticalListSortingStrategy}>
-                      <div style={screenFieldsListStyle}>
-                        {currentScreenFields.map((screenField: ScreenField) => (
-                          <SortableScreenField
-                            key={screenField.fieldId}
-                            screenField={screenField}
-                            onRemove={handleRemoveField}
-                            onToggleRequired={handleToggleRequired}
-                            onConfigure={handleConfigureField}
-                            fieldConfigurations={fieldConfigurations}
+                  <div style={fieldsListStyle}>
+                    {currentScreenFields.map((field: any, index: number) => (
+                      <div key={field.id} style={selectedFieldItemStyle}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
+                          <div>
+                            <div style={{ fontWeight: 500, fontSize: 14, color: '#111827' }}>
+                              {field.name}
+                              {field.isSystem && (
+                                <span style={{ marginLeft: 6, color: '#10B981' }}>
+                                  🔒
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: 12, color: '#667085' }}>{field.type}</div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <input
+                            type="checkbox"
+                            checked={field.required}
+                            onChange={() => handleToggleRequired(field.id)}
+                            disabled={field.key === 'SUMMARY'}
+                            style={{ marginRight: 8 }}
                           />
-                        ))}
+                          <button
+                            onClick={() => handleOpenLayoutSettings(field.id, field.name)}
+                            style={settingsButtonStyle}
+                          >
+                            ⚙️
+                          </button>
+                          {!field.isSystem && (
+                            <button
+                              onClick={() => handleRemoveField(field.id)}
+                              style={removeButtonStyle}
+                            >
+                              <X size={16} />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </SortableContext>
-                  </DndContext>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Right Panel: Available Fields */}
@@ -1079,11 +967,15 @@ export default function ScreenSchemeBuilder() {
                         field.name.toLowerCase().includes(fieldSearchQuery.toLowerCase())
                       )
                       .map(field => (
-                        <AvailableFieldItem
-                          key={field.id}
-                          field={field}
-                          onAdd={(field) => handleAddField(field.id)}
-                        />
+                        <div key={field.id} style={availableFieldItemStyle}>
+                          <div>
+                            <div style={{ fontWeight: 500, fontSize: 14 }}>{field.name}</div>
+                            <div style={{ fontSize: 12, color: '#667085' }}>{field.type}</div>
+                          </div>
+                          <button onClick={() => handleAddField(field.id)} style={addBtnStyle}>
+                            <Plus size={16} />
+                          </button>
+                        </div>
                       ))}
                   </div>
                 </div>
@@ -1143,7 +1035,7 @@ const labelStyle: React.CSSProperties = { fontSize: 13, fontWeight: 500, color: 
 const inputStyle: React.CSSProperties = { padding: '8px 12px', border: '1px solid #EAECF0', borderRadius: 6, fontSize: 14, outline: 'none' };
 const selectStyle: React.CSSProperties = { width: '100%', padding: '8px 12px', border: '1px solid #EAECF0', borderRadius: 6, fontSize: 14, outline: 'none', background: '#fff' };
 const workspaceStyle: React.CSSProperties = { display: 'grid', gridTemplateColumns: '250px 1fr', gap: 24, marginBottom: 32 };
-const typesColumnStyle: React.CSSProperties = { border: '1px solid #EAECF0', borderRadius: 8, padding: 16, background: '#fff', maxHeight: 800, overflowY: 'auto' };
+const typesColumnStyle: React.CSSProperties = { border: '1px solid #EAECF0', borderRadius: 8, padding: 16, background: '#fff', maxHeight: 600, overflowY: 'auto' };
 const typeItemStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 10, border: '1px solid #EAECF0', borderRadius: 6, marginBottom: 8, cursor: 'pointer' };
 
 // New two-panel layout styles
@@ -1157,18 +1049,11 @@ const twoPanelLayoutStyle: React.CSSProperties = {
 const leftPanelStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  border: '1px solid #EAECF0',
-  borderRadius: 8,
-  background: '#fff',
-  height: 600,
 };
 
 const rightPanelStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  border: '1px solid #EAECF0',
-  borderRadius: 8,
-  background: '#fff',
 };
 const saveBtnStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', border: 'none', borderRadius: 6, background: '#111827', color: '#fff', fontSize: 14, fontWeight: 500, cursor: 'pointer' };
 
@@ -1206,7 +1091,7 @@ const panelHeaderStyle: React.CSSProperties = {
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
-  padding: '16px',
+  padding: '12px 16px',
   background: '#F9FAFB',
   borderBottom: '1px solid #EAECF0',
   borderRadius: '8px 8px 0 0',
@@ -1224,21 +1109,9 @@ const saveScreenButtonStyle: React.CSSProperties = {
 };
 
 const fieldsListStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
   maxHeight: 400,
   overflowY: 'auto',
-  padding: '16px',
-};
-
-const screenFieldsListStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
-  maxHeight: 550,
-  overflowY: 'auto',
-  padding: '16px',
+  padding: '8px',
 };
 
 const fieldItemStyle: React.CSSProperties = {
@@ -1352,6 +1225,37 @@ const createScreenOptionStyle: React.CSSProperties = {
 };
 
 // Additional styles from ScreenEditor
+const availableFieldItemStyle: React.CSSProperties = { 
+  display: 'flex', 
+  alignItems: 'center', 
+  justifyContent: 'space-between', 
+  padding: 12, 
+  border: '1px solid #EAECF0', 
+  borderRadius: 6, 
+  background: '#fff' 
+};
+
+const selectedFieldItemStyle: React.CSSProperties = { 
+  display: 'flex', 
+  alignItems: 'center', 
+  justifyContent: 'space-between', 
+  padding: 12, 
+  border: '1px solid #EAECF0', 
+  borderRadius: 6, 
+  marginBottom: 8,
+  background: '#fff'
+};
+
+const addBtnStyle: React.CSSProperties = { 
+  background: 'none', 
+  border: '1px solid #EAECF0', 
+  borderRadius: 6, 
+  padding: 6, 
+  cursor: 'pointer', 
+  display: 'flex', 
+  alignItems: 'center', 
+  color: '#667085' 
+};
 
 const dropdownStyle: React.CSSProperties = { 
   position: 'absolute', 

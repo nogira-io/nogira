@@ -61,7 +61,7 @@ export default function ActivityStatuses() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-statuses`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-statuses`, {
         credentials: 'include',
         headers,
       });
@@ -103,7 +103,7 @@ export default function ActivityStatuses() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-statuses/${status.id}/usage`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-statuses/${status.id}/usage`, {
         credentials: 'include',
         headers,
       });
@@ -155,8 +155,8 @@ export default function ActivityStatuses() {
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
       const url = editingStatus
-        ? `${base}/api/activity-statuses/${editingStatus.id}`
-        : `${base}/api/activity-statuses`;
+        ? `${base}/api/workspace-settings/activity-statuses/${editingStatus.id}`
+        : `${base}/api/workspace-settings/activity-statuses`;
       
       const method = editingStatus ? 'PATCH' : 'POST';
 
@@ -191,7 +191,7 @@ export default function ActivityStatuses() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-statuses/${status.id}/usage`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-statuses/${status.id}/usage`, {
         credentials: 'include',
         headers,
       });
@@ -223,7 +223,7 @@ export default function ActivityStatuses() {
       const headers: HeadersInit = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${base}/api/activity-statuses/${deleteModal.status.id}`, {
+      const response = await fetch(`${base}/api/workspace-settings/activity-statuses/${deleteModal.status.id}`, {
         method: 'DELETE',
         credentials: 'include',
         headers,
