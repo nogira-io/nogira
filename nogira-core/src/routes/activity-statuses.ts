@@ -4,19 +4,8 @@ import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
-// Get all activity statuses
-router.get('/', async (req, res) => {
-  try {
-    const statuses = await prisma.activityStatus.findMany({
-      orderBy: { createdAt: 'asc' },
-    });
-    
-    res.json(statuses);
-  } catch (error) {
-    console.error('Get statuses error:', error);
-    res.status(500).json({ success: false, message: 'Internal server error' });
-  }
-});
+// NOTE: All GET operations moved to /api/workspace-settings/activity-statuses
+// This router only handles write operations (POST, PUT, PATCH, DELETE)
 
 // Create activity status
 router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {

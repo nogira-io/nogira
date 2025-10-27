@@ -10,3 +10,6 @@ ALTER TABLE "Screen" DROP COLUMN "fieldSchemeId";
 -- Step 3: Update any existing screens to be independent
 -- Note: This migration assumes screens will be managed through screen schemes
 -- The field scheme relationship is now handled at the ScreenScheme level
+
+
+

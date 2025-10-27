@@ -29,65 +29,8 @@ function validateTypeHintCombination(type: string, uiHint: string): boolean {
   return validHints.includes(uiHint);
 }
 
-// GET /api/fields - List all fields
-router.get('/', async (req, res) => {
-  try {
-    const { type, isSystem, isActive } = req.query;
-
-    const where: any = {};
-    if (type) where.type = type;
-    if (isSystem !== undefined) where.isSystem = isSystem === 'true';
-    // isActive filter via settings JSON (later if needed)
-
-    const fields = await prisma.fieldDefinition.findMany({
-      where,
-      include: {
-        options: {
-          orderBy: { orderIndex: 'asc' },
-        },
-        _count: {
-          select: {
-            values: true,
-          },
-        },
-      },
-      orderBy: [
-        { isSystem: 'desc' }, // System fields first
-        { name: 'asc' },
-      ],
-    });
-
-    res.json(fields);
-  } catch (error) {
-    console.error('Failed to fetch fields:', error);
-    res.status(500).json({ error: 'Failed to fetch fields' });
-  }
-});
-
-// GET /api/fields/:id - Get single field
-router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const field = await prisma.fieldDefinition.findUnique({
-      where: { id },
-      include: {
-        options: {
-          orderBy: { orderIndex: 'asc' },
-        },
-      },
-    });
-
-    if (!field) {
-      return res.status(404).json({ error: 'Field not found' });
-    }
-
-    res.json(field);
-  } catch (error) {
-    console.error('Failed to fetch field:', error);
-    res.status(500).json({ error: 'Failed to fetch field' });
-  }
-});
+// NOTE: All GET operations moved to /api/workspace-settings/fields
+// This router only handles write operations (POST, PUT, PATCH, DELETE)
 
 // POST /api/fields - Create field
 router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {

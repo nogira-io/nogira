@@ -5,97 +5,8 @@ import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 const router = Router();
 const prisma = new PrismaClient();
 
-// GET /api/screen-schemes - List all schemes
-router.get('/', async (req, res) => {
-  try {
-    const schemes = await prisma.screenScheme.findMany({
-      include: {
-        activityTypeScheme: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        fieldScheme: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        assignments: {
-          include: {
-            activityType: {
-              select: {
-                id: true,
-                key: true,
-                name: true,
-                icon: true,
-                color: true,
-              },
-            },
-            screen: {
-              select: {
-                id: true,
-                name: true,
-                screenType: true,
-              },
-            },
-          },
-        },
-        _count: {
-          select: {
-            Workspace: true,
-          },
-        },
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
-
-    res.json(schemes);
-  } catch (error) {
-    console.error('Failed to fetch screen schemes:', error);
-    res.status(500).json({ error: 'Failed to fetch screen schemes' });
-  }
-});
-
-// GET /api/screen-schemes/:id - Get single scheme
-router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const scheme = await prisma.screenScheme.findUnique({
-      where: { id },
-      include: {
-        activityTypeScheme: true,
-        fieldScheme: true,
-        assignments: {
-          include: {
-            activityType: true,
-            screen: {
-              include: {
-                fields: {
-                  include: {
-                    field: true,
-                  },
-                  orderBy: { orderIndex: 'asc' },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!scheme) {
-      return res.status(404).json({ error: 'Screen scheme not found' });
-    }
-
-    res.json(scheme);
-  } catch (error) {
-    console.error('Failed to fetch screen scheme:', error);
-    res.status(500).json({ error: 'Failed to fetch screen scheme' });
-  }
-});
+// NOTE: All GET operations moved to /api/workspace-settings/screen-schemes
+// This router only handles write operations (POST, PUT, PATCH, DELETE)
 
 // POST /api/screen-schemes - Create scheme
 router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
@@ -244,49 +155,6 @@ router.put('/:id/assignments', authenticateToken, requireSystemAdmin, async (req
   } catch (error) {
     console.error('Failed to update assignments:', error);
     res.status(500).json({ error: 'Failed to update assignments' });
-  }
-});
-
-// GET /api/screen-schemes/:id/available-fields - Get available fields for scheme
-router.get('/:id/available-fields', authenticateToken, requireSystemAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const scheme = await prisma.screenScheme.findUnique({
-      where: { id },
-      include: {
-        fieldScheme: {
-          include: {
-            fields: {
-              include: {
-                field: {
-                  select: {
-                    id: true,
-                    key: true,
-                    name: true,
-                    type: true,
-                    isSystem: true,
-                    isEditable: true,
-                  },
-                },
-              },
-              orderBy: { orderIndex: 'asc' },
-            },
-          },
-        },
-      },
-    });
-
-    if (!scheme) {
-      return res.status(404).json({ error: 'Screen scheme not found' });
-    }
-
-    // Return fields from the scheme's field scheme
-    const fields = scheme.fieldScheme.fields.map(f => f.field);
-    res.json(fields);
-  } catch (error) {
-    console.error('Failed to fetch available fields:', error);
-    res.status(500).json({ error: 'Failed to fetch available fields' });
   }
 });
 

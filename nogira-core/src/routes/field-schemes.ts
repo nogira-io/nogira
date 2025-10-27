@@ -5,68 +5,8 @@ import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 const router = Router();
 const prisma = new PrismaClient();
 
-// GET /api/field-schemes - List all field schemes
-router.get('/', async (req, res) => {
-  try {
-    const schemes = await prisma.fieldScheme.findMany({
-      include: {
-        fields: {
-          include: {
-            field: {
-              select: {
-                id: true,
-                key: true,
-                name: true,
-                type: true,
-                isSystem: true,
-              },
-            },
-          },
-          orderBy: { orderIndex: 'asc' },
-        },
-        _count: {
-          select: {
-            screenSchemes: true,
-          },
-        },
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
-
-    res.json(schemes);
-  } catch (error) {
-    console.error('Failed to fetch field schemes:', error);
-    res.status(500).json({ error: 'Failed to fetch field schemes' });
-  }
-});
-
-// GET /api/field-schemes/:id - Get single scheme with fields
-router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const scheme = await prisma.fieldScheme.findUnique({
-      where: { id },
-      include: {
-        fields: {
-          include: {
-            field: true,
-          },
-          orderBy: { orderIndex: 'asc' },
-        },
-      },
-    });
-
-    if (!scheme) {
-      return res.status(404).json({ error: 'Field scheme not found' });
-    }
-
-    res.json(scheme);
-  } catch (error) {
-    console.error('Failed to fetch field scheme:', error);
-    res.status(500).json({ error: 'Failed to fetch field scheme' });
-  }
-});
+// NOTE: All GET operations moved to /api/workspace-settings/field-schemes
+// This router only handles write operations (POST, PUT, PATCH, DELETE)
 
 // POST /api/field-schemes - Create field scheme
 router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
@@ -201,11 +141,7 @@ router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) =>
     const scheme = await prisma.fieldScheme.findUnique({
       where: { id },
       include: {
-        _count: {
-          select: {
-            screenSchemes: true,
-          },
-        },
+        screenSchemes: true,
       },
     });
 
@@ -213,11 +149,11 @@ router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) =>
       return res.status(404).json({ error: 'Field scheme not found' });
     }
 
-    const isUsed = scheme._count.screenSchemes > 0;
+    const isUsed = scheme.screenSchemes.length > 0;
 
     if (isUsed) {
       return res.status(400).json({
-        error: `Cannot delete field scheme. It is used in ${scheme._count.screenSchemes} screen scheme(s).`,
+        error: `Cannot delete field scheme. It is used in ${scheme.screenSchemes.length} screen scheme(s).`,
       });
     }
 

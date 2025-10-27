@@ -4,68 +4,8 @@ import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
-// Get all schemes (System Admin only)
-router.get('/', authenticateToken, requireSystemAdmin, async (req, res) => {
-  try {
-    const schemes = await prisma.activityTypeScheme.findMany({
-      include: {
-        levels: {
-          include: {
-            assignments: {
-              include: {
-                type: true,
-              },
-              orderBy: { orderIndex: 'asc' },
-            },
-          },
-          orderBy: { level: 'asc' },
-        },
-        _count: {
-          select: { workspaces: true },
-        },
-      },
-      orderBy: { name: 'asc' },
-    });
-    
-    res.json(schemes);
-  } catch (error) {
-    console.error('Get schemes error:', error);
-    res.status(500).json({ success: false, message: 'Internal server error' });
-  }
-});
-
-// Get scheme by ID with full hierarchy
-router.get('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-    
-    const scheme = await prisma.activityTypeScheme.findUnique({
-      where: { id },
-      include: {
-        levels: {
-          include: {
-            assignments: {
-              include: {
-                type: true,
-              },
-              orderBy: { orderIndex: 'asc' },
-            },
-          },
-          orderBy: { level: 'asc' },
-        },
-      },
-    });
-
-    if (!scheme) {
-      return res.status(404).json({ success: false, message: 'Scheme not found' });
-    }
-    
-    res.json(scheme);
-  } catch (error) {
-    console.error('Get scheme error:', error);
-    res.status(500).json({ success: false, message: 'Internal server error' });
-  }
-});
+// NOTE: All GET operations moved to /api/workspace-settings/activity-schemes
+// This router only handles write operations (POST, PUT, PATCH, DELETE)
 
 // Create scheme
 router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {

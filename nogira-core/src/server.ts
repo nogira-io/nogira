@@ -3,19 +3,13 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import authRouter from './routes/auth.js';
 import workspacesRouter from './routes/workspaces.js';
-import usersRouter from './routes/users.js';
-import settingsRouter from './routes/settings.js';
+import activitiesRouter from './routes/activities.js';
+import workspaceSettingsRouter from './routes/workspace-settings.js';
+import systemRouter from './routes/system.js';
 import activityTypesRouter from './routes/activity-types.js';
-import activitySchemesRouter from './routes/activity-schemes.js';
-import activityStatusesRouter from './routes/activity-statuses.js';
 import activityFlowsRouter from './routes/activity-flows.js';
 import activityFlowSchemasRouter from './routes/activity-flow-schemas.js';
-import activitiesRouter from './routes/activities.js';
-import fieldsRouter from './routes/fields.js';
 import fieldOptionsRouter from './routes/field-options.js';
-import fieldSchemesRouter from './routes/field-schemes.js';
-import screensRouter from './routes/screens.js';
-import screenSchemesRouter from './routes/screen-schemes.js';
 import { bootstrapInstance } from './bootstrap.js';
 import { createAdminFromEnv } from './admin-recovery.js';
 
@@ -33,19 +27,17 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/workspaces', workspacesRouter);
-app.use('/api/users', usersRouter);
-app.use('/api/settings', settingsRouter);
-app.use('/api/activity-types', activityTypesRouter);
-app.use('/api/activity-schemes', activitySchemesRouter);
-app.use('/api/activity-statuses', activityStatusesRouter);
-app.use('/api/activity-flows', activityFlowsRouter);
-app.use('/api/activity-flow-schemas', activityFlowSchemasRouter);
 app.use('/api/activities', activitiesRouter);
-app.use('/api/fields', fieldsRouter);
-app.use('/api/field-options', fieldOptionsRouter);
-app.use('/api/field-schemes', fieldSchemesRouter);
-app.use('/api/screens', screensRouter);
-app.use('/api/screen-schemes', screenSchemesRouter);
+
+// ALL workspace settings operations at /api/workspace-settings/* (reads and writes)
+app.use('/api/workspace-settings', workspaceSettingsRouter);
+app.use('/api/workspace-settings/activity-types', activityTypesRouter);
+app.use('/api/workspace-settings/activity-flows', activityFlowsRouter);
+app.use('/api/workspace-settings/activity-flow-schemas', activityFlowSchemasRouter);
+app.use('/api/workspace-settings/field-options', fieldOptionsRouter);
+
+// System admin operations
+app.use('/api/system', systemRouter);
 
 // Bootstrap and start server
 async function start() {
