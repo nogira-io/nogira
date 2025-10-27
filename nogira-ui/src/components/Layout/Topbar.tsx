@@ -12,7 +12,7 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
   const [createWorkspaceModalOpen, setCreateWorkspaceModalOpen] = useState(false);
   const [createActivityModalOpen, setCreateActivityModalOpen] = useState(false);
   const navigate = useNavigate();
-  const { workspaceId } = useParams<{ workspaceId?: string }>();
+  const { id: workspaceId } = useParams<{ id?: string }>();
   
   // Get current user to check admin status
   const currentUser = getCurrentUser();
@@ -121,12 +121,23 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
       <CreateActivityModal
         open={createActivityModalOpen}
         onClose={() => setCreateActivityModalOpen(false)}
-        onSuccess={() => {
+        onSuccess={(activityId) => {
           setCreateActivityModalOpen(false);
-          // Refresh if on activity list page
-          if (workspaceId) {
-            navigate(`/workspaces/${workspaceId}/activities`);
-            window.location.reload();
+          
+          // Redirect to activities page with highlight using full page reload
+          if (workspaceId && activityId) {
+            window.location.href = `${window.location.origin}/workspaces/${workspaceId}/activities?highlight=${activityId}`;
+          } else if (activityId) {
+            // If no workspaceId available, get it from localStorage
+            const lastActivity = localStorage.getItem('nogira_last_activity');
+            if (lastActivity) {
+              try {
+                const parsed = JSON.parse(lastActivity);
+                window.location.href = `${window.location.origin}/workspaces/${parsed.workspaceId}/activities?highlight=${activityId}`;
+              } catch (e) {
+                console.error('Failed to parse last activity:', e);
+              }
+            }
           }
         }}
         defaultWorkspaceId={workspaceId}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
+import { saveLastActivity, getLastActivity } from '../utils/activity-history';
 
 type ActivityType = {
   id: string;
@@ -44,7 +45,7 @@ type User = {
 type CreateActivityModalProps = {
   open: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (activityId?: string) => void;
   defaultWorkspaceId?: string;
 };
 
@@ -52,7 +53,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
   const base = (window as any)._env_?.REACT_APP_API_BASE_URL
   const [workspaces, setWorkspaces] = useState<any[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState(defaultWorkspaceId || '');
+  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState('');
   const [activityTypes, setActivityTypes] = useState<ActivityType[]>([]);
   const [selectedTypeId, setSelectedTypeId] = useState('');
   const [screenFields, setScreenFields] = useState<ScreenField[]>([]);
@@ -63,6 +64,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [createdActivityId, setCreatedActivityId] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -88,6 +90,100 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
     }
   }, [selectedTypeId, selectedWorkspaceId]);
 
+  // Pre-fill activity type when types are loaded
+  useEffect(() => {
+    if (activityTypes.length > 0 && selectedWorkspaceId && !selectedTypeId) {
+      const prefilledType = determinePrefilledType(selectedWorkspaceId, activityTypes);
+      if (prefilledType) {
+        setSelectedTypeId(prefilledType);
+      }
+    }
+  }, [activityTypes, selectedWorkspaceId, selectedTypeId]);
+
+  // Helper function to determine pre-filled workspace
+  const determinePrefilledWorkspace = (workspacesList: any[]): string => {
+    // Priority 1: If user is on activities page, use that workspace
+    if (defaultWorkspaceId) {
+      return defaultWorkspaceId;
+    }
+
+    // Priority 2: Check last created activity
+    const lastActivity = getLastActivity();
+    if (lastActivity?.workspaceId) {
+      // Verify workspace still exists
+      const workspaceExists = workspacesList.some(w => w.id === lastActivity.workspaceId);
+      if (workspaceExists) {
+        return lastActivity.workspaceId;
+      }
+    }
+
+    // Priority 3: First workspace in alphabetical order
+    if (workspacesList.length > 0) {
+      const sorted = [...workspacesList].sort((a, b) => 
+        a.name.localeCompare(b.name)
+      );
+      return sorted[0].id;
+    }
+
+    return '';
+  };
+
+  // Helper function to get lowest-level activity type in scheme
+  const getLowestLevelType = async (workspaceId: string): Promise<string | null> => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      // Fetch workspace schemes
+      const schemesRes = await fetch(`${base}/api/workspaces/${workspaceId}/schemes`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      
+      if (!schemesRes.ok) return null;
+      
+      const schemesData = await schemesRes.json();
+      if (!schemesData.activityTypeSchemeId) return null;
+      
+      // Fetch activity type scheme details
+      const schemeRes = await fetch(`${base}/api/workspace-settings/activity-schemes/${schemesData.activityTypeSchemeId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      
+      if (!schemeRes.ok) return null;
+      
+      const schemeData = await schemeRes.json();
+      if (!schemeData.levels || schemeData.levels.length === 0) return null;
+      
+      // Find deepest level (highest levelNumber)
+      const levels = schemeData.levels;
+      const deepestLevel = levels.reduce((max: any, current: any) => 
+        current.levelNumber > max.levelNumber ? current : max
+      );
+      
+      // Get first activity type at deepest level
+      if (deepestLevel.assignments && deepestLevel.assignments.length > 0) {
+        return deepestLevel.assignments[0].activityType.id;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Failed to get lowest level type:', error);
+      return null;
+    }
+  };
+
+  // Helper function to determine pre-filled activity type
+  const determinePrefilledType = (workspaceId: string, types: ActivityType[]): string => {
+    // Priority 1: Check last created activity
+    const lastActivity = getLastActivity();
+    if (lastActivity?.activityTypeId && lastActivity?.workspaceId === workspaceId) {
+      return lastActivity.activityTypeId;
+    }
+
+    // Priority 2: Check if lowest-level type is available in fetched types
+    const lowestTypeKey = types.length > 0 ? types[0].id : '';
+    return lowestTypeKey;
+  };
+
   const fetchInitialData = async () => {
     setLoading(true);
     try {
@@ -109,6 +205,10 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
       if (workspacesRes.ok) {
         const data = await workspacesRes.json();
         setWorkspaces(data);
+
+        // Determine and set pre-filled workspace
+        const prefilledWorkspace = determinePrefilledWorkspace(data);
+        setSelectedWorkspaceId(prefilledWorkspace);
       }
 
       // Fetch all users for assignee picker
@@ -118,11 +218,6 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
       if (usersRes.ok) {
         const data = await usersRes.json();
         setUsers(data);
-      }
-
-      // Set default workspace if provided
-      if (defaultWorkspaceId) {
-        setSelectedWorkspaceId(defaultWorkspaceId);
       }
     } catch (error) {
       console.error('Failed to fetch initial data:', error);
@@ -272,6 +367,15 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
         throw new Error(error.error || 'Failed to create activity');
       }
 
+      const createdData = await response.json();
+      const activityId = createdData.activity?.id;
+
+      // Save last activity to localStorage
+      saveLastActivity(selectedWorkspaceId, selectedTypeId);
+      
+      // Set created activity ID for navigation
+      setCreatedActivityId(activityId);
+
       // Reset form
       setSummary('');
       setDescription('');
@@ -279,7 +383,7 @@ export default function CreateActivityModal({ open, onClose, onSuccess, defaultW
       setSelectedTypeId('');
       setCustomFieldValues({});
       
-      onSuccess();
+      onSuccess(activityId);
       onClose();
     } catch (error: any) {
       console.error('Failed to create activity:', error);

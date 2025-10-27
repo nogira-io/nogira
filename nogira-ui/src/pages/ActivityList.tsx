@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 
@@ -35,18 +35,47 @@ type Activity = {
 export default function ActivityList() {
   const { id: workspaceId } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
   const [limit] = useState(20);
   const [hasScheme, setHasScheme] = useState(true);
+  const [highlightedActivityId, setHighlightedActivityId] = useState<string | null>(null);
+  const [highlightHandled, setHighlightHandled] = useState(false);
 
   useEffect(() => {
     if (workspaceId) {
       fetchActivities();
     }
   }, [workspaceId, offset]);
+
+  // Handle highlight parameter - only run once on mount if highlight param exists
+  useEffect(() => {
+    const highlightId = searchParams.get('highlight');
+    
+    if (highlightId && !highlightHandled) {
+      setHighlightedActivityId(highlightId);
+      setHighlightHandled(true);
+      
+      // Clear URL parameter after a short delay
+      setTimeout(() => {
+        setSearchParams({});
+      }, 500);
+    }
+  }, [searchParams, highlightHandled, setSearchParams]);
+
+  // Separate effect to handle the fade-out timer
+  useEffect(() => {
+    if (highlightedActivityId) {
+      const timeout = setTimeout(() => {
+        setHighlightedActivityId(null);
+      }, 10000);
+      
+      return () => clearTimeout(timeout);
+    }
+  }, [highlightedActivityId]);
 
   const fetchActivities = async () => {
     setLoading(true);
@@ -216,8 +245,25 @@ export default function ActivityList() {
             </tr>
           </thead>
           <tbody>
-            {activities.map((activity) => (
-              <tr key={activity.id} style={tableRowStyle}>
+            {activities.map((activity) => {
+              const isHighlighted = highlightedActivityId === activity.id;
+              
+              return (
+                <tr 
+                  key={activity.id} 
+                  style={{
+                    ...tableRowStyle,
+                    ...(isHighlighted ? {
+                      background: '#FEF3C7',
+                      transition: 'background 0.3s ease-out'
+                    } : {})
+                  }}
+                  ref={(el) => {
+                    if (el && isHighlighted) {
+                      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  }}
+                >
                 <td style={tableCellStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {renderIcon(activity.activityType.icon, activity.activityType.color)}
@@ -278,9 +324,10 @@ export default function ActivityList() {
                   <span style={{ fontSize: 12, color: '#667085' }}>
                     {formatDate(activity.updatedAt)}
                   </span>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                </tr>
+                );
+              })}
           </tbody>
         </table>
       </div>
