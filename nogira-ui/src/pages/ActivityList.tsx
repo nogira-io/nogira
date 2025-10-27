@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, ListTodo } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 
 type Activity = {
@@ -177,7 +177,7 @@ export default function ActivityList() {
     return (
       <div style={containerStyle}>
         <div style={emptyStateStyle}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>📋</div>
+          <ListTodo size={48} style={{ color: '#D0D5DD', marginBottom: 16 }} />
           <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 8, color: '#111827' }}>
             No activities yet
           </h3>
