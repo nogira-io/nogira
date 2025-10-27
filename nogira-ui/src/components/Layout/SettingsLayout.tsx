@@ -52,7 +52,14 @@ export default function SettingsLayout() {
           >
             <Menu size={20} />
           </button>
-          {!collapsed && <span style={{ fontWeight: 600 }}>NoGira</span>}
+          {!collapsed && (
+            <NavLink
+              to="/home/workspaces"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: 14, textDecoration: 'none', color: '#111827' }}
+            >
+              NoGira
+            </NavLink>
+          )}
         </div>
           {/* Global Settings Section */}
           <div style={sectionStyle}>

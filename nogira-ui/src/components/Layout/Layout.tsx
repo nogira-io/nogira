@@ -81,7 +81,14 @@ export default function Layout() {
           <button onClick={() => setSidebarCollapsed(!sidebarCollapsed)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
             <Menu size={20} />
           </button>
-          {!sidebarCollapsed && <span style={{ fontWeight: 600 }}>NoGira</span>}
+          {!sidebarCollapsed && (
+            <button 
+              onClick={() => navigate('/home/workspaces')}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, padding: 0, fontSize: 14 }}
+            >
+              NoGira
+            </button>
+          )}
         </div>
 
         {!sidebarCollapsed && (
@@ -145,7 +152,6 @@ export default function Layout() {
                 <>
                   <NavLink to={`/workspaces/${selected.id}/activities`} style={({ isActive }) => linkStyle(isActive)}><ListTodo size={16} /> Activities</NavLink>
                   <NavLink to={`/workspaces/${selected.id}/board`} style={({ isActive }) => linkStyle(isActive)}><Kanban size={16} /> board xx</NavLink>
-                  <NavLink to={`/workspaces/${selected.id}/board`} style={({ isActive }) => linkStyle(isActive)}><Kanban size={16} /> board YY</NavLink>
                   <NavLink to={`/workspaces/${selected.id}/report`} style={({ isActive }) => linkStyle(isActive)}><ChartBar size={16} /> report</NavLink>
                   <div style={{ height: 1, background: '#EAECF0', margin: '8px 12px' }} />
                   <NavLink to={`/workspaces/${selected.id}/settings`} style={({ isActive }) => linkStyle(isActive)}><SettingsIcon size={16} /> Settings</NavLink>
