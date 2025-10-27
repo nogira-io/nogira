@@ -6,10 +6,16 @@ import { WizardProps } from './types/wizard.types';
 
 interface WorkspaceSettingsWizardProps {
   workspaceId: string;
+  initialConfiguration?: {
+    activityTypeSchemeId?: string;
+    activityFlowSchemaId?: string;
+    fieldSchemeId?: string;
+    screenSchemeId?: string;
+  };
   onClose: () => void;
 }
 
-export default function WorkspaceSettingsWizard({ workspaceId, onClose }: WorkspaceSettingsWizardProps) {
+export default function WorkspaceSettingsWizard({ workspaceId, initialConfiguration, onClose }: WorkspaceSettingsWizardProps) {
   const navigate = useNavigate();
   const [showCompletionModal, setShowCompletionModal] = useState(false);
 
@@ -43,6 +49,7 @@ export default function WorkspaceSettingsWizard({ workspaceId, onClose }: Worksp
           {/* Wizard Content */}
           <WizardContainer
             workspaceId={workspaceId}
+            initialConfiguration={initialConfiguration}
             onComplete={handleComplete}
             onCancel={handleWizardClose}
           />

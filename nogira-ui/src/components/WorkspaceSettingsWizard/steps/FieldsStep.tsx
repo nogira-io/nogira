@@ -41,25 +41,15 @@ export default function FieldsStep({
   const fetchSchemes = async () => {
     try {
       setLoading(true);
-      // Use the existing screen-schemes endpoint which includes field schemes
-      const response = await fetch(`${base}/api/workspaces/${workspaceId}/screen-schemes`);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${base}/api/workspace-settings/field-schemes`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (response.ok) {
         const data = await response.json();
-        // Extract unique field schemes from screen schemes
-        const uniqueSchemes = data.reduce((acc: any[], scheme: any) => {
-          if (scheme.fieldScheme && !acc.find(s => s.id === scheme.fieldScheme.id)) {
-            acc.push({
-              id: scheme.fieldScheme.id,
-              name: scheme.fieldScheme.name,
-              description: scheme.description,
-              fields: [] // We'll need to fetch this separately
-            });
-          }
-          return acc;
-        }, []);
-        setSchemes(uniqueSchemes);
+        setSchemes(data);
       } else {
-        console.error('Failed to fetch screen schemes:', response.status);
+        console.error('Failed to fetch field schemes:', response.status);
       }
     } catch (error) {
       console.error('Failed to fetch field schemes:', error);
@@ -76,8 +66,8 @@ export default function FieldsStep({
   };
 
   // Distribute fields evenly across 3 columns
-  const distributeFields = (fields: Field[]) => {
-    const columns: Field[][] = [[], [], []];
+  const distributeFields = (fields: any[]) => {
+    const columns: any[][] = [[], [], []];
     fields.forEach((field, index) => {
       columns[index % 3].push(field);
     });
@@ -93,7 +83,9 @@ export default function FieldsStep({
     );
   }
 
-  const fieldColumns = selectedScheme ? distributeFields(selectedScheme.fields) : [[], [], []];
+  // Extract fields from the nested structure (fields[].field)
+  const extractedFields = selectedScheme?.fields?.map((item: any) => item.field || item) || [];
+  const fieldColumns = selectedScheme ? distributeFields(extractedFields) : [[], [], []];
 
   return (
     <div>
@@ -123,9 +115,9 @@ export default function FieldsStep({
             <div style={columnsContainerStyle}>
               {fieldColumns.map((column, columnIndex) => (
                 <div key={columnIndex} style={columnStyle}>
-                  {column.map(field => (
-                    <div key={field.id} style={fieldItemStyle}>
-                      <span style={fieldNameStyle}>• {field.name}</span>
+                  {column.map((field: any) => (
+                    <div key={field.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#344054' }}>
+                      <span>• {field.name}</span>
                       {field.isSystem && (
                         <span style={systemTagStyle}>SYSTEM</span>
                       )}

@@ -17,6 +17,8 @@ export default function ScreensStep({
   wizardState,
   onNext,
   onPrevious,
+  onComplete,
+  onCancel,
   updateData
 }: ScreensStepProps) {
   const [loading, setLoading] = useState(true);
@@ -32,17 +34,34 @@ export default function ScreensStep({
 
   useEffect(() => {
     if (selectedSchemeId) {
-      const scheme = schemes.find(s => s.id === selectedSchemeId);
-      setSelectedScheme(scheme || null);
+      fetchSelectedScheme();
     } else {
       setSelectedScheme(null);
     }
-  }, [selectedSchemeId, schemes]);
+  }, [selectedSchemeId]);
+
+  const fetchSelectedScheme = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${base}/api/workspace-settings/screen-schemes/${selectedSchemeId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSelectedScheme(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch selected scheme:', error);
+    }
+  };
 
   const fetchSchemes = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${base}/api/workspaces/${workspaceId}/screen-schemes`);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${base}/api/workspace-settings/screen-schemes`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (response.ok) {
         const data = await response.json();
         setSchemes(data);
@@ -59,6 +78,7 @@ export default function ScreensStep({
   const handleNext = () => {
     if (selectedSchemeId) {
       updateData({ screenSchemeId: selectedSchemeId });
+      // Always call onNext - the parent will handle completion logic
       onNext();
     }
   };
@@ -112,17 +132,19 @@ export default function ScreensStep({
           <div style={mappingsContainerStyle}>
             <div style={mappingsTitleStyle}>Type → Screen Mappings:</div>
             <div style={mappingsListStyle}>
-              {selectedScheme.assignments.map(assignment => {
-                const fieldColumns = distributeFields(assignment.screen.fields);
+              {selectedScheme.assignments?.map((assignment: any) => {
+                // Extract fields from nested structure (fields[].field)
+                const screenFields = assignment.screen?.fields?.map((item: any) => item.field || item) || [];
+                const fieldColumns = distributeFields(screenFields);
                 return (
                   <div key={assignment.id} style={mappingItemStyle}>
                     <div style={mappingHeaderStyle}>
                       <div style={typeContainerStyle}>
-                        {renderIcon(assignment.activityType.icon, assignment.activityType.color)}
-                        <span style={typeNameStyle}>{assignment.activityType.name}</span>
+                        {renderIcon(assignment.activityType?.icon, assignment.activityType?.color)}
+                        <span style={typeNameStyle}>{assignment.activityType?.name}</span>
                       </div>
                       <span style={arrowStyle}>→</span>
-                      <span style={screenNameStyle}>{assignment.screen.name}</span>
+                      <span style={screenNameStyle}>{assignment.screen?.name}</span>
                     </div>
                     
                     {/* Fields preview in 3 columns */}
@@ -131,9 +153,9 @@ export default function ScreensStep({
                       <div style={columnsContainerStyle}>
                         {fieldColumns.map((column, columnIndex) => (
                           <div key={columnIndex} style={columnStyle}>
-                            {column.map(field => (
-                              <div key={field.id} style={fieldItemStyle}>
-                                <span style={fieldNameStyle}>• {field.name}</span>
+                            {column.map((field: any) => (
+                              <div key={field.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#344054' }}>
+                                <span>• {field.name}</span>
                                 {field.isSystem && (
                                   <span style={systemTagStyle}>SYSTEM</span>
                                 )}

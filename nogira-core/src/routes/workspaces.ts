@@ -379,9 +379,12 @@ router.get('/:id/schemes', async (req, res) => {
 router.put('/:id/schemes', async (req, res) => {
   try {
     const { id } = req.params;
-    const { screenSchemeId, activityFlowSchemaId } = req.body;
+    const { screenSchemeId, activityFlowSchemaId, activityTypeSchemeId, fieldSchemeId } = req.body;
 
+    console.log('PUT /api/workspaces/:id/schemes - Request body:', req.body);
+    
     if (!screenSchemeId) {
+      console.error('screenSchemeId is missing in request body');
       return res.status(400).json({ error: 'screenSchemeId is required' });
     }
 

@@ -42,17 +42,16 @@ export default function ActivityFlowsStep({
   const fetchSchemas = async () => {
     try {
       setLoading(true);
-      // For now, create mock data since the endpoint doesn't exist
-      // TODO: Create the actual endpoint or use existing data
-      const mockSchemas = [
-        {
-          id: 'default-software-flow-schema',
-          name: 'DEFAULT: Software Flow Scheme',
-          description: 'Default flow scheme for software development',
-          assignments: []
-        }
-      ];
-      setSchemas(mockSchemas);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${base}/api/workspace-settings/activity-flow-schemas`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setSchemas(data);
+      } else {
+        console.error('Failed to fetch activity flow schemas:', response.status);
+      }
     } catch (error) {
       console.error('Failed to fetch activity flow schemas:', error);
     } finally {
@@ -107,15 +106,15 @@ export default function ActivityFlowsStep({
           <div style={mappingsStyle}>
             <div style={mappingsTitleStyle}>Type → Flow Mappings:</div>
             <div style={mappingsListStyle}>
-              {selectedSchema.assignments.map(assignment => (
+              {selectedSchema.assignments?.map((assignment: any) => (
                 <div key={assignment.id} style={mappingItemStyle}>
                   <div style={typeContainerStyle}>
-                    {renderIcon(assignment.activityType.icon, assignment.activityType.color)}
-                    <span>{assignment.activityType.name}</span>
+                    {renderIcon(assignment.activityType?.icon, assignment.activityType?.color)}
+                    <span>{assignment.activityType?.name}</span>
                   </div>
                   <span style={arrowStyle}>→</span>
                   <span style={flowNameStyle}>
-                    {assignment.activityFlow.name} v{assignment.activityFlow.latestPublishedVersionNumber}
+                    {assignment.flow?.name || assignment.activityFlow?.name} v{assignment.flow?.latestPublishedVersionNumber || assignment.activityFlow?.latestPublishedVersionNumber}
                   </span>
                 </div>
               ))}

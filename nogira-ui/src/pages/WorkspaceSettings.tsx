@@ -33,13 +33,8 @@ export default function WorkspaceSettings() {
   const { id: workspaceId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [workspace, setWorkspace] = useState<any>(null);
   const [schemes, setSchemes] = useState<WorkspaceSchemes | null>(null);
-  const [availableScreenSchemes, setAvailableScreenSchemes] = useState<ScreenScheme[]>([]);
-  const [availableFlowSchemas, setAvailableFlowSchemas] = useState<FlowSchema[]>([]);
-  const [selectedScreenSchemeId, setSelectedScreenSchemeId] = useState<string>('');
-  const [selectedFlowSchemaId, setSelectedFlowSchemaId] = useState<string>('');
   const [showWizard, setShowWizard] = useState(false);
 
   // Debug: Component mount
@@ -90,81 +85,14 @@ export default function WorkspaceSettings() {
         const data = await schemesRes.json();
         console.log('Schemes data:', data);
         setSchemes(data);
-        setSelectedScreenSchemeId(data.screenScheme?.id || '');
-        setSelectedFlowSchemaId(data.activityFlowSchema?.id || '');
       } else {
         console.error('Failed to fetch schemes:', await schemesRes.text());
-      }
-
-      // Fetch available screen schemes
-      console.log('Fetching available screen schemes...');
-      const screenSchemesRes = await fetch(`${base}/api/workspaces/${workspaceId}/screen-schemes`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      console.log('Screen schemes response status:', screenSchemesRes.status);
-      if (screenSchemesRes.ok) {
-        const data = await screenSchemesRes.json();
-        console.log('Screen schemes data:', data);
-        setAvailableScreenSchemes(data);
-      } else {
-        console.error('Failed to fetch screen schemes:', await screenSchemesRes.text());
-      }
-
-      // Fetch available flow schemas
-      console.log('Fetching flow schemas...');
-      const flowSchemasRes = await fetch(`${base}/api/workspace-settings/activity-flow-schemas`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      console.log('Flow schemas response status:', flowSchemasRes.status);
-      if (flowSchemasRes.ok) {
-        const data = await flowSchemasRes.json();
-        console.log('Flow schemas data:', data);
-        setAvailableFlowSchemas(data);
-      } else {
-        console.error('Failed to fetch flow schemas:', await flowSchemasRes.text());
       }
     } catch (error) {
       console.error('Failed to fetch data:', error);
     } finally {
       console.log('Setting loading to false');
       setLoading(false);
-    }
-  };
-
-  const handleSave = async () => {
-    if (!selectedScreenSchemeId) {
-      alert('Please select a Screen Scheme');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${base}/api/workspaces/${workspaceId}/schemes`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          screenSchemeId: selectedScreenSchemeId,
-          activityFlowSchemaId: selectedFlowSchemaId || null,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to update schemes');
-      }
-
-      // Refresh data
-      await fetchData();
-      alert('Schemes updated successfully');
-    } catch (error: any) {
-      console.error('Failed to save schemes:', error);
-      alert(error.message);
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -272,6 +200,12 @@ export default function WorkspaceSettings() {
       {showWizard && (
         <WorkspaceSettingsWizard 
           workspaceId={workspaceId!}
+          initialConfiguration={schemes ? {
+            activityTypeSchemeId: schemes.screenScheme?.activityTypeSchemeId || schemes.activityTypeScheme?.id,
+            activityFlowSchemaId: schemes.activityFlowSchema?.id,
+            fieldSchemeId: schemes.screenScheme?.fieldSchemeId || schemes.fieldScheme?.id,
+            screenSchemeId: schemes.screenScheme?.id
+          } : undefined}
           onClose={() => {
             setShowWizard(false);
             // Refresh data to show updated configuration
@@ -294,29 +228,9 @@ export default function WorkspaceSettings() {
           </div>
         )}
 
-        {/* Screen Scheme Selector */}
-        <div style={fieldStyle}>
-          <label style={labelStyle}>Activity Screen Scheme *</label>
-          <select
-            value={selectedScreenSchemeId}
-            onChange={(e) => setSelectedScreenSchemeId(e.target.value)}
-            style={selectStyle}
-            disabled={isDisabled}
-          >
-            <option value="">Select Screen Scheme</option>
-            {availableScreenSchemes.map(scheme => (
-              <option key={scheme.id} value={scheme.id}>
-                {scheme.name}
-              </option>
-            ))}
-          </select>
-          <div style={helpTextStyle}>
-            Defines which fields and screens are available for activity types
-          </div>
-        </div>
 
         {/* Activity Type Scheme (Read-Only) */}
-        {(selectedScreenSchemeId || schemes?.screenScheme) && (
+        {schemes?.screenScheme && (
           <div style={readOnlyFieldStyle}>
             <label style={labelStyle}>Activity Type Scheme</label>
             <div style={readOnlyValueStyle}>
@@ -350,7 +264,7 @@ export default function WorkspaceSettings() {
         )}
 
         {/* Field Scheme (Read-Only) */}
-        {(selectedScreenSchemeId || schemes?.screenScheme) && (
+        {schemes?.screenScheme && (
           <div style={readOnlyFieldStyle}>
             <label style={labelStyle}>Activity Field Scheme</label>
             <div style={readOnlyValueStyle}>
@@ -385,52 +299,9 @@ export default function WorkspaceSettings() {
           </div>
         )}
 
-        {/* Activity Flow Scheme Selector */}
-        <div style={fieldStyle}>
-          <label style={labelStyle}>Activity Flow Scheme</label>
-          <select
-            value={selectedFlowSchemaId}
-            onChange={(e) => setSelectedFlowSchemaId(e.target.value)}
-            style={selectStyle}
-            disabled={isDisabled}
-          >
-            <option value="">Select Flow Scheme (optional)</option>
-            {availableFlowSchemas.map(scheme => (
-              <option key={scheme.id} value={scheme.id}>
-                {scheme.name}
-              </option>
-            ))}
-          </select>
-          <div style={helpTextStyle}>
-            Defines which workflows are used for each activity type
-          </div>
-
-          {selectedFlowSchemaId && schemes?.activityFlowSchema && (
-            <div style={detailsBoxStyle}>
-              <div style={{ fontWeight: 500, marginBottom: 8, fontSize: 13 }}>Type → Flow Mappings:</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {schemes.activityFlowSchema.assignments?.map((assignment: any) => (
-                  <div key={assignment.id} style={{ fontSize: 12, color: '#344054', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      {renderIcon(assignment.activityType.icon, assignment.activityType.color)}
-                      <span style={{ fontWeight: 500 }}>{assignment.activityType.name}</span>
-                    </div>
-                    <span style={{ color: '#667085' }}>→</span>
-                    <span>{assignment.flow.name} v{assignment.flow.version}</span>
-                    {assignment.flow.isDraft && (
-                      <span style={{ fontSize: 10, color: '#F59E0B', background: '#FEF3C7', padding: '2px 6px', borderRadius: 3 }}>
-                        DRAFT
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* Type → Screen Mappings */}
-        {(selectedScreenSchemeId || schemes?.screenScheme) && schemes?.screenScheme?.assignments && (
+        {schemes?.screenScheme?.assignments && (
           <div style={readOnlyFieldStyle}>
             <label style={labelStyle}>Type → Screen Mappings</label>
             <div style={detailsBoxStyle}>
@@ -450,20 +321,6 @@ export default function WorkspaceSettings() {
           </div>
         )}
 
-        {/* Save Button */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 24 }}>
-          <button
-            onClick={handleSave}
-            disabled={saving || isDisabled || !selectedScreenSchemeId}
-            style={{
-              ...saveBtnStyle,
-              opacity: (saving || isDisabled || !selectedScreenSchemeId) ? 0.5 : 1,
-              cursor: (saving || isDisabled || !selectedScreenSchemeId) ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {saving ? 'Saving...' : 'Save Configuration'}
-          </button>
-        </div>
       </div>
       )}
     </div>
@@ -487,7 +344,6 @@ const helpTextStyle: React.CSSProperties = { fontSize: 12, color: '#667085', mar
 const readOnlyValueStyle: React.CSSProperties = { padding: '8px 12px', background: '#F9FAFB', border: '1px solid #EAECF0', borderRadius: 6, fontSize: 14, color: '#111827', fontWeight: 500 };
 const detailsBoxStyle: React.CSSProperties = { marginTop: 12, padding: 12, background: '#F9FAFB', border: '1px solid #EAECF0', borderRadius: 6 };
 const typeBadgeStyle: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 8px', background: '#fff', border: '1px solid #EAECF0', borderRadius: 4, fontSize: 12 };
-const saveBtnStyle: React.CSSProperties = { padding: '10px 20px', background: '#111827', color: '#fff', border: 'none', borderRadius: 6, fontSize: 14, fontWeight: 500, cursor: 'pointer' };
 
 const emptyStateStyle: React.CSSProperties = {
   background: '#fff',

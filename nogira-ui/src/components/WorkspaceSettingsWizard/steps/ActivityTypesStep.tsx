@@ -42,25 +42,15 @@ export default function ActivityTypesStep({
   const fetchSchemes = async () => {
     try {
       setLoading(true);
-      // Use the existing screen-schemes endpoint which includes activity type schemes
-      const response = await fetch(`${base}/api/workspaces/${workspaceId}/screen-schemes`);
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${base}/api/workspace-settings/activity-schemes`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       if (response.ok) {
         const data = await response.json();
-        // Extract unique activity type schemes from screen schemes
-        const uniqueSchemes = data.reduce((acc: any[], scheme: any) => {
-          if (scheme.activityTypeScheme && !acc.find(s => s.id === scheme.activityTypeScheme.id)) {
-            acc.push({
-              id: scheme.activityTypeScheme.id,
-              name: scheme.activityTypeScheme.name,
-              description: scheme.description,
-              levels: [] // We'll need to fetch this separately or use existing data
-            });
-          }
-          return acc;
-        }, []);
-        setSchemes(uniqueSchemes);
+        setSchemes(data);
       } else {
-        console.error('Failed to fetch screen schemes:', response.status);
+        console.error('Failed to fetch activity type schemes:', response.status);
       }
     } catch (error) {
       console.error('Failed to fetch activity type schemes:', error);
@@ -122,10 +112,10 @@ export default function ActivityTypesStep({
                 <div key={level.id} style={levelStyle}>
                   <div style={levelLabelStyle}>Level {level.level}:</div>
                   <div style={typesContainerStyle}>
-                    {level.assignments.map(assignment => (
+                    {level.assignments?.map((assignment: any) => (
                       <div key={assignment.id} style={typeTagStyle}>
-                        {renderIcon(assignment.activityType.icon, assignment.activityType.color)}
-                        <span>{assignment.activityType.name}</span>
+                        {renderIcon(assignment.type?.icon || assignment.activityType?.icon, assignment.type?.color || assignment.activityType?.color)}
+                        <span>{assignment.type?.name || assignment.activityType?.name}</span>
                       </div>
                     ))}
                   </div>

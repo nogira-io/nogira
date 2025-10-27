@@ -12,25 +12,28 @@ const steps: WizardStep[] = [
   { id: 4, title: 'Screens', component: ScreensStep },
 ];
 
-export default function WizardContainer({ workspaceId, onComplete, onCancel }: WizardProps) {
+export default function WizardContainer({ workspaceId, initialConfiguration, onComplete, onCancel }: WizardProps & { initialConfiguration?: any }) {
   const [wizardState, setWizardState] = useState<WizardState>({
     currentStep: 1,
     completedSteps: [],
-    data: {}
+    data: initialConfiguration || {}
   });
 
-  // Load state from localStorage on mount
+  // Load state from localStorage on mount, but only if initialConfiguration is not provided
   useEffect(() => {
-    const savedState = localStorage.getItem(`wizard-state-${workspaceId}`);
-    if (savedState) {
-      try {
-        const parsedState = JSON.parse(savedState);
-        setWizardState(parsedState);
-      } catch (error) {
-        console.error('Failed to parse saved wizard state:', error);
+    // Only use saved state if no initial configuration is provided
+    if (!initialConfiguration || Object.keys(initialConfiguration).length === 0) {
+      const savedState = localStorage.getItem(`wizard-state-${workspaceId}`);
+      if (savedState) {
+        try {
+          const parsedState = JSON.parse(savedState);
+          setWizardState(parsedState);
+        } catch (error) {
+          console.error('Failed to parse saved wizard state:', error);
+        }
       }
     }
-  }, [workspaceId]);
+  }, [workspaceId, initialConfiguration]);
 
   // Save state to localStorage whenever it changes
   useEffect(() => {
@@ -46,11 +49,20 @@ export default function WizardContainer({ workspaceId, onComplete, onCancel }: W
 
   const goToNextStep = () => {
     if (wizardState.currentStep < steps.length) {
+      const newStep = wizardState.currentStep + 1;
       setWizardState(prev => ({
         ...prev,
-        currentStep: prev.currentStep + 1,
+        currentStep: newStep,
         completedSteps: [...prev.completedSteps, prev.currentStep]
       }));
+      
+      // If this was the last step, trigger completion
+      if (newStep > steps.length) {
+        setTimeout(() => handleComplete(), 0);
+      }
+    } else {
+      // Already on last step, trigger completion
+      handleComplete();
     }
   };
 
@@ -71,9 +83,55 @@ export default function WizardContainer({ workspaceId, onComplete, onCancel }: W
   };
 
   const handleComplete = () => {
-    // Clear saved state
-    localStorage.removeItem(`wizard-state-${workspaceId}`);
-    onComplete();
+    // Use setTimeout to ensure state has been updated
+    setTimeout(() => {
+      const complete = async () => {
+        try {
+          // Get the latest state from localStorage or use current state
+          const savedState = localStorage.getItem(`wizard-state-${workspaceId}`);
+          const state = savedState ? JSON.parse(savedState) : wizardState;
+          
+          // Save the configuration to the backend
+          const token = localStorage.getItem('token');
+          const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+          
+          const payload = {
+            activityTypeSchemeId: state.data.activityTypeSchemeId,
+            activityFlowSchemaId: state.data.activityFlowSchemaId,
+            fieldSchemeId: state.data.fieldSchemeId,
+            screenSchemeId: state.data.screenSchemeId
+          };
+          
+          console.log('Wizard payload:', payload);
+          console.log('Wizard state:', state);
+          
+          const response = await fetch(`${base}/api/workspaces/${workspaceId}/schemes`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            const error = await response.json();
+            console.error('Failed to save workspace configuration:', error);
+            alert('Failed to save workspace configuration. Please try again.');
+            return;
+          }
+
+          // Clear saved state and call onComplete
+          localStorage.removeItem(`wizard-state-${workspaceId}`);
+          onComplete();
+        } catch (error) {
+          console.error('Failed to save workspace configuration:', error);
+          alert('Failed to save workspace configuration. Please try again.');
+        }
+      };
+      
+      complete();
+    }, 100);
   };
 
   const currentStep = steps.find(step => step.id === wizardState.currentStep);
