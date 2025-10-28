@@ -9,6 +9,7 @@ import Favorites from './pages/Favorites';
 import Filters from './pages/Filters';
 import WorkspacePicker from './pages/WorkspacePicker';
 import ActivityList from './pages/ActivityList';
+import Browse from './pages/Browse';
 import Board from './pages/Board';
 import Report from './pages/Report';
 import Settings from './pages/Settings';
@@ -58,6 +59,7 @@ export default function App() {
       <Route element={<PrivateRoute />}>
         <Route path="/" element={<RootRedirect />} />
         <Route element={<Layout />}>
+        <Route path="/browse/:key" element={<Browse />} />
         <Route path="/home" element={<Home />} />
         <Route path="/home/my-work" element={<MyWork />} />
         <Route path="/home/workspaces" element={<Workspaces />} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ChevronLeft, ChevronRight, ListTodo } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
+import ActivityDetailModal from '../components/ActivityDetailModal';
 
 type Activity = {
   id: string;
@@ -44,6 +45,7 @@ export default function ActivityList() {
   const [hasScheme, setHasScheme] = useState(true);
   const [highlightedActivityId, setHighlightedActivityId] = useState<string | null>(null);
   const [highlightHandled, setHighlightHandled] = useState(false);
+  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
 
   useEffect(() => {
     if (workspaceId) {
@@ -250,13 +252,15 @@ export default function ActivityList() {
               
               return (
                 <tr 
-                  key={activity.id} 
+                  key={activity.id}
+                  onClick={() => setSelectedActivityId(activity.id)}
                   style={{
                     ...tableRowStyle,
                     ...(isHighlighted ? {
                       background: '#FEF3C7',
                       transition: 'background 0.3s ease-out'
-                    } : {})
+                    } : {}),
+                    cursor: 'pointer'
                   }}
                   ref={(el) => {
                     if (el && isHighlighted) {
@@ -331,6 +335,15 @@ export default function ActivityList() {
           </tbody>
         </table>
       </div>
+
+      {/* Activity Detail Modal */}
+      {selectedActivityId && (
+        <ActivityDetailModal
+          activityId={selectedActivityId}
+          onClose={() => setSelectedActivityId(null)}
+          onExpand={(key: string) => navigate(`/browse/${key}`)}
+        />
+      )}
     </div>
   );
 }
