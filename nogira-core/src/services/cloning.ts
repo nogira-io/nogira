@@ -377,7 +377,7 @@ async function cloneActivityFlows(
         name: newName,
         description: flow.description,
         latestPublishedVersionNumber: 0, // Will be updated after cloning version
-        currentDraftVersionId: null
+        currentDraftVersionId: null // Will be set after creating v0
       }
     });
 
@@ -398,18 +398,67 @@ async function cloneActivityFlows(
         }
       });
 
+      // Create v0 DRAFT version (clone of v1)
+      const v0 = await prisma.activityFlowVersion.create({
+        data: {
+          flowId: clonedFlow.id,
+          versionNumber: 0,
+          status: 'DRAFT',
+        }
+      });
+
+      // Clone nodes to v0
+      const v0NodeIdMap = new Map<string, string>();
+      for (const node of sourceVersion.nodes) {
+        const clonedNode = await prisma.activityFlowNodeVersion.create({
+          data: {
+            flowVersionId: v0.id,
+            statusId: node.statusId,
+            isInitial: node.isInitial,
+            label: node.label,
+            description: node.description,
+            posX: node.posX,
+            posY: node.posY
+          }
+        });
+        v0NodeIdMap.set(node.id, clonedNode.id);
+      }
+
+      // Clone transitions to v0
+      for (const transition of sourceVersion.transitions) {
+        const newFromNodeId = v0NodeIdMap.get(transition.fromNodeId);
+        const newToNodeId = v0NodeIdMap.get(transition.toNodeId);
+
+        if (!newFromNodeId || !newToNodeId) {
+          console.warn(`  ⚠️  Node mapping not found for transition in v0`);
+          continue;
+        }
+
+        await prisma.activityFlowTransitionVersion.create({
+          data: {
+            flowVersionId: v0.id,
+            fromNodeId: newFromNodeId,
+            toNodeId: newToNodeId,
+            fromPort: transition.fromPort,
+            toPort: transition.toPort,
+            label: transition.label,
+            style: transition.style
+          }
+        });
+      }
+
       // Update flow with version info
       await prisma.activityFlow.update({
         where: { id: clonedFlow.id },
         data: {
           latestPublishedVersionNumber: 1,
           latestPublishedVersionId: clonedVersion.id,
-          currentDraftVersionId: null
+          currentDraftVersionId: v0.id
         }
       });
 
-      // Clone all nodes
-      const nodeMap = new Map<string, string>(); // oldId → newId
+      // Clone nodes to v1 (published version)
+      const v1NodeIdMap = new Map<string, string>(); // oldId → newId
       for (const node of sourceVersion.nodes) {
         const clonedNode = await prisma.activityFlowNodeVersion.create({
           data: {
@@ -422,16 +471,16 @@ async function cloneActivityFlows(
             posY: node.posY
           }
         });
-        nodeMap.set(node.id, clonedNode.id);
+        v1NodeIdMap.set(node.id, clonedNode.id);
       }
 
-      // Clone all transitions
+      // Clone transitions to v1 (published version)
       for (const transition of sourceVersion.transitions) {
-        const newFromNodeId = nodeMap.get(transition.fromNodeId);
-        const newToNodeId = nodeMap.get(transition.toNodeId);
+        const newFromNodeId = v1NodeIdMap.get(transition.fromNodeId);
+        const newToNodeId = v1NodeIdMap.get(transition.toNodeId);
 
         if (!newFromNodeId || !newToNodeId) {
-          console.warn(`  ⚠️  Node mapping not found for transition`);
+          console.warn(`  ⚠️  Node mapping not found for transition in v1`);
           continue;
         }
 
@@ -448,7 +497,7 @@ async function cloneActivityFlows(
         });
       }
 
-      console.log(`  ✓ Cloned flow: ${newName} (version 1 with ${sourceVersion.nodes.length} nodes, ${sourceVersion.transitions.length} transitions)`);
+      console.log(`  ✓ Cloned flow: ${newName} (v1 published + v0 draft, ${sourceVersion.nodes.length} nodes, ${sourceVersion.transitions.length} transitions)`);
     }
   }
 
