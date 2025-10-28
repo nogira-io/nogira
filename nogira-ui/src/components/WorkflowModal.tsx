@@ -1,7 +1,9 @@
-import { useEffect, useState, useMemo } from 'react';
-import { X } from 'lucide-react';
-import ReactFlow, { Node, Edge, Background, Controls } from 'reactflow';
+import { useEffect, useState } from 'react';
+import { X, GitBranch, Info } from 'lucide-react';
+import ReactFlow, { Node, Edge, Background, Controls, MarkerType } from 'reactflow';
 import 'reactflow/dist/style.css';
+import ReadOnlyStatusNode from './FlowNodes/ReadOnlyStatusNode';
+import ReadOnlyStartNode from './FlowNodes/ReadOnlyStartNode';
 
 interface WorkflowModalProps {
   flowId: string;
@@ -9,121 +11,179 @@ interface WorkflowModalProps {
   flowNodes?: any[];
   flowTransitions?: any[];
   onClose: () => void;
+  // Enhanced props
+  flowName?: string;
+  flowVersion?: number;
+  flowStatus?: 'DRAFT' | 'PUBLISHED';
+  activityKey?: string;
 }
 
-interface FlowData {
-  nodes: Node[];
-  edges: Edge[];
-  currentStatusId: string;
-}
-
-// Define node types outside component to avoid React Flow warning
-const nodeTypes = {
-  default: ({ data }: { data: any }) => (
-    <div style={{
-      background: '#fff',
-      border: '2px solid #EAECF0',
-      borderRadius: 8,
-      padding: '8px 12px',
-      fontSize: 12,
-      fontWeight: 500,
-      minWidth: 80,
-      textAlign: 'center'
-    }}>
-      {data.label}
-    </div>
-  )
+// Same color scheme as FlowEditor
+const STATUS_COLORS = {
+  gray: { background: '#F5F5F5', text: '#666666' },
+  blue: { background: '#DAE8FC', text: '#6C8EBF' },
+  green: { background: '#D5E8D4', text: '#82B366' },
 };
 
-export default function WorkflowModal({ flowId, currentStatus, flowNodes, flowTransitions, onClose }: WorkflowModalProps) {
+// Define node types for React Flow
+const nodeTypes = {
+  statusNode: ReadOnlyStatusNode,
+  startNode: ReadOnlyStartNode,
+};
+
+export default function WorkflowModal({
+  flowId,
+  currentStatus,
+  flowNodes,
+  flowTransitions,
+  onClose,
+  flowName,
+  flowVersion,
+  flowStatus,
+  activityKey
+}: WorkflowModalProps) {
   const [loading, setLoading] = useState(false);
-  const [flowData, setFlowData] = useState<FlowData | null>(null);
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [edges, setEdges] = useState<Edge[]>([]);
 
   useEffect(() => {
-    // Use passed flow data or create empty flow
     if (flowNodes && flowTransitions) {
-      const nodes: Node[] = flowNodes.map((node: any, index) => ({
-        id: node.id || `node-${index}`,
-        data: { label: node.label || node.status?.name || 'Node' },
-        position: { x: node.posX || index * 200, y: node.posY || 100 },
-        type: 'default'
-      }));
-
-      const edges: Edge[] = flowTransitions.map((edge: any, index) => ({
-        id: edge.id || `edge-${index}`,
-        source: edge.fromNodeId || '',
-        target: edge.toNodeId || '',
-        label: edge.label || ''
-      }));
-
-      setFlowData({
-        nodes,
-        edges,
-        currentStatusId: currentStatus.id
+      console.log('Processing flow data:', { flowNodes, flowTransitions, currentStatus });
+      
+      // Convert backend nodes to ReactFlow nodes with exact same styling as FlowEditor
+      const reactFlowNodes: Node[] = flowNodes.map((node: any) => {
+        if (node.isInitial) {
+          // Start Node - using custom ReadOnlyStartNode component
+          return {
+            id: node.id,
+            type: 'startNode',
+            position: { x: node.posX, y: node.posY },
+            data: {},
+          };
+        } else {
+          // Status Node - using custom ReadOnlyStatusNode component
+          const colors = STATUS_COLORS[node.status?.color as keyof typeof STATUS_COLORS] || STATUS_COLORS.gray;
+          const isCurrentStatus = node.statusId === currentStatus.id;
+          
+          return {
+            id: node.id,
+            type: 'statusNode',
+            position: { x: node.posX, y: node.posY },
+            data: {
+              status: node.status,
+              label: node.label,
+              description: node.description,
+              colors: colors,
+              isCurrentStatus: isCurrentStatus
+            }
+          };
+        }
       });
+      setNodes(reactFlowNodes);
+
+      // Convert backend transitions to ReactFlow edges (using same approach as FlowPreviewModal)
+      const reactFlowEdges: Edge[] = flowTransitions.map((trans: any) => ({
+        id: trans.id,
+        source: trans.fromNodeId,
+        target: trans.toNodeId,
+        sourceHandle: trans.fromPort,
+        targetHandle: trans.toPort,
+        label: trans.label || '',
+        style: { strokeDasharray: '5,5', stroke: '#667085' },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#667085',
+        },
+      }));
+      setEdges(reactFlowEdges);
+
+      console.log('Processed nodes and edges:', { nodes: reactFlowNodes, edges: reactFlowEdges });
       setLoading(false);
     }
   }, [flowNodes, flowTransitions, currentStatus.id]);
 
-  if (loading || !flowData) {
-    return (
-      <div style={overlayStyle} onClick={onClose}>
-        <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
-          <div style={loadingStyle}>
-            <div style={spinnerStyle}></div>
-            <p>Loading workflow...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={modalStyle} onClick={(e) => e.stopPropagation()}>
+      <div style={{ ...modalStyle, maxWidth: 900, maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div style={headerStyle}>
-          <h2 style={titleStyle}>Workflow</h2>
-          <button onClick={onClose} style={iconButtonStyle}>
+        <div style={modalHeaderStyle}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <GitBranch size={20} style={{ color: '#6C8EBF' }} />
+            <div>
+              <h3 style={{ fontSize: 18, fontWeight: 600 }}>
+                {loading ? 'Loading...' : `${flowName || 'Workflow'} ${flowVersion ? `v${flowVersion}` : ''}`}
+              </h3>
+              <div style={{ fontSize: 13, color: '#667085', marginTop: 4 }}>
+                Activity: {activityKey || 'Unknown'} • Status: {flowStatus || 'PUBLISHED'}
+              </div>
+            </div>
+          </div>
+          <button onClick={onClose} style={closeBtnStyle}>
             <X size={20} />
           </button>
         </div>
 
-        {/* Content */}
-        <div style={contentStyle}>
-          <div style={{ width: '100%', height: '100%', minHeight: 400 }}>
-            <ReactFlow
-              nodes={flowData.nodes}
-              edges={flowData.edges}
-              fitView
-              nodesDraggable={false}
-            >
-              <Background />
-              <Controls />
-            </ReactFlow>
+        {loading ? (
+          <div style={{ padding: 24, textAlign: 'center', color: '#667085' }}>
+            Loading workflow...
           </div>
-
-          {/* Current Status Info */}
-          <div style={infoStyle}>
-            <div style={statusInfoStyle}>
-              <div style={{
-                ...statusDotStyle,
-                background: currentStatus.color || '#E5E7EB'
-              }} />
-              <span style={{ fontSize: 14, fontWeight: 500 }}>
-                Current Status: {currentStatus.name}
-              </span>
+        ) : (
+          <>
+            {/* Info Bar */}
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #EAECF0' }}>
+              <div style={{ 
+                display: 'flex',
+                gap: 24,
+                fontSize: 13,
+                color: '#667085',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Info size={14} />
+                  <span><strong>Current Status:</strong> {currentStatus.name}</span>
+                </div>
+                <div><strong>Nodes:</strong> {flowNodes?.length || 0}</div>
+                <div><strong>Transitions:</strong> {flowTransitions?.length || 0}</div>
+                <div><strong>Status:</strong> <span style={{ 
+                  color: flowStatus === 'DRAFT' ? '#F59E0B' : '#10B981',
+                  fontWeight: 500,
+                }}>{flowStatus || 'Published'}</span></div>
+              </div>
             </div>
-            <p style={{ fontSize: 12, color: '#667085', marginTop: 8 }}>
-              This view is read-only. Status transitions will be available in a future update.
-            </p>
-          </div>
+            
+            {/* React Flow Canvas - Using exact same structure as working FlowPreviewModal */}
+            <div style={{ height: 500, background: '#F9FAFB' }}>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                fitView
+                attributionPosition="bottom-left"
+                nodesDraggable={false}
+                nodesConnectable={false}
+                elementsSelectable={false}
+                panOnDrag={true}
+                zoomOnScroll={true}
+                zoomOnPinch={true}
+              >
+                <Background />
+                <Controls showInteractive={false} />
+              </ReactFlow>
+            </div>
+          </>
+        )}
+
+        {/* Footer */}
+        <div style={{ padding: '16px 24px', borderTop: '1px solid #EAECF0', textAlign: 'right' }}>
+          <button onClick={onClose} style={cancelBtnStyle}>
+            Close
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
+// Styles - Using exact same styles as working FlowPreviewModal
 const overlayStyle: React.CSSProperties = {
   position: 'fixed',
   top: 0,
@@ -131,88 +191,42 @@ const overlayStyle: React.CSSProperties = {
   right: 0,
   bottom: 0,
   background: 'rgba(0, 0, 0, 0.5)',
-  zIndex: 1001,
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'center'
+  justifyContent: 'center',
+  zIndex: 2000,
 };
 
 const modalStyle: React.CSSProperties = {
-  background: 'white',
+  background: '#fff',
   borderRadius: 12,
+  padding: 24,
   width: '90%',
-  maxWidth: 1000,
-  maxHeight: '90vh',
-  display: 'flex',
-  flexDirection: 'column',
-  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+  boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
 };
 
-const headerStyle: React.CSSProperties = {
+const modalHeaderStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  padding: 24,
-  borderBottom: '1px solid #EAECF0'
+  marginBottom: 20,
 };
 
-const titleStyle: React.CSSProperties = {
-  fontSize: 18,
-  fontWeight: 600,
-  color: '#111827',
-  margin: 0
-};
-
-const iconButtonStyle: React.CSSProperties = {
+const closeBtnStyle: React.CSSProperties = {
   background: 'none',
   border: 'none',
   cursor: 'pointer',
   padding: 4,
-  color: '#667085'
+  color: '#667085',
 };
 
-const contentStyle: React.CSSProperties = {
-  padding: 24,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 16
-};
-
-const infoStyle: React.CSSProperties = {
-  padding: 16,
-  background: '#F9FAFB',
+const cancelBtnStyle: React.CSSProperties = {
+  padding: '10px 20px',
   border: '1px solid #EAECF0',
-  borderRadius: 6
+  borderRadius: 8,
+  background: '#fff',
+  color: '#344054',
+  fontSize: 14,
+  fontWeight: 500,
+  cursor: 'pointer',
 };
-
-const statusInfoStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  fontSize: 14
-};
-
-const statusDotStyle: React.CSSProperties = {
-  width: 12,
-  height: 12,
-  borderRadius: '50%'
-};
-
-const loadingStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: 60,
-  gap: 16
-};
-
-const spinnerStyle: React.CSSProperties = {
-  width: 32,
-  height: 32,
-  border: '3px solid #E5E7EB',
-  borderTop: '3px solid #000',
-  borderRadius: '50%',
-  animation: 'spin 1s linear infinite'
-};
-

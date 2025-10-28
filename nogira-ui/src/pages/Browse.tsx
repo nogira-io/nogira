@@ -431,6 +431,10 @@ export default function Browse() {
           currentStatus={activity.currentStatus}
           flowNodes={activity.flow.nodes}
           flowTransitions={activity.flow.transitions}
+          flowName={activity.flow.name}
+          flowVersion={activity.flow.currentVersion}
+          flowStatus="PUBLISHED"
+          activityKey={activity.key}
           onClose={() => setShowWorkflow(false)}
         />
       )}
