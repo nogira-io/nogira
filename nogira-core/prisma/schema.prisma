@@ -143,6 +143,11 @@ model InstanceSettings {
   smtpUpdatedAt       DateTime?
   smtpUpdatedByUserId String?
 
+  // Logo branding
+  logoData     String? // Base64 encoded logo data
+  logoMimeType String? // image/png, image/jpg, image/svg+xml, etc.
+  logoFileName String? // original filename
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

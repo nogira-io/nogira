@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Edit, Trash2, Save } from 'lucide-react';
+import { Edit, Trash2, Save, Upload, X } from 'lucide-react';
 import SMTPConfigModal from '../components/SMTPConfigModal';
 
 type InstanceSettings = {
@@ -15,6 +15,9 @@ type InstanceSettings = {
   fromEmail?: string;
   fromName?: string;
   replyToEmail?: string;
+  logoData?: string;
+  logoMimeType?: string;
+  logoFileName?: string;
 };
 
 export default function SystemSettings() {
@@ -27,6 +30,9 @@ export default function SystemSettings() {
   const [editingTimezone, setEditingTimezone] = useState(false);
   const [smtpModalOpen, setSmtpModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [logo, setLogo] = useState<string | null>(null);
+  const [logoMimeType, setLogoMimeType] = useState<string | null>(null);
+  const [logoFileName, setLogoFileName] = useState<string | null>(null);
 
   useEffect(() => {
     fetchSettings();
@@ -41,6 +47,9 @@ export default function SystemSettings() {
       setApplicationName(data?.applicationName || 'NoGira');
       setTokenTTL(data?.passwordTokenTTLHours || 48);
       setDefaultTimezone(data?.defaultTimezone || 'UTC');
+      setLogo(data?.logoData || null);
+      setLogoMimeType(data?.logoMimeType || null);
+      setLogoFileName(data?.logoFileName || null);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
     } finally {
@@ -120,6 +129,82 @@ export default function SystemSettings() {
       fetchSettings();
     } catch (error) {
       console.error('Failed to delete SMTP:', error);
+      alert('Network error. Please try again.');
+    }
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+    if (!validTypes.includes(file.type)) {
+      alert('Invalid file type. Supported formats: PNG, JPG, SVG');
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      alert('File size must be less than 2MB');
+      return;
+    }
+
+    // Convert to base64
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      const base64String = reader.result as string;
+      
+      try {
+        const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+        const response = await fetch(`${base}/api/system/settings/logo`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            logoData: base64String,
+            mimeType: file.type,
+            fileName: file.name,
+          }),
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          alert(data.message || 'Failed to upload logo');
+          return;
+        }
+
+        fetchSettings();
+        // Reset file input
+        e.target.value = '';
+      } catch (error) {
+        console.error('Failed to upload logo:', error);
+        alert('Network error. Please try again.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDeleteLogo = async () => {
+    if (!confirm('Are you sure you want to remove the logo?')) {
+      return;
+    }
+
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      const response = await fetch(`${base}/api/system/settings/logo`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        alert('Failed to remove logo');
+        return;
+      }
+
+      fetchSettings();
+    } catch (error) {
+      console.error('Failed to delete logo:', error);
       alert('Network error. Please try again.');
     }
   };
@@ -235,6 +320,86 @@ export default function SystemSettings() {
               </button>
             </>
           )}
+        </div>
+      </div>
+
+      {/* Branding Section */}
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Branding</h3>
+        <p style={{ fontSize: 13, color: '#667085', marginBottom: 16 }}>
+          Upload a logo to display on login and registration pages. Supported formats: PNG, JPG, SVG (max 2MB). 
+          Recommended size: 200x80px.
+        </p>
+        
+        {logo ? (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
+              <img
+                src={logo}
+                alt={logoFileName || 'Logo'}
+                style={{
+                  maxWidth: 200,
+                  maxHeight: 80,
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  border: '1px solid #EAECF0',
+                  borderRadius: 8,
+                  padding: 8,
+                  background: '#fff',
+                }}
+              />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4 }}>
+                  {logoFileName || 'Logo'}
+                </div>
+                <div style={{ fontSize: 12, color: '#667085' }}>
+                  {logoMimeType}
+                </div>
+              </div>
+              <button onClick={handleDeleteLogo} style={deleteBtnStyle} title="Remove logo">
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ 
+            padding: 32, 
+            textAlign: 'center', 
+            border: '2px dashed #EAECF0', 
+            borderRadius: 8, 
+            marginBottom: 16,
+            background: '#F9FAFB',
+          }}>
+            <div style={{ fontSize: 14, color: '#667085', marginBottom: 12 }}>
+              No logo configured. Upload a logo to display on login pages.
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 12 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+              onChange={handleLogoUpload}
+              style={{ display: 'none' }}
+              id="logo-upload"
+            />
+            <button
+              type="button"
+              onClick={() => document.getElementById('logo-upload')?.click()}
+              style={{
+                ...primaryBtnStyle,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <Upload size={16} />
+              {logo ? 'Replace Logo' : 'Upload Logo'}
+            </button>
+          </label>
         </div>
       </div>
 
