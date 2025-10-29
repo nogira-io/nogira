@@ -31,6 +31,13 @@ export const authButton: React.CSSProperties = {
   color: '#fff', 
   fontSize: 14,
   cursor: 'pointer',
+  transition: 'opacity 0.2s',
+};
+
+export const authButtonDisabled: React.CSSProperties = {
+  ...authButton,
+  opacity: 0.5,
+  cursor: 'not-allowed',
 };
 
 export const authError: React.CSSProperties = { 

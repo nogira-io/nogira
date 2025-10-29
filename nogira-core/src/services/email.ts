@@ -170,6 +170,19 @@ export async function sendPasswordResetEmail(email: string, token: string, token
   const resetLink = `${process.env.FRONTEND_URL}/reset-password/${token}`;
   const expiryText = tokenTTLHours === 1 ? '1 hour' : `${tokenTTLHours} hours`;
 
+  // Get logo from settings
+  const settings = await prisma.instanceSettings.findUnique({
+    where: { id: 'INSTANCE' },
+    select: {
+      logoData: true,
+      logoMimeType: true,
+    },
+  });
+
+  const logoHtml = settings?.logoData && settings?.logoMimeType
+    ? `<img src="${settings.logoData.startsWith('data:') ? settings.logoData : `data:${settings.logoMimeType};base64,${settings.logoData}`}" alt="Logo" style="max-width: 200px; height: auto; margin-bottom: 24px;" />`
+    : `<h1 style="margin: 0; font-size: 24px; font-weight: 600; color: #111827;">NoGira</h1>`;
+
   const html = `
     <!DOCTYPE html>
     <html>
@@ -184,8 +197,9 @@ export async function sendPasswordResetEmail(email: string, token: string, token
           <td align="center">
             <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
               <tr>
-                <td style="padding: 40px 40px 20px 40px;">
-                  <h1 style="margin: 0; font-size: 24px; font-weight: 600; color: #111827;">Reset Your Password</h1>
+                <td style="padding: 40px 40px 20px 40px;" align="center">
+                  ${logoHtml}
+                  <h1 style="margin: 20px 0 0 0; font-size: 24px; font-weight: 600; color: #111827;">Reset Your Password</h1>
                 </td>
               </tr>
               <tr>

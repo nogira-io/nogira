@@ -41,6 +41,8 @@ import PermissionSchemes from './pages/PermissionSchemes';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import AccessRequest from './pages/auth/AccessRequest';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
 import Activate from './pages/auth/Activate';
 import Forbidden from './pages/Forbidden';
 import AccessRequests from './pages/AccessRequests';
@@ -55,6 +57,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/access-request" element={<AccessRequest />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="/activate/:token" element={<Activate />} />
       <Route path="/forbidden" element={<Forbidden />} />
       

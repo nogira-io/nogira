@@ -175,15 +175,48 @@ router.patch('/me', authenticateToken, async (req: any, res) => {
 // Register endpoint - checks selfRegistrationEnabled setting
 router.post('/register', async (req, res) => {
   try {
-    const { email, password } = req.body as { email?: string; password?: string };
+    const { email, password, confirmPassword, fullName } = req.body as { 
+      email?: string; 
+      password?: string; 
+      confirmPassword?: string;
+      fullName?: string;
+    };
 
     if (!email || !password) {
       return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
 
-    // Validate password length
+    if (!fullName || fullName.trim().length === 0) {
+      return res.status(400).json({ success: false, message: 'Full name is required' });
+    }
+
+    if (!confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Password confirmation is required' });
+    }
+
+    if (password !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match' });
+    }
+
+    // Validate password requirements
     if (password.length < 8) {
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long' });
+    }
+
+    if (!/[a-z]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one lowercase letter' });
+    }
+
+    if (!/[A-Z]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one uppercase letter' });
+    }
+
+    if (!/[0-9]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one number' });
+    }
+
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one special character' });
     }
 
     // Check if self-registration is enabled
@@ -226,6 +259,7 @@ router.post('/register', async (req, res) => {
     const user = await prisma.user.create({
       data: {
         email,
+        fullName: fullName.trim(),
         timezone: defaultTimezone,
         password: hashedPassword,
         emailVerified: false, // Email must be verified via activation link
@@ -449,6 +483,282 @@ router.post('/activate', async (req, res) => {
     });
   } catch (error) {
     console.error('Activate account error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Simple rate limiting store (in-memory, resets on server restart)
+const resetAttempts = new Map<string, number[]>(); // email -> array of timestamps
+
+function checkRateLimit(email: string): boolean {
+  const now = Date.now();
+  const oneHourAgo = now - (60 * 60 * 1000);
+  
+  const attempts = resetAttempts.get(email) || [];
+  const recentAttempts = attempts.filter(timestamp => timestamp > oneHourAgo);
+  
+  if (recentAttempts.length >= 3) {
+    return false; // Rate limit exceeded
+  }
+  
+  recentAttempts.push(now);
+  resetAttempts.set(email, recentAttempts);
+  return true; // Allowed
+}
+
+// Forgot password endpoint - request password reset
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body as { email?: string };
+
+    if (!email || !email.trim()) {
+      return res.status(400).json({ success: false, message: 'Email is required' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check rate limit (3 attempts per hour)
+    if (!checkRateLimit(normalizedEmail)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many password reset requests. Please wait before trying again.',
+      });
+    }
+
+    // Find user by email
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    // Always return success to prevent email enumeration
+    // But only send email if user exists and SMTP is enabled
+    if (!user) {
+      console.log(`[AUTH] Password reset requested for non-existent email: ${normalizedEmail}`);
+      return res.json({
+        success: true,
+        message: 'If an account with that email exists, a password reset link has been sent.',
+      });
+    }
+
+    // Get token TTL and SMTP settings
+    const instanceSettings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: {
+        passwordTokenTTLHours: true,
+        smtpEnabled: true,
+      },
+    });
+
+    if (!instanceSettings?.smtpEnabled) {
+      console.log(`[AUTH] Password reset requested but SMTP not enabled for: ${normalizedEmail}`);
+      return res.status(503).json({
+        success: false,
+        message: 'Password reset emails are not configured. Please contact your administrator.',
+      });
+    }
+
+    const tokenTTLHours = instanceSettings.passwordTokenTTLHours || 48;
+    const resetToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + tokenTTLHours);
+
+    // Invalidate any existing unused reset tokens for this user
+    await prisma.passwordToken.updateMany({
+      where: {
+        userId: user.id,
+        purpose: 'PASSWORD_RESET',
+        used: false,
+      },
+      data: {
+        used: true,
+        usedAt: new Date(),
+      },
+    });
+
+    // Create new reset token
+    await prisma.passwordToken.create({
+      data: {
+        userId: user.id,
+        token: resetToken,
+        purpose: 'PASSWORD_RESET',
+        expiresAt,
+        used: false,
+      },
+    });
+
+    // Send password reset email
+    const { sendPasswordResetEmail } = await import('../services/email.js');
+    const emailSent = await sendPasswordResetEmail(normalizedEmail, resetToken, tokenTTLHours);
+
+    if (emailSent) {
+      console.log(`[AUTH] Password reset email sent to ${normalizedEmail}`);
+      return res.json({
+        success: true,
+        message: 'If an account with that email exists, a password reset link has been sent.',
+      });
+    } else {
+      console.warn(`[AUTH] Failed to send password reset email to ${normalizedEmail}`);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send password reset email. Please try again later.',
+      });
+    }
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Validate reset token
+router.get('/validate-reset-token/:token', async (req, res) => {
+  try {
+    const { token } = req.params;
+
+    const passwordToken = await prisma.passwordToken.findFirst({
+      where: {
+        token,
+        purpose: 'PASSWORD_RESET',
+        used: false,
+        expiresAt: { gte: new Date() },
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+          },
+        },
+      },
+    });
+
+    if (!passwordToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired reset token',
+      });
+    }
+
+    res.json({
+      success: true,
+      email: passwordToken.user.email,
+    });
+  } catch (error) {
+    console.error('Validate reset token error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Reset password endpoint
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, password, confirmPassword } = req.body as {
+      token?: string;
+      password?: string;
+      confirmPassword?: string;
+    };
+
+    if (!token) {
+      return res.status(400).json({ success: false, message: 'Token is required' });
+    }
+
+    if (!password || !confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Password and confirmation are required' });
+    }
+
+    if (password !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match' });
+    }
+
+    // Validate password strength
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long' });
+    }
+
+    if (!/[a-z]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one lowercase letter' });
+    }
+
+    if (!/[A-Z]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one uppercase letter' });
+    }
+
+    if (!/[0-9]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one number' });
+    }
+
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+      return res.status(400).json({ success: false, message: 'Password must contain at least one special character' });
+    }
+
+    // Find valid token
+    const passwordToken = await prisma.passwordToken.findFirst({
+      where: {
+        token,
+        purpose: 'PASSWORD_RESET',
+        used: false,
+        expiresAt: { gte: new Date() },
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (!passwordToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired reset token',
+      });
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Update user password
+    await prisma.user.update({
+      where: { id: passwordToken.userId },
+      data: {
+        password: hashedPassword,
+      },
+    });
+
+    // Mark token as used
+    await prisma.passwordToken.update({
+      where: { id: passwordToken.id },
+      data: {
+        used: true,
+        usedAt: new Date(),
+      },
+    });
+
+    console.log(`[AUTH] Password reset completed for user: ${passwordToken.user.email}`);
+
+    // Generate JWT token for auto-login
+    const secret = process.env.JWT_SECRET || 'dev-secret';
+    const jwtToken = jwt.sign(
+      {
+        userId: passwordToken.user.id,
+        email: passwordToken.user.email,
+        globalRole: passwordToken.user.globalRole,
+      },
+      secret,
+      { expiresIn: '48h' }
+    );
+
+    // Return user data and token for auto-login
+    res.json({
+      success: true,
+      message: 'Password reset successful',
+      token: jwtToken,
+      user: {
+        id: passwordToken.user.id,
+        email: passwordToken.user.email,
+        fullName: passwordToken.user.fullName,
+        globalRole: passwordToken.user.globalRole,
+        emailVerified: passwordToken.user.emailVerified,
+      },
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
