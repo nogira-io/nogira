@@ -18,6 +18,8 @@ type InstanceSettings = {
   logoData?: string;
   logoMimeType?: string;
   logoFileName?: string;
+  selfRegistrationEnabled?: boolean;
+  accessRequestExpirationDays?: number;
 };
 
 export default function SystemSettings() {
@@ -33,6 +35,8 @@ export default function SystemSettings() {
   const [logo, setLogo] = useState<string | null>(null);
   const [logoMimeType, setLogoMimeType] = useState<string | null>(null);
   const [logoFileName, setLogoFileName] = useState<string | null>(null);
+  const [selfRegistrationEnabled, setSelfRegistrationEnabled] = useState(false);
+  const [expirationDays, setExpirationDays] = useState(30);
 
   useEffect(() => {
     fetchSettings();
@@ -50,6 +54,8 @@ export default function SystemSettings() {
       setLogo(data?.logoData || null);
       setLogoMimeType(data?.logoMimeType || null);
       setLogoFileName(data?.logoFileName || null);
+      setSelfRegistrationEnabled(data?.selfRegistrationEnabled ?? false);
+      setExpirationDays(data?.accessRequestExpirationDays ?? 30);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
     } finally {
@@ -401,6 +407,106 @@ export default function SystemSettings() {
             </button>
           </label>
         </div>
+      </div>
+
+      {/* Registration Settings */}
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Registration Settings</h3>
+        <p style={{ fontSize: 13, color: '#667085', marginBottom: 24 }}>
+          Control whether users can self-register or must request access.
+        </p>
+
+        <div style={{ marginBottom: 24 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={selfRegistrationEnabled}
+              onChange={async (e) => {
+                const newValue = e.target.checked;
+                try {
+                  const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+                  const response = await fetch(`${base}/api/system/settings/registration`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ selfRegistrationEnabled: newValue }),
+                  });
+
+                  if (!response.ok) {
+                    alert('Failed to update registration settings');
+                    return;
+                  }
+
+                  setSelfRegistrationEnabled(newValue);
+                  fetchSettings();
+                } catch (error) {
+                  console.error('Failed to update registration settings:', error);
+                  alert('Network error. Please try again.');
+                }
+              }}
+              style={{ width: 18, height: 18, cursor: 'pointer' }}
+            />
+            <span style={{ fontSize: 14, fontWeight: 500 }}>Enable Self-Registration</span>
+          </label>
+          <p style={{ fontSize: 13, color: '#667085', marginTop: 8, marginLeft: 30 }}>
+            When enabled, users can create accounts directly. When disabled, users must request access.
+          </p>
+        </div>
+
+        {!selfRegistrationEnabled && (
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 8 }}>
+              Access Request Expiration (days)
+            </label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                type="number"
+                min="1"
+                max="365"
+                value={expirationDays}
+                onChange={(e) => {
+                  const value = parseInt(e.target.value);
+                  if (!isNaN(value) && value >= 1 && value <= 365) {
+                    setExpirationDays(value);
+                  }
+                }}
+                onBlur={async () => {
+                  try {
+                    const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+                    const response = await fetch(`${base}/api/system/settings/registration`, {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({ accessRequestExpirationDays: expirationDays }),
+                    });
+
+                    if (!response.ok) {
+                      alert('Failed to update expiration days');
+                      fetchSettings();
+                      return;
+                    }
+
+                    fetchSettings();
+                  } catch (error) {
+                    console.error('Failed to update expiration days:', error);
+                    alert('Network error. Please try again.');
+                    fetchSettings();
+                  }
+                }}
+                style={{
+                  width: 100,
+                  padding: '8px 12px',
+                  border: '1px solid #d1d5db',
+                  borderRadius: 6,
+                  fontSize: 14,
+                }}
+              />
+              <span style={{ fontSize: 13, color: '#667085' }}>
+                Access requests will expire after {expirationDays} days if not reviewed.
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* SMTP Configuration */}

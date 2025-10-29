@@ -25,6 +25,8 @@ router.get('/', authenticateToken, requireSystemAdmin, async (req, res) => {
         logoData: true,
         logoMimeType: true,
         logoFileName: true,
+        selfRegistrationEnabled: true,
+        accessRequestExpirationDays: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -280,6 +282,59 @@ router.get('/logo/public', async (req, res) => {
     });
   } catch (error) {
     console.error('Get public logo error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Get registration settings (public endpoint for checking registration status)
+router.get('/registration', async (req, res) => {
+  try {
+    const settings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: {
+        selfRegistrationEnabled: true,
+        accessRequestExpirationDays: true,
+      },
+    });
+
+    res.json({
+      success: true,
+      selfRegistrationEnabled: settings?.selfRegistrationEnabled ?? false,
+      accessRequestExpirationDays: settings?.accessRequestExpirationDays ?? 30,
+    });
+  } catch (error) {
+    console.error('Get registration settings error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Update registration settings (System Admin only)
+router.patch('/registration', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { selfRegistrationEnabled, accessRequestExpirationDays } = req.body;
+
+    const updateData: any = {};
+    
+    if (typeof selfRegistrationEnabled === 'boolean') {
+      updateData.selfRegistrationEnabled = selfRegistrationEnabled;
+    }
+    
+    if (accessRequestExpirationDays !== undefined) {
+      const days = parseInt(accessRequestExpirationDays);
+      if (days < 1 || days > 365) {
+        return res.status(400).json({ success: false, message: 'Expiration days must be between 1 and 365' });
+      }
+      updateData.accessRequestExpirationDays = days;
+    }
+
+    await prisma.instanceSettings.update({
+      where: { id: 'INSTANCE' },
+      data: updateData,
+    });
+
+    res.json({ success: true, message: 'Registration settings updated' });
+  } catch (error) {
+    console.error('Update registration settings error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });

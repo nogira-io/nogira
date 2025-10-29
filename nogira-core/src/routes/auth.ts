@@ -172,12 +172,128 @@ router.patch('/me', authenticateToken, async (req: any, res) => {
   }
 });
 
-// Register endpoint - placeholder/disabled (users created by SYSTEM_ADMIN)
+// Register endpoint - checks selfRegistrationEnabled setting
 router.post('/register', async (req, res) => {
-  return res.status(403).json({
-    success: false,
-    message: 'Self-registration is disabled. Contact system administrator.',
-  });
+  try {
+    const { email, password } = req.body as { email?: string; password?: string };
+
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: 'Email and password are required' });
+    }
+
+    // Validate password length
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long' });
+    }
+
+    // Check if self-registration is enabled
+    const settings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: { selfRegistrationEnabled: true, defaultTimezone: true },
+    });
+
+    if (!settings?.selfRegistrationEnabled) {
+      return res.status(403).json({
+        success: false,
+        message: 'Self-registration is disabled. Please request access instead.',
+      });
+    }
+
+    // Check if user already exists
+    const existing = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (existing) {
+      return res.status(409).json({ success: false, message: 'User with this email already exists' });
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Get default INTERNAL directory
+    const localDir = await prisma.directory.findFirst({
+      where: { type: 'INTERNAL', isDefault: true },
+    });
+
+    if (!localDir) {
+      return res.status(500).json({ success: false, message: 'Default directory not found' });
+    }
+
+    const defaultTimezone = settings?.defaultTimezone || 'UTC';
+
+    // Create user with emailVerified: false - requires email confirmation
+    const user = await prisma.user.create({
+      data: {
+        email,
+        timezone: defaultTimezone,
+        password: hashedPassword,
+        emailVerified: false, // Email must be verified via activation link
+        globalRole: 'USER', // Self-registered users always get USER role
+      },
+    });
+
+    // Create directory account
+    await prisma.userDirectoryAccount.create({
+      data: {
+        userId: user.id,
+        directoryId: localDir.id,
+        username: email,
+        isActive: true,
+      },
+    });
+
+    // Get token TTL and SMTP settings for activation email
+    const emailSettings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: { passwordTokenTTLHours: true, smtpEnabled: true },
+    });
+
+    const tokenTTLHours = emailSettings?.passwordTokenTTLHours || 48;
+    const activationToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + tokenTTLHours);
+
+    // Create activation token
+    await prisma.passwordToken.create({
+      data: {
+        userId: user.id,
+        token: activationToken,
+        purpose: 'ACCOUNT_ACTIVATION',
+        expiresAt,
+        used: false,
+      },
+    });
+
+    // Send activation email if SMTP is enabled
+    let emailSent = false;
+    if (emailSettings?.smtpEnabled) {
+      const { sendActivationEmail } = await import('../services/email.js');
+      emailSent = await sendActivationEmail(email, activationToken, tokenTTLHours);
+      if (emailSent) {
+        console.log(`[AUTH] Activation email sent to ${email}`);
+      } else {
+        console.warn(`[AUTH] Failed to send activation email to ${email}`);
+      }
+    } else {
+      console.log(`[AUTH] SMTP not enabled - activation link: /activate/${activationToken}`);
+    }
+
+    console.log(`[AUTH] User self-registered (pending email verification): ${email}`);
+
+    // Return success without token - user must verify email first
+    return res.json({
+      success: true,
+      message: 'Registration successful. Please check your email to confirm your account.',
+      emailSent,
+    });
+  } catch (error) {
+    console.error('Register error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
 });
 
 // Validate activation token
@@ -197,6 +313,7 @@ router.get('/validate-token/:token', async (req, res) => {
           select: {
             id: true,
             email: true,
+            password: true, // Include password to check if user already has one
           },
         },
       },
@@ -212,6 +329,7 @@ router.get('/validate-token/:token', async (req, res) => {
     res.json({
       success: true,
       email: passwordToken.user.email,
+      hasPassword: !!passwordToken.user.password, // Indicate if user already has a password (self-registered)
     });
   } catch (error) {
     console.error('Validate token error:', error);
@@ -219,7 +337,7 @@ router.get('/validate-token/:token', async (req, res) => {
   }
 });
 
-// Activate account with password
+// Activate account with password (for admin-created accounts) or without password (for self-registered accounts)
 router.post('/activate', async (req, res) => {
   try {
     const { token, password } = req.body as {
@@ -227,17 +345,10 @@ router.post('/activate', async (req, res) => {
       password?: string;
     };
 
-    if (!token || !password) {
+    if (!token) {
       return res.status(400).json({
         success: false,
-        message: 'Token and password are required',
-      });
-    }
-
-    if (password.length < 8) {
-      return res.status(400).json({
-        success: false,
-        message: 'Password must be at least 8 characters long',
+        message: 'Token is required',
       });
     }
 
@@ -261,16 +372,43 @@ router.post('/activate', async (req, res) => {
       });
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const user = passwordToken.user;
+    const updateData: any = { emailVerified: true };
 
-    // Update user with password and verify email
+    // If password is provided (admin-created account), hash and set it
+    // If password is NOT provided (self-registered account), user already has password
+    if (password) {
+      if (password.length < 8) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password must be at least 8 characters long',
+        });
+      }
+      
+      // Check if user already has a password (self-registered)
+      if (user.password) {
+        return res.status(400).json({
+          success: false,
+          message: 'This account already has a password. Please use the activation link directly.',
+        });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      updateData.password = hashedPassword;
+    } else {
+      // Self-registered account - user already has password, just verify email
+      if (!user.password) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password is required for account activation',
+        });
+      }
+    }
+
+    // Update user to verify email
     await prisma.user.update({
       where: { id: passwordToken.userId },
-      data: {
-        password: hashedPassword,
-        emailVerified: true,
-      },
+      data: updateData,
     });
 
     // Mark token as used
@@ -282,16 +420,17 @@ router.post('/activate', async (req, res) => {
       },
     });
 
-    console.log(`[AUTH] Account activated for user: ${passwordToken.user.email}`);
+    console.log(`[AUTH] Account activated for user: ${user.email}`);
 
     // Generate JWT token for auto-login
+    const secret = process.env.JWT_SECRET || 'dev-secret';
     const jwtToken = jwt.sign(
       { 
-        userId: passwordToken.user.id, 
-        email: passwordToken.user.email,
-        globalRole: passwordToken.user.globalRole 
+        userId: user.id, 
+        email: user.email,
+        globalRole: user.globalRole 
       },
-      process.env.JWT_SECRET!,
+      secret,
       { expiresIn: '7d' }
     );
 
@@ -301,10 +440,10 @@ router.post('/activate', async (req, res) => {
       message: 'Account activated successfully',
       token: jwtToken,
       user: {
-        id: passwordToken.user.id,
-        email: passwordToken.user.email,
-        fullName: passwordToken.user.fullName,
-        globalRole: passwordToken.user.globalRole,
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        globalRole: user.globalRole,
         emailVerified: true,
       },
     });
