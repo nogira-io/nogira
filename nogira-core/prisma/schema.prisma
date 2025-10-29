@@ -202,6 +202,7 @@ model Workspace {
 
   memberships WorkspaceMembership[]
   activities  Activity[]
+  preferences WorkspacePreference[]
 
   @@unique([slug])
   @@index([parentId])
@@ -226,6 +227,20 @@ model WorkspaceMembership {
   @@unique([workspaceId, userId])
   @@index([userId, role])
   @@index([workspaceId, role])
+}
+
+// ========== Workspace Preferences ==========
+model WorkspacePreference {
+  id             String    @id @default(uuid())
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId    String
+  preferenceType String    // 'activities_column_order', 'activities_field_selection'
+  preferenceValue Json      // JSON value for the preference
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([workspaceId, preferenceType])
+  @@index([workspaceId])
 }
 
 // ========== Password Tokens ==========
@@ -553,6 +568,8 @@ model Activity {
   parentId String?
   children Activity[] @relation("ActivityParentChild")
 
+  rank String? // Jira-style RANK field for drag-and-drop ordering
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -563,6 +580,7 @@ model Activity {
   @@index([currentStatusId])
   @@index([assigneeId])
   @@index([reporterId])
+  @@index([workspaceId, rank])
 }
 
 // ========== Field Catalogue ==========

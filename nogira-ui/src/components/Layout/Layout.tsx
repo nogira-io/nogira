@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { Home, LayoutDashboard, Kanban, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu, FolderCode, FolderGit2, FolderRoot, FolderDot, FolderClock, ListTodo, Folders } from 'lucide-react';
+import { Home, LayoutDashboard, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu, FolderCode, FolderGit2, FolderRoot, FolderDot, FolderClock, ListTodo, Folders } from 'lucide-react';
 import Topbar from './Topbar';
 import ChatWidget from '../chat/ChatWidget';
 
@@ -159,7 +159,6 @@ export default function Layout() {
               {selected && (
                 <>
                   <NavLink to={`/workspaces/${selected.id}/activities`} style={({ isActive }) => linkStyle(isActive)}><ListTodo size={16} /> Activities</NavLink>
-                  <NavLink to={`/workspaces/${selected.id}/board`} style={({ isActive }) => linkStyle(isActive)}><Kanban size={16} /> board xx</NavLink>
                   <NavLink to={`/workspaces/${selected.id}/report`} style={({ isActive }) => linkStyle(isActive)}><ChartBar size={16} /> report</NavLink>
                   <div style={{ height: 1, background: '#EAECF0', margin: '8px 12px' }} />
                   <NavLink to={`/workspaces/${selected.id}/settings`} style={({ isActive }) => linkStyle(isActive)}><SettingsIcon size={16} /> Settings</NavLink>

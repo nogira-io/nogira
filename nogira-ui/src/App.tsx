@@ -10,7 +10,6 @@ import Filters from './pages/Filters';
 import WorkspacePicker from './pages/WorkspacePicker';
 import ActivityList from './pages/ActivityList';
 import Browse from './pages/Browse';
-import Board from './pages/Board';
 import Report from './pages/Report';
 import Settings from './pages/Settings';
 import ManageWorkspaces from './pages/ManageWorkspaces';
@@ -68,7 +67,6 @@ export default function App() {
         <Route path="/home/filters" element={<Filters />} />
         <Route path="/workspaces" element={<WorkspacePicker />} />
         <Route path="/workspaces/:id/activities" element={<ActivityList />} />
-        <Route path="/workspaces/:id/board" element={<Board />} />
         <Route path="/workspaces/:id/report" element={<Report />} />
         <Route path="/workspaces/:id/settings" element={<WorkspaceSettings />} />
         <Route path="/settings/workspaces" element={<ManageWorkspaces />} />
