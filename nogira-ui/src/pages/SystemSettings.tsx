@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Edit, Trash2, Save } from 'lucide-react';
+import { Edit, Trash2, Save, Upload, X } from 'lucide-react';
 import SMTPConfigModal from '../components/SMTPConfigModal';
 
 type InstanceSettings = {
@@ -15,6 +15,11 @@ type InstanceSettings = {
   fromEmail?: string;
   fromName?: string;
   replyToEmail?: string;
+  logoData?: string;
+  logoMimeType?: string;
+  logoFileName?: string;
+  selfRegistrationEnabled?: boolean;
+  accessRequestExpirationDays?: number;
 };
 
 export default function SystemSettings() {
@@ -27,6 +32,11 @@ export default function SystemSettings() {
   const [editingTimezone, setEditingTimezone] = useState(false);
   const [smtpModalOpen, setSmtpModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [logo, setLogo] = useState<string | null>(null);
+  const [logoMimeType, setLogoMimeType] = useState<string | null>(null);
+  const [logoFileName, setLogoFileName] = useState<string | null>(null);
+  const [selfRegistrationEnabled, setSelfRegistrationEnabled] = useState(false);
+  const [expirationDays, setExpirationDays] = useState(30);
 
   useEffect(() => {
     fetchSettings();
@@ -41,6 +51,11 @@ export default function SystemSettings() {
       setApplicationName(data?.applicationName || 'NoGira');
       setTokenTTL(data?.passwordTokenTTLHours || 48);
       setDefaultTimezone(data?.defaultTimezone || 'UTC');
+      setLogo(data?.logoData || null);
+      setLogoMimeType(data?.logoMimeType || null);
+      setLogoFileName(data?.logoFileName || null);
+      setSelfRegistrationEnabled(data?.selfRegistrationEnabled ?? false);
+      setExpirationDays(data?.accessRequestExpirationDays ?? 30);
     } catch (error) {
       console.error('Failed to fetch settings:', error);
     } finally {
@@ -120,6 +135,82 @@ export default function SystemSettings() {
       fetchSettings();
     } catch (error) {
       console.error('Failed to delete SMTP:', error);
+      alert('Network error. Please try again.');
+    }
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+    if (!validTypes.includes(file.type)) {
+      alert('Invalid file type. Supported formats: PNG, JPG, SVG');
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      alert('File size must be less than 2MB');
+      return;
+    }
+
+    // Convert to base64
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      const base64String = reader.result as string;
+      
+      try {
+        const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+        const response = await fetch(`${base}/api/system/settings/logo`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            logoData: base64String,
+            mimeType: file.type,
+            fileName: file.name,
+          }),
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          alert(data.message || 'Failed to upload logo');
+          return;
+        }
+
+        fetchSettings();
+        // Reset file input
+        e.target.value = '';
+      } catch (error) {
+        console.error('Failed to upload logo:', error);
+        alert('Network error. Please try again.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDeleteLogo = async () => {
+    if (!confirm('Are you sure you want to remove the logo?')) {
+      return;
+    }
+
+    try {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      const response = await fetch(`${base}/api/system/settings/logo`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        alert('Failed to remove logo');
+        return;
+      }
+
+      fetchSettings();
+    } catch (error) {
+      console.error('Failed to delete logo:', error);
       alert('Network error. Please try again.');
     }
   };
@@ -236,6 +327,186 @@ export default function SystemSettings() {
             </>
           )}
         </div>
+      </div>
+
+      {/* Branding Section */}
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Branding</h3>
+        <p style={{ fontSize: 13, color: '#667085', marginBottom: 16 }}>
+          Upload a logo to display on login and registration pages. Supported formats: PNG, JPG, SVG (max 2MB). 
+          Recommended size: 200x80px.
+        </p>
+        
+        {logo ? (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
+              <img
+                src={logo}
+                alt={logoFileName || 'Logo'}
+                style={{
+                  maxWidth: 200,
+                  maxHeight: 80,
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  border: '1px solid #EAECF0',
+                  borderRadius: 8,
+                  padding: 8,
+                  background: '#fff',
+                }}
+              />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4 }}>
+                  {logoFileName || 'Logo'}
+                </div>
+                <div style={{ fontSize: 12, color: '#667085' }}>
+                  {logoMimeType}
+                </div>
+              </div>
+              <button onClick={handleDeleteLogo} style={deleteBtnStyle} title="Remove logo">
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ 
+            padding: 32, 
+            textAlign: 'center', 
+            border: '2px dashed #EAECF0', 
+            borderRadius: 8, 
+            marginBottom: 16,
+            background: '#F9FAFB',
+          }}>
+            <div style={{ fontSize: 14, color: '#667085', marginBottom: 12 }}>
+              No logo configured. Upload a logo to display on login pages.
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 12 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+              onChange={handleLogoUpload}
+              style={{ display: 'none' }}
+              id="logo-upload"
+            />
+            <button
+              type="button"
+              onClick={() => document.getElementById('logo-upload')?.click()}
+              style={{
+                ...primaryBtnStyle,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <Upload size={16} />
+              {logo ? 'Replace Logo' : 'Upload Logo'}
+            </button>
+          </label>
+        </div>
+      </div>
+
+      {/* Registration Settings */}
+      <div style={sectionStyle}>
+        <h3 style={sectionTitleStyle}>Registration Settings</h3>
+        <p style={{ fontSize: 13, color: '#667085', marginBottom: 24 }}>
+          Control whether users can self-register or must request access.
+        </p>
+
+        <div style={{ marginBottom: 24 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={selfRegistrationEnabled}
+              onChange={async (e) => {
+                const newValue = e.target.checked;
+                try {
+                  const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+                  const response = await fetch(`${base}/api/system/settings/registration`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ selfRegistrationEnabled: newValue }),
+                  });
+
+                  if (!response.ok) {
+                    alert('Failed to update registration settings');
+                    return;
+                  }
+
+                  setSelfRegistrationEnabled(newValue);
+                  fetchSettings();
+                } catch (error) {
+                  console.error('Failed to update registration settings:', error);
+                  alert('Network error. Please try again.');
+                }
+              }}
+              style={{ width: 18, height: 18, cursor: 'pointer' }}
+            />
+            <span style={{ fontSize: 14, fontWeight: 500 }}>Enable Self-Registration</span>
+          </label>
+          <p style={{ fontSize: 13, color: '#667085', marginTop: 8, marginLeft: 30 }}>
+            When enabled, users can create accounts directly. When disabled, users must request access.
+          </p>
+        </div>
+
+        {!selfRegistrationEnabled && (
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: 'block', fontSize: 14, fontWeight: 500, marginBottom: 8 }}>
+              Access Request Expiration (days)
+            </label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                type="number"
+                min="1"
+                max="365"
+                value={expirationDays}
+                onChange={(e) => {
+                  const value = parseInt(e.target.value);
+                  if (!isNaN(value) && value >= 1 && value <= 365) {
+                    setExpirationDays(value);
+                  }
+                }}
+                onBlur={async () => {
+                  try {
+                    const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+                    const response = await fetch(`${base}/api/system/settings/registration`, {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({ accessRequestExpirationDays: expirationDays }),
+                    });
+
+                    if (!response.ok) {
+                      alert('Failed to update expiration days');
+                      fetchSettings();
+                      return;
+                    }
+
+                    fetchSettings();
+                  } catch (error) {
+                    console.error('Failed to update expiration days:', error);
+                    alert('Network error. Please try again.');
+                    fetchSettings();
+                  }
+                }}
+                style={{
+                  width: 100,
+                  padding: '8px 12px',
+                  border: '1px solid #d1d5db',
+                  borderRadius: 6,
+                  fontSize: 14,
+                }}
+              />
+              <span style={{ fontSize: 13, color: '#667085' }}>
+                Access requests will expire after {expirationDays} days if not reviewed.
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* SMTP Configuration */}

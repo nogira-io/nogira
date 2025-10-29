@@ -39,6 +39,13 @@ enum TokenPurpose {
   PASSWORD_RESET
 }
 
+enum AccessRequestStatus {
+  PENDING
+  APPROVED
+  DENIED
+  EXPIRED
+}
+
 enum ActivityStatusCategory {
   TODO
   IN_PROGRESS
@@ -112,6 +119,7 @@ model User {
   directoryAccounts UserDirectoryAccount[]
   tokens            PasswordToken[]
   auditLogs         AuditLog[]             @relation("AuditActor")
+  reviewedAccessRequests AccessRequest[]
 
   // Activity relations
   reportedActivities      Activity[]               @relation("ActivityReporter")
@@ -142,6 +150,15 @@ model InstanceSettings {
   replyToEmail        String?
   smtpUpdatedAt       DateTime?
   smtpUpdatedByUserId String?
+
+  // Logo branding
+  logoData     String? // Base64 encoded logo data
+  logoMimeType String? // image/png, image/jpg, image/svg+xml, etc.
+  logoFileName String? // original filename
+
+  // Registration settings
+  selfRegistrationEnabled   Boolean @default(false)
+  accessRequestExpirationDays Int    @default(30)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -241,6 +258,27 @@ model PasswordToken {
   createdAt DateTime     @default(now())
 
   @@index([userId, purpose, expiresAt, used])
+}
+
+// ========== Access Requests ==========
+model AccessRequest {
+  id          String              @id @default(cuid())
+  email       String               @unique
+  fullName    String?
+  reason      String
+  status      AccessRequestStatus  @default(PENDING)
+  requestedAt DateTime             @default(now())
+  expiresAt   DateTime?
+  reviewedAt  DateTime?
+  reviewedBy  String? // User ID of admin who reviewed
+  notes       String? // Admin notes
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  reviewedByUser User? @relation(fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, requestedAt])
+  @@index([email])
 }
 
 // ========== Audit ==========

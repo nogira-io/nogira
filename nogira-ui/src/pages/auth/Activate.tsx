@@ -14,6 +14,7 @@ export default function Activate() {
   const [activating, setActivating] = useState(false);
   const [error, setError] = useState('');
   const [tokenValid, setTokenValid] = useState(false);
+  const [hasPassword, setHasPassword] = useState(false); // True if user already has password (self-registered)
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ export default function Activate() {
 
       const data = await response.json();
       setEmail(data.email);
+      setHasPassword(data.hasPassword || false);
       setTokenValid(true);
       setLoading(false);
     } catch (err) {
@@ -54,6 +56,43 @@ export default function Activate() {
     e.preventDefault();
     setError('');
 
+    // If user already has password (self-registered), just activate without password
+    if (hasPassword) {
+      setActivating(true);
+      try {
+        const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+        const response = await fetch(`${base}/api/auth/activate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ token }), // No password - user already has it
+        });
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          setError(data?.message || 'Failed to activate account');
+          setActivating(false);
+          return;
+        }
+
+        // Success - auto-login
+        const data = await response.json();
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+          sessionStorage.setItem('currentUser', JSON.stringify(data.user));
+        }
+        
+        setActivating(false);
+        setShowWelcomeModal(true);
+        return;
+      } catch (err) {
+        setError('Network error. Please try again.');
+        setActivating(false);
+        return;
+      }
+    }
+
+    // If user doesn't have password (admin-created account), require password
     if (!password || !confirmPassword) {
       setError('Please enter and confirm your password');
       return;
@@ -134,7 +173,10 @@ export default function Activate() {
       <div style={cardStyle}>
         <h2 style={titleStyle}>Activate Your Account</h2>
         <p style={{ textAlign: 'center', color: '#667085', marginBottom: 24 }}>
-          Set your password to activate your NoGira account
+          {hasPassword 
+            ? 'Confirm your email to activate your NoGira account'
+            : 'Set your password to activate your NoGira account'
+          }
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
@@ -151,6 +193,8 @@ export default function Activate() {
             />
           </div>
 
+          {!hasPassword && (
+            <>
           <div>
             <label style={labelStyle}>Password *</label>
             <div style={{ position: 'relative' }}>
@@ -195,9 +239,11 @@ export default function Activate() {
               </button>
             </div>
           </div>
+          </>
+          )}
 
           <button type="submit" style={buttonStyle} disabled={activating}>
-            {activating ? 'Activating...' : 'Activate Account'}
+            {activating ? 'Activating...' : hasPassword ? 'Confirm Account' : 'Activate Account'}
           </button>
         </form>
       </div>
