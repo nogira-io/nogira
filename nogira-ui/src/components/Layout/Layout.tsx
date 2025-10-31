@@ -1,10 +1,13 @@
 import { Outlet, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { Home, LayoutDashboard, Kanban, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu, FolderCode, FolderGit2, FolderRoot, FolderDot, FolderClock, ListTodo, Folders } from 'lucide-react';
+import { Home, LayoutDashboard, Settings as SettingsIcon, ChartBar, ChevronDown, LogOut, User, Star, Filter, Menu, FolderCode, FolderGit2, FolderRoot, FolderDot, FolderClock, ListTodo, Folders, Layout as LayoutIcon, Repeat2, FolderKanban, GanttChart, ChartNoAxesCombined, CopyPlus, Kanban } from 'lucide-react';
 import Topbar from './Topbar';
 import ChatWidget from '../chat/ChatWidget';
+import CreateBoardModal from '../CreateBoardModal';
 
 type Workspace = { id: string; name: string; slug: string; type: string };
+
+type Board = { id: string; name: string; type: string; workspaceId: string };
 
 // Helper function to get workspace type icon
 const getWorkspaceIcon = (type: string, size = 16) => {
@@ -35,12 +38,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function Layout() {
   const navigate = useNavigate();
-  const params = useParams<{ id?: string }>();
+  const params = useParams<{ id?: string; workspaceId?: string }>();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [workspaceDropdownOpen, setWorkspaceDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showCreateBoardModal, setShowCreateBoardModal] = useState(false);
+  const [boards, setBoards] = useState<Board[]>([]);
 
   useEffect(() => {
     const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4001';
@@ -50,12 +55,26 @@ export default function Layout() {
       .catch(() => setWorkspaces([]));
   }, []);
 
-  // Update selected workspace when URL params change
   useEffect(() => {
-    if (params.id && params.id !== selectedWorkspaceId) {
-      setSelectedWorkspaceId(params.id);
+    if (selectedWorkspaceId) {
+      const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+      const token = localStorage.getItem('token');
+      fetch(`${base}/api/workspaces/${selectedWorkspaceId}/boards`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then(r => r.json())
+        .then((data) => setBoards(data || []))
+        .catch(() => setBoards([]));
     }
-  }, [params.id, selectedWorkspaceId]);
+  }, [selectedWorkspaceId]);
+
+  // Update selected workspace when URL params change (supports both :id and :workspaceId routes)
+  useEffect(() => {
+    const routeWorkspaceId = params.workspaceId || params.id || null;
+    if (routeWorkspaceId && routeWorkspaceId !== selectedWorkspaceId) {
+      setSelectedWorkspaceId(routeWorkspaceId);
+    }
+  }, [params.workspaceId, params.id, selectedWorkspaceId]);
 
   const selected = useMemo(() => workspaces.find(w => w.id === selectedWorkspaceId) || workspaces[0] || null, [workspaces, selectedWorkspaceId]);
 
@@ -80,6 +99,23 @@ export default function Layout() {
     setSearchQuery('');
     // Navigate to activities by default
     navigate(`/workspaces/${workspaceId}/activities`);
+  };
+
+  const getBoardIcon = (type: string) => {
+    switch (type) {
+      case 'KANBAN':
+        return Kanban;
+      case 'SCRUM':
+        return Repeat2;
+      case 'PI_PLANNING':
+        return FolderKanban;
+      case 'ROADMAP':
+        return GanttChart;
+      case 'REPORT':
+        return ChartNoAxesCombined;
+      default:
+        return LayoutIcon;
+    }
   };
 
   return (
@@ -159,8 +195,18 @@ export default function Layout() {
               {selected && (
                 <>
                   <NavLink to={`/workspaces/${selected.id}/activities`} style={({ isActive }) => linkStyle(isActive)}><ListTodo size={16} /> Activities</NavLink>
-                  <NavLink to={`/workspaces/${selected.id}/board`} style={({ isActive }) => linkStyle(isActive)}><Kanban size={16} /> board xx</NavLink>
                   <NavLink to={`/workspaces/${selected.id}/report`} style={({ isActive }) => linkStyle(isActive)}><ChartBar size={16} /> report</NavLink>
+                  {boards.map((board) => {
+                    const IconComponent = getBoardIcon(board.type);
+                    return (
+                      <NavLink key={board.id} to={`/workspaces/${selected.id}/boards/${board.id}`} style={({ isActive }) => linkStyle(isActive)}>
+                        <IconComponent size={16} /> {board.name}
+                      </NavLink>
+                    );
+                  })}
+                  <button onClick={() => setShowCreateBoardModal(true)} style={{ ...linkStyle(false), width: 'calc(100% - 16px)', textAlign: 'left', cursor: 'pointer' }}>
+                    <CopyPlus size={16} /> Create Board
+                  </button>
                   <div style={{ height: 1, background: '#EAECF0', margin: '8px 12px' }} />
                   <NavLink to={`/workspaces/${selected.id}/settings`} style={({ isActive }) => linkStyle(isActive)}><SettingsIcon size={16} /> Settings</NavLink>
                 </>
@@ -184,6 +230,26 @@ export default function Layout() {
         </main>
       </div>
       <ChatWidget />
+      {showCreateBoardModal && selected && (
+        <CreateBoardModal
+          workspaceId={selected.id}
+          onClose={() => setShowCreateBoardModal(false)}
+          onSuccess={(boardId) => {
+            // Fetch updated boards list
+            const base = (window as any)._env_?.REACT_APP_API_BASE_URL || 'http://localhost:4003';
+            const token = localStorage.getItem('token');
+            fetch(`${base}/api/workspaces/${selected.id}/boards`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+              .then(r => r.json())
+              .then((data) => setBoards(data || []))
+              .catch(() => {});
+            
+            setShowCreateBoardModal(false);
+            navigate(`/workspaces/${selected.id}/boards/${boardId}`);
+          }}
+        />
+      )}
     </div>
   );
 }

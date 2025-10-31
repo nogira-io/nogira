@@ -539,7 +539,10 @@ router.get('/:id/activities', async (req, res) => {
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [
+        { rank: 'asc' },
+        { createdAt: 'desc' },
+      ],
       take: parseInt(limit as string),
       skip: parseInt(offset as string),
     });
@@ -676,6 +679,293 @@ router.get('/:id/screens/for-type/:activityTypeId', async (req, res) => {
   } catch (error) {
     console.error('Get screen for type error:', error);
     res.status(500).json({ error: 'Failed to fetch screen fields' });
+  }
+});
+
+// Get workspace preferences
+router.get('/:id/preferences', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const preferences = await prisma.workspacePreference.findMany({
+      where: { workspaceId: id },
+      select: {
+        preferenceType: true,
+        preferenceValue: true,
+      },
+    });
+
+    const result: any = {};
+    preferences.forEach((pref) => {
+      result[pref.preferenceType] = pref.preferenceValue;
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error('Get workspace preferences error:', error);
+    res.status(500).json({ error: 'Failed to fetch workspace preferences' });
+  }
+});
+
+// Update workspace preferences
+router.patch('/:id/preferences', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { preferenceType, preferenceValue } = req.body;
+
+    if (!preferenceType) {
+      return res.status(400).json({ error: 'preferenceType is required' });
+    }
+
+    const preference = await prisma.workspacePreference.upsert({
+      where: {
+        workspaceId_preferenceType: {
+          workspaceId: id,
+          preferenceType,
+        },
+      },
+      update: {
+        preferenceValue,
+      },
+      create: {
+        workspaceId: id,
+        preferenceType,
+        preferenceValue,
+      },
+    });
+
+    res.json(preference);
+  } catch (error) {
+    console.error('Update workspace preferences error:', error);
+    res.status(500).json({ error: 'Failed to update workspace preferences' });
+  }
+});
+
+// Get workspace field scheme (for field customization)
+router.get('/:id/field-scheme', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const workspace = await prisma.workspace.findUnique({
+      where: { id },
+      select: {
+        screenScheme: {
+          select: {
+            fieldScheme: {
+              include: {
+                fields: {
+                  include: {
+                    field: {
+                      select: {
+                        id: true,
+                        key: true,
+                        name: true,
+                        type: true,
+                        isSystem: true,
+                      },
+                    },
+                  },
+                  orderBy: { orderIndex: 'asc' },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!workspace?.screenScheme?.fieldScheme) {
+      return res.status(404).json({ error: 'Field scheme not found for this workspace' });
+    }
+
+    const fields = workspace.screenScheme.fieldScheme.fields.map((sf: any) => ({
+      id: sf.field.id,
+      key: sf.field.key,
+      name: sf.field.name,
+      type: sf.field.type,
+      isSystem: sf.field.isSystem,
+    }));
+
+    res.json({ fields });
+  } catch (error) {
+    console.error('Get field scheme error:', error);
+    res.status(500).json({ error: 'Failed to fetch field scheme' });
+  }
+});
+
+// Export activities to CSV
+router.get('/:id/activities/export', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { format = 'csv', all = 'false' } = req.query;
+
+    if (format !== 'csv') {
+      return res.status(400).json({ error: 'Only CSV format is supported' });
+    }
+
+    // Get all activities or paginated based on 'all' parameter
+    const where: any = { workspaceId: id };
+    const activities = await prisma.activity.findMany({
+      where,
+      include: {
+        activityType: {
+          select: {
+            key: true,
+            name: true,
+          },
+        },
+        currentStatus: {
+          select: {
+            key: true,
+            name: true,
+          },
+        },
+        reporter: {
+          select: {
+            email: true,
+            fullName: true,
+          },
+        },
+        assignee: {
+          select: {
+            email: true,
+            fullName: true,
+          },
+        },
+      },
+      orderBy: [
+        { rank: 'asc' },
+        { createdAt: 'desc' },
+      ],
+      ...(all === 'false' ? { take: 50 } : {}),
+    });
+
+    // Generate CSV
+    const headers = ['Key', 'Summary', 'Type', 'Status', 'Reporter', 'Assignee', 'Updated'];
+    const rows = activities.map((activity) => [
+      activity.key,
+      activity.summary,
+      activity.activityType.name,
+      activity.currentStatus.name,
+      activity.reporter.fullName || activity.reporter.email,
+      activity.assignee ? (activity.assignee.fullName || activity.assignee.email) : 'Unassigned',
+      activity.updatedAt.toISOString(),
+    ]);
+
+    const csv = [
+      headers.join(','),
+      ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')),
+    ].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="activities-${id}.csv"`);
+    res.send(csv);
+  } catch (error) {
+    console.error('Export activities error:', error);
+    res.status(500).json({ error: 'Failed to export activities' });
+  }
+});
+
+// GET /api/workspaces/:workspaceId/boards - Get all boards for a workspace
+router.get('/:workspaceId/boards', authenticateToken, async (req, res) => {
+  try {
+    const { workspaceId } = req.params;
+
+    const boards = await prisma.board.findMany({
+      where: {
+        workspaceId,
+        archived: false,
+      },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        workspaceId: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.json(boards);
+  } catch (error: any) {
+    console.error('Get workspace boards error:', error);
+    res.status(500).json({ error: 'Failed to fetch boards' });
+  }
+});
+
+// GET /api/workspaces/:workspaceId/workflow-statuses - Get all unique statuses from workflows
+router.get('/:workspaceId/workflow-statuses', authenticateToken, async (req, res) => {
+  try {
+    const { workspaceId } = req.params;
+
+    // Load assigned flows for this workspace's flow schema
+    const schema = await prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: {
+        activityFlowSchema: {
+          select: {
+            assignments: {
+              select: {
+                flow: {
+                  select: {
+                    id: true,
+                    latestPublishedVersionId: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!schema?.activityFlowSchema) {
+      return res.json([]);
+    }
+
+    // Union of statuses across latest published version of each assigned flow
+    const statusIdSet = new Set<string>();
+    const flows = schema.activityFlowSchema.assignments.map((a) => a.flow).filter(Boolean) as Array<{ id: string; latestPublishedVersionId: string | null }>;
+
+    for (const flow of flows) {
+      const versionId = flow.latestPublishedVersionId;
+      if (!versionId) continue;
+      const version = await prisma.activityFlowVersion.findUnique({
+        where: { id: versionId },
+        select: {
+          nodes: {
+            select: { statusId: true },
+          },
+        },
+      });
+      if (!version) continue;
+      for (const node of version.nodes) {
+        if (node.statusId) statusIdSet.add(node.statusId);
+      }
+    }
+
+    const uniqueStatusIds = Array.from(statusIdSet);
+    if (uniqueStatusIds.length === 0) return res.json([]);
+
+    const statuses = await prisma.activityStatus.findMany({
+      where: { id: { in: uniqueStatusIds } },
+      select: {
+        id: true,
+        key: true,
+        name: true,
+        color: true,
+        category: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    // Ensure uniqueness by id (defensive) and return
+    const seen = new Set<string>();
+    const unique = statuses.filter((s) => (seen.has(s.id) ? false : (seen.add(s.id), true)));
+    res.json(unique);
+  } catch (error: any) {
+    console.error('Get workflow statuses error:', error);
+    res.status(500).json({ error: 'Failed to fetch workflow statuses' });
   }
 });
 

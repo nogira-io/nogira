@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { X, GitBranch, Info } from 'lucide-react';
-import ReactFlow, { Node, Edge, Background, Controls, MarkerType } from 'reactflow';
+import { useEffect, useState, useRef } from 'react';
+import { X, GitBranch, Info, Expand, Minimize2 } from 'lucide-react';
+import ReactFlow, { Node, Edge, Background, Controls, MarkerType, ReactFlowInstance } from 'reactflow';
 import 'reactflow/dist/style.css';
 import ReadOnlyStatusNode from './FlowNodes/ReadOnlyStatusNode';
 import ReadOnlyStartNode from './FlowNodes/ReadOnlyStartNode';
@@ -45,6 +45,8 @@ export default function WorkflowModal({
   const [loading, setLoading] = useState(false);
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
 
   useEffect(() => {
     if (flowNodes && flowTransitions) {
@@ -102,9 +104,46 @@ export default function WorkflowModal({
     }
   }, [flowNodes, flowTransitions, currentStatus.id]);
 
+  // Auto-fit view when expanding
+  useEffect(() => {
+    if (isExpanded && reactFlowInstance.current && nodes.length > 0) {
+      // Small delay to ensure DOM has updated
+      setTimeout(() => {
+        reactFlowInstance.current?.fitView({ padding: 0.2 });
+      }, 100);
+    }
+  }, [isExpanded, nodes]);
+
+  const handleToggleExpand = () => {
+    setIsExpanded(!isExpanded);
+  };
+
+  // Dynamic modal styles based on expanded state
+  const dynamicModalStyle: React.CSSProperties = {
+    ...modalStyle,
+    ...(isExpanded ? {
+      width: '90vw',
+      height: '90vh',
+      maxWidth: 'none',
+      maxHeight: 'none',
+    } : {
+      maxWidth: 900,
+      maxHeight: '85vh',
+    }),
+    transition: 'width 0.2s ease, height 0.2s ease, max-width 0.2s ease, max-height 0.2s ease',
+  };
+
+  // Calculate canvas height (accounting for header, info bar, and footer)
+  const headerHeight = 80; // Approximate header height
+  const infoBarHeight = 60; // Approximate info bar height
+  const footerHeight = 70; // Approximate footer height
+  const canvasHeight = isExpanded 
+    ? `calc(90vh - ${headerHeight + infoBarHeight + footerHeight}px)`
+    : 500;
+
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={{ ...modalStyle, maxWidth: 900, maxHeight: '85vh' }} onClick={(e) => e.stopPropagation()}>
+      <div style={dynamicModalStyle} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div style={modalHeaderStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -118,9 +157,14 @@ export default function WorkflowModal({
               </div>
             </div>
           </div>
-          <button onClick={onClose} style={closeBtnStyle}>
-            <X size={20} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button onClick={handleToggleExpand} style={expandBtnStyle} title={isExpanded ? 'Minimize' : 'Expand'}>
+              {isExpanded ? <Minimize2 size={20} /> : <Expand size={20} />}
+            </button>
+            <button onClick={onClose} style={closeBtnStyle}>
+              <X size={20} />
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -151,12 +195,15 @@ export default function WorkflowModal({
             </div>
             
             {/* React Flow Canvas - Using exact same structure as working FlowPreviewModal */}
-            <div style={{ height: 500, background: '#F9FAFB' }}>
+            <div style={{ height: canvasHeight, background: '#F9FAFB' }}>
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
                 nodeTypes={nodeTypes}
-                fitView
+                fitView={!isExpanded}
+                onInit={(instance) => {
+                  reactFlowInstance.current = instance;
+                }}
                 attributionPosition="bottom-left"
                 nodesDraggable={false}
                 nodesConnectable={false}
@@ -210,6 +257,17 @@ const modalHeaderStyle: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   marginBottom: 20,
+};
+
+const expandBtnStyle: React.CSSProperties = {
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  padding: 4,
+  color: '#667085',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
 };
 
 const closeBtnStyle: React.CSSProperties = {
