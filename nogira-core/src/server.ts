@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import authRouter from './routes/auth.js';
 import workspacesRouter from './routes/workspaces.js';
 import activitiesRouter from './routes/activities.js';
+import boardsRouter from './routes/boards.js';
 import workspaceSettingsRouter from './routes/workspace-settings.js';
 import systemRouter from './routes/system.js';
 import activityTypesRouter from './routes/activity-types.js';
@@ -28,6 +29,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/workspaces', workspacesRouter);
 app.use('/api/activities', activitiesRouter);
+app.use('/api/boards', boardsRouter);
 
 // ALL workspace settings operations at /api/workspace-settings/* (reads and writes)
 app.use('/api/workspace-settings', workspaceSettingsRouter);

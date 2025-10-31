@@ -203,6 +203,7 @@ model Workspace {
   memberships WorkspaceMembership[]
   activities  Activity[]
   preferences WorkspacePreference[]
+  boards      Board[]
 
   @@unique([slug])
   @@index([parentId])
@@ -241,6 +242,41 @@ model WorkspacePreference {
 
   @@unique([workspaceId, preferenceType])
   @@index([workspaceId])
+}
+
+// ========== Boards ==========
+model Board {
+  id           String       @id @default(uuid())
+  name         String
+  type         String       // 'KANBAN', 'SCRUM', 'PI_PLANNING', 'ROADMAP', 'REPORT'
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId  String
+  archived     Boolean      @default(false)
+  configuration Json?       // Board-level settings (sorting, etc.)
+  columns      BoardColumn[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([workspaceId])
+  @@index([workspaceId, type])
+  @@index([workspaceId, archived])
+}
+
+model BoardColumn {
+  id           String   @id @default(uuid())
+  board        Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  boardId      String
+  name         String
+  color        String?  // Optional column color (default: neutral, Done: green, exceeded WIP: red)
+  orderIndex   Int
+  statusMapping Json    // Array of status IDs mapped to this column
+  wipLimit     Int?     // Optional WIP limit per column
+  maxLimit     Int?     // Optional max limit per column
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([boardId])
+  @@index([boardId, orderIndex])
 }
 
 // ========== Password Tokens ==========

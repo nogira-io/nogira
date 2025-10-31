@@ -1,9 +1,8 @@
 import { Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../prisma.js';
 import { authenticateToken } from '../middleware/auth.js';
 
 const router = Router();
-const prisma = new PrismaClient();
 
 // Jira-style rank generation helpers
 function generateJiraRank(sequence: number): string {
@@ -376,7 +375,216 @@ router.patch('/reorder-bulk', authenticateToken, async (req, res) => {
   }
 });
 
-// GET /api/activities/:id - Get full activity details
+// GET /api/activities/:id/valid-transitions - Get valid next statuses from current status (based on workflow)
+// IMPORTANT: This route MUST be defined before /:identifier route
+router.get('/:id/valid-transitions', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const activity = await prisma.activity.findUnique({
+      where: { id },
+      include: {
+        workspace: {
+          include: {
+            activityFlowSchema: {
+              include: {
+                assignments: {
+                  include: {
+                    flow: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!activity) {
+      return res.status(404).json({ error: 'Activity not found' });
+    }
+
+    if (!activity.workspace.activityFlowSchema) {
+      return res.json({ validStatuses: [] });
+    }
+
+    // Find assignment for this activity type
+    const assignment = activity.workspace.activityFlowSchema.assignments.find(
+      a => a.activityTypeId === activity.activityTypeId
+    );
+
+    if (!assignment || !assignment.flow.latestPublishedVersionId) {
+      return res.json({ validStatuses: [] });
+    }
+
+    // Get latest published version
+    const flowVersion = await prisma.activityFlowVersion.findUnique({
+      where: { id: assignment.flow.latestPublishedVersionId },
+      include: {
+        nodes: {
+          include: {
+            status: true,
+          },
+        },
+        transitions: {
+          include: {
+            fromNode: {
+              include: {
+                status: true,
+              },
+            },
+            toNode: {
+              include: {
+                status: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!flowVersion) {
+      return res.json({ validStatuses: [] });
+    }
+
+    // Find current status node
+    const currentStatusNode = flowVersion.nodes.find(
+      node => node.statusId === activity.currentStatusId
+    );
+
+    if (!currentStatusNode) {
+      return res.json({ validStatuses: [] });
+    }
+
+    // Get all transitions from current node
+    const transitions = flowVersion.transitions.filter(
+      t => t.fromNodeId === currentStatusNode.id
+    );
+
+    // Extract unique target status IDs
+    const validStatusIds = new Set<string>();
+    for (const transition of transitions) {
+      if (transition.toNode.statusId) {
+        validStatusIds.add(transition.toNode.statusId);
+      }
+    }
+
+    // Get status details
+    const statuses = await prisma.activityStatus.findMany({
+      where: { id: { in: Array.from(validStatusIds) } },
+    });
+
+    res.json({ validStatuses: statuses });
+  } catch (error: any) {
+    console.error('Get valid transitions error:', error);
+    res.status(500).json({ error: 'Failed to fetch valid transitions' });
+  }
+});
+
+// PATCH /api/activities/:id/move-to-status - Move activity to new status (validates workflow transitions)
+// IMPORTANT: This route MUST be defined before /:identifier route
+router.patch('/:id/move-to-status', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { statusId } = req.body;
+
+    if (!statusId) {
+      return res.status(400).json({ error: 'statusId is required' });
+    }
+
+    const activity = await prisma.activity.findUnique({
+      where: { id },
+      include: {
+        workspace: {
+          include: {
+            activityFlowSchema: {
+              include: {
+                assignments: {
+                  include: {
+                    flow: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!activity) {
+      return res.status(404).json({ error: 'Activity not found' });
+    }
+
+    // Validate transition exists in workflow
+    if (activity.workspace.activityFlowSchema) {
+      const assignment = activity.workspace.activityFlowSchema.assignments.find(
+        a => a.activityTypeId === activity.activityTypeId
+      );
+
+      if (assignment && assignment.flow.latestPublishedVersionId) {
+        // Get latest published version
+        const flowVersion = await prisma.activityFlowVersion.findUnique({
+          where: { id: assignment.flow.latestPublishedVersionId },
+          include: {
+            nodes: {
+              include: {
+                status: true,
+              },
+            },
+            transitions: {
+              include: {
+                fromNode: {
+                  include: {
+                    status: true,
+                  },
+                },
+                toNode: {
+                  include: {
+                    status: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        if (flowVersion) {
+          // Find current status node
+          const currentStatusNode = flowVersion.nodes.find(
+            node => node.statusId === activity.currentStatusId
+          );
+
+          if (currentStatusNode) {
+            // Check if transition exists from current to target
+            const hasValidTransition = flowVersion.transitions.some(
+              t => t.fromNodeId === currentStatusNode.id && 
+                   t.toNode.statusId === statusId
+            );
+
+            if (!hasValidTransition) {
+              return res.status(400).json({ 
+                error: 'Invalid status transition: no workflow transition exists from current status to target status' 
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Update activity status
+    await prisma.activity.update({
+      where: { id },
+      data: { currentStatusId: statusId },
+    });
+
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error('Move activity to status error:', error);
+    res.status(500).json({ error: 'Failed to move activity to new status' });
+  }
+});
+
+// GET /api/activities/:identifier - Get full activity details
 router.get('/:identifier', authenticateToken, async (req, res) => {
   try {
     const { identifier } = req.params;

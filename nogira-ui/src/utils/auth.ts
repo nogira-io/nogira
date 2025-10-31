@@ -76,3 +76,8 @@ export function logout() {
   window.location.href = '/login';
 }
 
+// Get token from localStorage
+export function getToken(): string | null {
+  return localStorage.getItem('token');
+}
+

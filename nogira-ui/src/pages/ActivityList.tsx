@@ -43,7 +43,7 @@ type FieldDefinition = {
 };
 
 export default function ActivityList() {
-  const { id: workspaceId } = useParams<{ id: string }>();
+  const { workspaceId } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
@@ -96,10 +96,12 @@ export default function ActivityList() {
   }, [highlightedActivityId]);
 
   const fetchActivities = async () => {
+    console.log('=== ActivityList fetchActivities called ===');
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
+      console.log('Fetching schemes...');
       
       const schemesRes = await fetch(`${base}/api/workspaces/${workspaceId}/schemes`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -108,8 +110,10 @@ export default function ActivityList() {
       if (schemesRes.ok) {
         const schemesData = await schemesRes.json();
         setHasScheme(!!schemesData.screenScheme);
+        console.log('Schemes response:', schemesData);
       }
 
+      console.log('Fetching activities...');
       const response = await fetch(`${base}/api/workspaces/${workspaceId}/activities?limit=${limit}&offset=${offset}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -117,11 +121,13 @@ export default function ActivityList() {
       if (!response.ok) throw new Error('Failed to fetch activities');
       
       const data = await response.json();
+      console.log('Activities response:', data);
       setActivities(data.activities || []);
       setTotal(data.total || 0);
     } catch (error) {
       console.error('Failed to fetch activities:', error);
     } finally {
+      console.log('Setting loading to false');
       setLoading(false);
     }
   };
