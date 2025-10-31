@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import prisma from '../prisma.js';
+import { sendActivationEmail } from '../services/email.js';
 import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
@@ -71,11 +72,11 @@ router.post('/users', authenticateToken, requireSystemAdmin, async (req, res) =>
     }
 
     // Get system default timezone
-    const settings = await prisma.instanceSettings.findUnique({
+    const timezoneSettings = await prisma.instanceSettings.findUnique({
       where: { id: 'INSTANCE' },
       select: { defaultTimezone: true },
     });
-    const defaultTimezone = settings?.defaultTimezone || 'UTC';
+    const defaultTimezone = timezoneSettings?.defaultTimezone || 'UTC';
 
     // Create user
     const user = await prisma.user.create({
@@ -99,9 +100,11 @@ router.post('/users', authenticateToken, requireSystemAdmin, async (req, res) =>
       },
     });
 
-    // If no password provided, create activation token
-    if (!password) {
-      const settings = await prisma.instanceSettings.findUnique({
+    // If no password provided OR sendEmail is requested, create activation token
+    let emailSent = false;
+    let settings = null;
+    if (!password || sendEmail) {
+      settings = await prisma.instanceSettings.findUnique({
         where: { id: 'INSTANCE' },
         select: { passwordTokenTTLHours: true, smtpEnabled: true },
       });
@@ -121,12 +124,49 @@ router.post('/users', authenticateToken, requireSystemAdmin, async (req, res) =>
         },
       });
 
-      console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
+      // Send activation email if sendEmail is requested AND SMTP is enabled
+      if (sendEmail && settings?.smtpEnabled) {
+        console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
+        console.log(`[EMAIL] Sending activation email to ${email}...`);
+        
+        emailSent = await sendActivationEmail(email, token, tokenTTLHours);
+        
+        if (emailSent) {
+          console.log(`[EMAIL] Activation email sent successfully to ${email}`);
+        } else {
+          console.warn(`[EMAIL] Failed to send activation email to ${email} - token is still valid for ${tokenTTLHours}h`);
+        }
+      } else if (sendEmail && !settings?.smtpEnabled) {
+        console.warn(`[EMAIL] Email invitation requested but SMTP is not enabled for ${email}`);
+        const frontendUrl = process.env.FRONTEND_URL;
+        if (frontendUrl) {
+          console.log(`[INFO] Activation link: ${frontendUrl}/activate/${token}`);
+        } else {
+          console.log(`[INFO] Activation path: /activate/${token}`);
+        }
+      } else {
+        console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
+        const frontendUrl = process.env.FRONTEND_URL;
+        if (frontendUrl) {
+          console.log(`[INFO] SMTP not configured - activation link: ${frontendUrl}/activate/${token}`);
+        } else {
+          console.warn('[WARN] FRONTEND_URL is not configured; unable to render full activation link.');
+          console.log(`[INFO] Activation path: /activate/${token}`);
+        }
+      }
+    }
+
+    // Determine response message based on whether email was sent
+    let responseMessage = 'User created successfully';
+    if (sendEmail && settings?.smtpEnabled) {
+      responseMessage = emailSent 
+        ? 'User created successfully. Activation email sent.'
+        : 'User created successfully, but activation email failed to send. Token is still valid.';
     }
 
     res.status(201).json({
       success: true,
-      message: 'User created successfully',
+      message: responseMessage,
       user: {
         id: user.id,
         email: user.email,
@@ -215,6 +255,11 @@ router.get('/settings', authenticateToken, requireSystemAdmin, async (req, res) 
         fromEmail: true,
         fromName: true,
         replyToEmail: true,
+        logoData: true,
+        logoMimeType: true,
+        logoFileName: true,
+        selfRegistrationEnabled: true,
+        accessRequestExpirationDays: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -292,16 +337,39 @@ router.patch('/settings/smtp', authenticateToken, requireSystemAdmin, async (req
 // POST /api/system/settings/smtp/test - Test SMTP connection
 router.post('/settings/smtp/test', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
-    const { smtpHost, smtpPort, smtpUsername, smtpPassword, smtpSecure } = req.body;
+    const { smtpHost, smtpPort, smtpUsername, smtpPassword, smtpSecure, testEmail, fromEmail, fromName } = req.body;
 
     if (!smtpHost || !smtpPort || !smtpUsername || !smtpPassword) {
       return res.status(400).json({ success: false, message: 'All SMTP fields required for testing' });
     }
 
-    // TODO: Implement actual SMTP connection test with nodemailer
-    console.log('Testing SMTP connection:', { smtpHost, smtpPort, smtpUsername });
+    if (!testEmail || !testEmail.includes('@')) {
+      return res.status(400).json({ success: false, message: 'Valid test email address is required' });
+    }
+
+    if (!fromEmail) {
+      return res.status(400).json({ success: false, message: 'From email is required for testing' });
+    }
+
+    // Import the test email function
+    const { sendTestEmail } = await import('../services/email.js');
     
-    res.json({ success: true, message: 'SMTP connection test successful' });
+    // Send actual test email
+    const result = await sendTestEmail(testEmail, {
+      host: smtpHost,
+      port: parseInt(smtpPort),
+      username: smtpUsername,
+      password: smtpPassword,
+      secure: smtpSecure || false,
+      fromEmail,
+      fromName: fromName || undefined,
+    });
+
+    if (!result.success) {
+      return res.status(400).json({ success: false, message: result.message });
+    }
+    
+    res.json({ success: true, message: result.message });
   } catch (error) {
     console.error('SMTP test error:', error);
     res.status(500).json({ success: false, message: 'SMTP connection test failed' });
@@ -331,6 +399,175 @@ router.delete('/settings/smtp', authenticateToken, requireSystemAdmin, async (re
     res.json({ success: true, message: 'SMTP configuration deleted' });
   } catch (error) {
     console.error('Delete SMTP error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Logo management endpoints
+// GET /api/system/settings/logo - Get current logo
+router.get('/settings/logo', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const settings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: {
+        logoData: true,
+        logoMimeType: true,
+        logoFileName: true,
+      },
+    });
+
+    if (!settings || !settings.logoData) {
+      return res.json({ success: true, logo: null });
+    }
+
+    res.json({
+      success: true,
+      logo: {
+        data: settings.logoData,
+        mimeType: settings.logoMimeType,
+        fileName: settings.logoFileName,
+      },
+    });
+  } catch (error) {
+    console.error('Get logo error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// POST /api/system/settings/logo - Upload/update logo
+router.post('/settings/logo', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { logoData, mimeType, fileName } = req.body;
+
+    if (!logoData || !mimeType) {
+      return res.status(400).json({ success: false, message: 'Logo data and MIME type are required' });
+    }
+
+    // Validate MIME type
+    const validMimeTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+    if (!validMimeTypes.includes(mimeType)) {
+      return res.status(400).json({ success: false, message: 'Invalid image format. Supported: PNG, JPG, SVG' });
+    }
+
+    // Validate base64 format (basic check)
+    if (!logoData.startsWith('data:') && !logoData.match(/^[A-Za-z0-9+/=]+$/)) {
+      return res.status(400).json({ success: false, message: 'Invalid logo data format' });
+    }
+
+    await prisma.instanceSettings.update({
+      where: { id: 'INSTANCE' },
+      data: {
+        logoData,
+        logoMimeType: mimeType,
+        logoFileName: fileName || null,
+      },
+    });
+
+    res.json({ success: true, message: 'Logo updated successfully' });
+  } catch (error) {
+    console.error('Update logo error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// DELETE /api/system/settings/logo - Remove logo
+router.delete('/settings/logo', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    await prisma.instanceSettings.update({
+      where: { id: 'INSTANCE' },
+      data: {
+        logoData: null,
+        logoMimeType: null,
+        logoFileName: null,
+      },
+    });
+
+    res.json({ success: true, message: 'Logo removed successfully' });
+  } catch (error) {
+    console.error('Delete logo error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Public endpoint to get logo (no auth required for login page)
+router.get('/settings/logo/public', async (req, res) => {
+  try {
+    const settings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: {
+        logoData: true,
+        logoMimeType: true,
+        logoFileName: true,
+      },
+    });
+
+    if (!settings || !settings.logoData) {
+      return res.json({ success: true, logo: null });
+    }
+
+    res.json({
+      success: true,
+      logo: {
+        data: settings.logoData,
+        mimeType: settings.logoMimeType,
+        fileName: settings.logoFileName,
+      },
+    });
+  } catch (error) {
+    console.error('Get public logo error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Get registration settings (public endpoint for checking registration status)
+router.get('/settings/registration', async (req, res) => {
+  try {
+    const settings = await prisma.instanceSettings.findUnique({
+      where: { id: 'INSTANCE' },
+      select: {
+        selfRegistrationEnabled: true,
+        accessRequestExpirationDays: true,
+      },
+    });
+
+    res.json({
+      success: true,
+      selfRegistrationEnabled: settings?.selfRegistrationEnabled ?? false,
+      accessRequestExpirationDays: settings?.accessRequestExpirationDays ?? 30,
+    });
+  } catch (error) {
+    console.error('Get registration settings error:', error);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+});
+
+// Update registration settings (System Admin only)
+router.patch('/settings/registration', authenticateToken, requireSystemAdmin, async (req, res) => {
+  try {
+    const { selfRegistrationEnabled, accessRequestExpirationDays } = req.body;
+
+    const updateData: any = {};
+    
+    if (typeof selfRegistrationEnabled === 'boolean') {
+      updateData.selfRegistrationEnabled = selfRegistrationEnabled;
+    }
+    
+    if (accessRequestExpirationDays !== undefined) {
+      const days = parseInt(accessRequestExpirationDays);
+      if (days < 1 || days > 365) {
+        return res.status(400).json({ success: false, message: 'Expiration days must be between 1 and 365' });
+      }
+      updateData.accessRequestExpirationDays = days;
+    }
+
+    await prisma.instanceSettings.update({
+      where: { id: 'INSTANCE' },
+      data: updateData,
+    });
+
+    res.json({ success: true, message: 'Registration settings updated' });
+  } catch (error) {
+    console.error('Update registration settings error:', error);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });

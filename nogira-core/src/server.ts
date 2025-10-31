@@ -11,6 +11,7 @@ import activityTypesRouter from './routes/activity-types.js';
 import activityFlowsRouter from './routes/activity-flows.js';
 import activityFlowSchemasRouter from './routes/activity-flow-schemas.js';
 import fieldOptionsRouter from './routes/field-options.js';
+import accessRequestsRouter from './routes/access-requests.js';
 import { bootstrapInstance } from './bootstrap.js';
 import { createAdminFromEnv } from './admin-recovery.js';
 
@@ -40,6 +41,9 @@ app.use('/api/workspace-settings/field-options', fieldOptionsRouter);
 
 // System admin operations
 app.use('/api/system', systemRouter);
+
+// Access requests
+app.use('/api/access-requests', accessRequestsRouter);
 
 // Bootstrap and start server
 async function start() {

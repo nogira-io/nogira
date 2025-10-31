@@ -25,6 +25,7 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
   const [fromEmail, setFromEmail] = useState(currentConfig?.fromEmail || '');
   const [fromName, setFromName] = useState(currentConfig?.fromName || '');
   const [replyToEmail, setReplyToEmail] = useState(currentConfig?.replyToEmail || '');
+  const [testEmail, setTestEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState(false);
@@ -42,6 +43,12 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
       return;
     }
 
+    if (!testEmail || !testEmail.includes('@')) {
+      setError('Please enter a valid test email address');
+      setTesting(false);
+      return;
+    }
+
     try {
       const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
       const response = await fetch(`${base}/api/system/settings/smtp/test`, {
@@ -54,6 +61,9 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
           smtpUsername,
           smtpPassword,
           smtpSecure,
+          testEmail,
+          fromEmail,
+          fromName,
         }),
       });
 
@@ -179,6 +189,28 @@ export default function SMTPConfigModal({ isOpen, onClose, onSaved, currentConfi
               style={inputStyle}
               required
             />
+          </div>
+
+          <div style={{ 
+            paddingTop: 8, 
+            paddingBottom: 8,
+            borderTop: '1px solid #EAECF0',
+            borderBottom: '1px solid #EAECF0',
+            marginTop: 8,
+            marginBottom: 8
+          }}>
+            <label style={labelStyle}>Test Email Address *</label>
+            <input
+              type="email"
+              value={testEmail}
+              onChange={(e) => setTestEmail(e.target.value)}
+              placeholder="test@example.com"
+              style={inputStyle}
+              required
+            />
+            <p style={{ fontSize: 12, color: '#667085', marginTop: 4, marginBottom: 0 }}>
+              A test email will be sent to this address to verify SMTP configuration
+            </p>
           </div>
 
           <div>

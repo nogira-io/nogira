@@ -40,8 +40,12 @@ import ActivityStatuses from './pages/ActivityStatuses';
 import PermissionSchemes from './pages/PermissionSchemes';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
+import AccessRequest from './pages/auth/AccessRequest';
+import ForgotPassword from './pages/auth/ForgotPassword';
+import ResetPassword from './pages/auth/ResetPassword';
 import Activate from './pages/auth/Activate';
 import Forbidden from './pages/Forbidden';
+import AccessRequests from './pages/AccessRequests';
 import PrivateRoute from './components/PrivateRoute';
 import AdminRoute from './components/AdminRoute';
 import RootRedirect from './components/RootRedirect';
@@ -52,6 +56,9 @@ export default function App() {
       {/* Public routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/access-request" element={<AccessRequest />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="/activate/:token" element={<Activate />} />
       <Route path="/forbidden" element={<Forbidden />} />
       
@@ -81,6 +88,7 @@ export default function App() {
         <Route element={<SettingsLayout />}>
         <Route path="/settings/system" element={<SystemSettings />} />
         <Route path="/settings/users" element={<ManageUsers />} />
+        <Route path="/settings/access-requests" element={<AccessRequests />} />
         <Route path="/settings/apps" element={<ManageApps />} />
         <Route path="/settings/activity-types" element={<ActivityTypes />} />
         <Route path="/settings/activity-schemes" element={<ActivityTypeSchemes />} />

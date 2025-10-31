@@ -68,11 +68,11 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
     }
 
     // Get system default timezone
-    const settings = await prisma.instanceSettings.findUnique({
+    const timezoneSettings = await prisma.instanceSettings.findUnique({
       where: { id: 'INSTANCE' },
       select: { defaultTimezone: true },
     });
-    const defaultTimezone = settings?.defaultTimezone || 'UTC';
+    const defaultTimezone = timezoneSettings?.defaultTimezone || 'UTC';
 
     // Create user
     const user = await prisma.user.create({
@@ -96,9 +96,11 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
       },
     });
 
-    // If no password provided, create activation token
-    if (!password) {
-      const settings = await prisma.instanceSettings.findUnique({
+    // If no password provided OR sendEmail is requested, create activation token
+    let emailSent = false;
+    let settings = null;
+    if (!password || sendEmail) {
+      settings = await prisma.instanceSettings.findUnique({
         where: { id: 'INSTANCE' },
         select: { passwordTokenTTLHours: true, smtpEnabled: true },
       });
@@ -118,16 +120,25 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
         },
       });
 
-      // Send activation email if SMTP is enabled
-      if (settings?.smtpEnabled) {
+      // Send activation email if sendEmail is requested AND SMTP is enabled
+      if (sendEmail && settings?.smtpEnabled) {
         console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
+        console.log(`[EMAIL] Sending activation email to ${email}...`);
         
-        const emailSent = await sendActivationEmail(email, token, tokenTTLHours);
+        emailSent = await sendActivationEmail(email, token, tokenTTLHours);
         
         if (emailSent) {
           console.log(`[EMAIL] Activation email sent successfully to ${email}`);
         } else {
           console.warn(`[EMAIL] Failed to send activation email to ${email} - token is still valid for ${tokenTTLHours}h`);
+        }
+      } else if (sendEmail && !settings?.smtpEnabled) {
+        console.warn(`[EMAIL] Email invitation requested but SMTP is not enabled for ${email}`);
+        const frontendUrl = process.env.FRONTEND_URL;
+        if (frontendUrl) {
+          console.log(`[INFO] Activation link: ${frontendUrl}/activate/${token}`);
+        } else {
+          console.log(`[INFO] Activation path: /activate/${token}`);
         }
       } else {
         console.log(`[INFO] Activation token generated for ${email}: ${token} (expires in ${tokenTTLHours}h)`);
@@ -141,9 +152,17 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
       }
     }
 
+    // Determine response message based on whether email was sent
+    let responseMessage = 'User created successfully';
+    if (sendEmail && settings?.smtpEnabled) {
+      responseMessage = emailSent 
+        ? 'User created successfully. Activation email sent.'
+        : 'User created successfully, but activation email failed to send. Token is still valid.';
+    }
+
     res.status(201).json({
       success: true,
-      message: 'User created successfully',
+      message: responseMessage,
       user: {
         id: user.id,
         email: user.email,
