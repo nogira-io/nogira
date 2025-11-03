@@ -12,6 +12,7 @@ datasource db {
 // ========== Enums ==========
 enum GlobalRole {
   USER
+  ADMIN
   SYSTEM_ADMIN
 }
 

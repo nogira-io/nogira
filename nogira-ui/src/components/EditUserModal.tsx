@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { getCurrentUser } from '../utils/auth';
 
 interface EditUserModalProps {
   isOpen: boolean;
@@ -15,15 +16,19 @@ interface EditUserModalProps {
 
 export default function EditUserModal({ isOpen, onClose, onUpdated, user }: EditUserModalProps) {
   const [email, setEmail] = useState('');
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+  const [role, setRole] = useState<'USER' | 'ADMIN' | 'SYSTEM_ADMIN'>('USER');
   const [isActive, setIsActive] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  
+  const currentUser = getCurrentUser();
+  const isAdmin = currentUser?.globalRole === 'ADMIN';
+  const isEditingAdminUser = user?.globalRole === 'ADMIN';
 
   useEffect(() => {
     if (user) {
       setEmail(user.email);
-      setIsSystemAdmin(user.globalRole === 'SYSTEM_ADMIN');
+      setRole((user.globalRole as any) || 'USER');
       setIsActive(user.emailVerified);
     }
   }, [user]);
@@ -49,7 +54,7 @@ export default function EditUserModal({ isOpen, onClose, onUpdated, user }: Edit
         credentials: 'include',
         body: JSON.stringify({
           email,
-          globalRole: isSystemAdmin ? 'SYSTEM_ADMIN' : 'USER',
+          globalRole: role,
           emailVerified: isActive,
         }),
       });
@@ -98,16 +103,26 @@ export default function EditUserModal({ isOpen, onClose, onUpdated, user }: Edit
             />
           </div>
 
-          <div style={checkboxRowStyle}>
-            <input
-              type="checkbox"
-              checked={isSystemAdmin}
-              onChange={(e) => setIsSystemAdmin(e.target.checked)}
-              id="editIsSystemAdmin"
-            />
-            <label htmlFor="editIsSystemAdmin" style={{ fontSize: 14, cursor: 'pointer' }}>
-              System Administrator
-            </label>
+          <div>
+            <label style={labelStyle}>Role</label>
+            <select
+              value={role}
+              onChange={(e) => {
+                const newRole = e.target.value as 'USER' | 'ADMIN' | 'SYSTEM_ADMIN';
+                // Prevent ADMIN from selecting SYSTEM_ADMIN when editing ADMIN user
+                if (isAdmin && isEditingAdminUser && newRole === 'SYSTEM_ADMIN') {
+                  return;
+                }
+                setRole(newRole);
+              }}
+              style={inputStyle}
+            >
+              <option value="USER">User</option>
+              <option value="ADMIN">Admin</option>
+              {!(isAdmin && isEditingAdminUser) && (
+                <option value="SYSTEM_ADMIN">System Admin</option>
+              )}
+            </select>
           </div>
 
           <div style={checkboxRowStyle}>
@@ -188,6 +203,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 8,
   fontSize: 14,
   outline: 'none',
+  background: '#fff',
 };
 
 const checkboxRowStyle: React.CSSProperties = {

@@ -499,8 +499,8 @@ router.put('/:id/schemes', async (req, res) => {
   }
 });
 
-// Get activities for a workspace (paginated)
-router.get('/:id/activities', async (req, res) => {
+// Get activities for a workspace (paginated) - all authenticated users
+router.get('/:id/activities', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { limit = '20', offset = '0' } = req.query;

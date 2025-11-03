@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCurrentUser } from '../utils/auth';
 
 interface Field {
   fieldId: string;
@@ -65,6 +66,7 @@ export default function ActivityFieldRenderer({
   onKeyDown,
   onStartEdit
 }: ActivityFieldRendererProps) {
+  const currentUser = getCurrentUser();
   const isEditing = editingField === field.fieldId;
   const value = editValue !== null ? editValue : field.value || '';
 
@@ -247,11 +249,27 @@ export default function ActivityFieldRenderer({
           autoFocus
         >
           <option value="">Select user</option>
-          {(users || []).map(user => (
-            <option key={user.id} value={user.id}>
-              {user.fullName || user.email}
-            </option>
-          ))}
+          {(users || []).map(user => {
+            const displayName = user.fullName || 'Unknown';
+            const isSysAdmin = currentUser?.globalRole === 'SYSTEM_ADMIN';
+            const isAdmin = currentUser?.globalRole === 'ADMIN';
+            const currentDomain = currentUser?.email?.split('@')[1]?.toLowerCase();
+            const userDomain = user.email?.split('@')[1]?.toLowerCase();
+            const sameDomain = currentDomain && userDomain && currentDomain === userDomain;
+            
+            let label = displayName;
+            if (isSysAdmin && user.email) {
+              label = `${displayName} (${user.email})`;
+            } else if (isAdmin && sameDomain && user.email) {
+              label = `${displayName} (${user.email})`;
+            }
+            
+            return (
+              <option key={user.id} value={user.id}>
+                {label}
+              </option>
+            );
+          })}
         </select>
       );
 
@@ -269,11 +287,27 @@ export default function ActivityFieldRenderer({
             onBlur={onBlur}
             style={{ ...selectStyle, height: 100 }}
           >
-            {(users || []).map(user => (
-              <option key={user.id} value={user.id}>
-                {user.fullName || user.email}
-              </option>
-            ))}
+            {(users || []).map(user => {
+              const displayName = user.fullName || 'Unknown';
+              const isSysAdmin = currentUser?.globalRole === 'SYSTEM_ADMIN';
+              const isAdmin = currentUser?.globalRole === 'ADMIN';
+              const currentDomain = currentUser?.email?.split('@')[1]?.toLowerCase();
+              const userDomain = user.email?.split('@')[1]?.toLowerCase();
+              const sameDomain = currentDomain && userDomain && currentDomain === userDomain;
+              
+              let label = displayName;
+              if (isSysAdmin && user.email) {
+                label = `${displayName} (${user.email})`;
+              } else if (isAdmin && sameDomain && user.email) {
+                label = `${displayName} (${user.email})`;
+              }
+              
+              return (
+                <option key={user.id} value={user.id}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
           <div style={{ fontSize: 11, color: '#667085', marginTop: 4 }}>
             Hold Ctrl/Cmd to select multiple

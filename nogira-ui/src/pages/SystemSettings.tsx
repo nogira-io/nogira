@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Edit, Trash2, Save, Upload, X } from 'lucide-react';
 import SMTPConfigModal from '../components/SMTPConfigModal';
+import { getCurrentUser } from '../utils/auth';
 
 type InstanceSettings = {
   id: string;
@@ -37,6 +38,9 @@ export default function SystemSettings() {
   const [logoFileName, setLogoFileName] = useState<string | null>(null);
   const [selfRegistrationEnabled, setSelfRegistrationEnabled] = useState(false);
   const [expirationDays, setExpirationDays] = useState(30);
+  
+  const currentUser = getCurrentUser();
+  const isReadOnly = currentUser?.globalRole === 'ADMIN';
 
   useEffect(() => {
     fetchSettings();
@@ -244,9 +248,11 @@ export default function SystemSettings() {
           ) : (
             <>
               <span style={{ fontSize: 16, fontWeight: 500 }}>{applicationName}</span>
-              <button onClick={() => setEditingName(true)} style={iconBtnStyle}>
-                <Edit size={16} />
-              </button>
+              {!isReadOnly && (
+                <button onClick={() => setEditingName(true)} style={iconBtnStyle}>
+                  <Edit size={16} />
+                </button>
+              )}
             </>
           )}
         </div>
@@ -279,9 +285,11 @@ export default function SystemSettings() {
           ) : (
             <>
               <span style={{ fontSize: 16, fontWeight: 500 }}>{tokenTTL} hours</span>
-              <button onClick={() => setEditingTokenTTL(true)} style={iconBtnStyle}>
-                <Edit size={16} />
-              </button>
+              {!isReadOnly && (
+                <button onClick={() => setEditingTokenTTL(true)} style={iconBtnStyle}>
+                  <Edit size={16} />
+                </button>
+              )}
             </>
           )}
         </div>
@@ -321,9 +329,11 @@ export default function SystemSettings() {
           ) : (
             <>
               <span style={{ fontSize: 16, fontWeight: 500 }}>{defaultTimezone}</span>
-              <button onClick={() => setEditingTimezone(true)} style={iconBtnStyle}>
-                <Edit size={16} />
-              </button>
+              {!isReadOnly && (
+                <button onClick={() => setEditingTimezone(true)} style={iconBtnStyle}>
+                  <Edit size={16} />
+                </button>
+              )}
             </>
           )}
         </div>
@@ -363,9 +373,11 @@ export default function SystemSettings() {
                   {logoMimeType}
                 </div>
               </div>
-              <button onClick={handleDeleteLogo} style={deleteBtnStyle} title="Remove logo">
-                <X size={16} />
-              </button>
+              {!isReadOnly && (
+                <button onClick={handleDeleteLogo} style={deleteBtnStyle} title="Remove logo">
+                  <X size={16} />
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -383,30 +395,32 @@ export default function SystemSettings() {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 12 }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-              onChange={handleLogoUpload}
-              style={{ display: 'none' }}
-              id="logo-upload"
-            />
-            <button
-              type="button"
-              onClick={() => document.getElementById('logo-upload')?.click()}
-              style={{
-                ...primaryBtnStyle,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <Upload size={16} />
-              {logo ? 'Replace Logo' : 'Upload Logo'}
-            </button>
-          </label>
-        </div>
+        {!isReadOnly && (
+          <div style={{ display: 'flex', gap: 12 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                onChange={handleLogoUpload}
+                style={{ display: 'none' }}
+                id="logo-upload"
+              />
+              <button
+                type="button"
+                onClick={() => document.getElementById('logo-upload')?.click()}
+                style={{
+                  ...primaryBtnStyle,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <Upload size={16} />
+                {logo ? 'Replace Logo' : 'Upload Logo'}
+              </button>
+            </label>
+          </div>
+        )}
       </div>
 
       {/* Registration Settings */}
@@ -421,6 +435,7 @@ export default function SystemSettings() {
             <input
               type="checkbox"
               checked={selfRegistrationEnabled}
+              disabled={isReadOnly}
               onChange={async (e) => {
                 const newValue = e.target.checked;
                 try {
@@ -464,6 +479,7 @@ export default function SystemSettings() {
                 min="1"
                 max="365"
                 value={expirationDays}
+                disabled={isReadOnly}
                 onChange={(e) => {
                   const value = parseInt(e.target.value);
                   if (!isNaN(value) && value >= 1 && value <= 365) {
@@ -471,6 +487,7 @@ export default function SystemSettings() {
                   }
                 }}
                 onBlur={async () => {
+                  if (isReadOnly) return;
                   try {
                     const base = (window as any)._env_?.REACT_APP_API_BASE_URL;
                     const response = await fetch(`${base}/api/system/settings/registration`, {
@@ -514,10 +531,12 @@ export default function SystemSettings() {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <h3 style={sectionTitleStyle}>SMTP Configuration</h3>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setSmtpModalOpen(true)} style={iconBtnStyle} title="Edit SMTP">
-              <Edit size={16} />
-            </button>
-            {settings?.smtpEnabled && (
+            {!isReadOnly && (
+              <button onClick={() => setSmtpModalOpen(true)} style={iconBtnStyle} title="Edit SMTP">
+                <Edit size={16} />
+              </button>
+            )}
+            {settings?.smtpEnabled && !isReadOnly && (
               <button onClick={handleDeleteSMTP} style={deleteBtnStyle} title="Delete SMTP">
                 <Trash2 size={16} />
               </button>

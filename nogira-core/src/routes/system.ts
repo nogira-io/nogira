@@ -2,28 +2,46 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import prisma from '../prisma.js';
 import { sendActivationEmail } from '../services/email.js';
-import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
+import { authenticateToken, requireSystemAdmin, requireAdminOrSystemAdmin, requireAdminReadOnlyOrSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
 // All routes require system admin access
 // This router proxies to existing user and settings operations under /api/system/*
 
-// Users - All operations require admin
-// GET /api/system/users - List all users
-router.get('/users', authenticateToken, requireSystemAdmin, async (req, res) => {
+// Users - List users (SYSADMIN full, ADMIN self + same-domain)
+// GET /api/system/users - List users
+router.get('/users', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        emailVerified: true,
-        globalRole: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const current = (req as any).user as { email: string; globalRole: string };
+
+    const select = {
+      id: true,
+      email: true,
+      emailVerified: true,
+      globalRole: true,
+      createdAt: true,
+      updatedAt: true,
+      fullName: true,
+    } as const;
+
+    let users;
+    if (current.globalRole === 'SYSTEM_ADMIN') {
+      users = await prisma.user.findMany({ select, orderBy: { createdAt: 'desc' } });
+    } else {
+      // ADMIN: self + same-domain (read-only)
+      const domain = current.email.split('@')[1]?.toLowerCase();
+      users = await prisma.user.findMany({
+        where: {
+          OR: [
+            { email: current.email },
+            ...(domain ? [{ email: { endsWith: `@${domain}` } }] : []),
+          ],
+        },
+        select,
+        orderBy: { createdAt: 'desc' },
+      });
+    }
     
     res.json(users);
   } catch (error) {
@@ -86,7 +104,7 @@ router.post('/users', authenticateToken, requireSystemAdmin, async (req, res) =>
         timezone: defaultTimezone,
         password: hashedPassword,
         emailVerified: password ? true : false,
-        globalRole: (globalRole === 'SYSTEM_ADMIN' ? 'SYSTEM_ADMIN' : 'USER') as any,
+        globalRole: (globalRole === 'SYSTEM_ADMIN' ? 'SYSTEM_ADMIN' : globalRole === 'ADMIN' ? 'ADMIN' : 'USER') as any,
       },
     });
 
@@ -180,19 +198,50 @@ router.post('/users', authenticateToken, requireSystemAdmin, async (req, res) =>
 });
 
 // PATCH /api/system/users/:id - Update user
-router.patch('/users/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.patch('/users/:id', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
+    const currentUser = (req as any).user as { userId: string; globalRole: string; email: string };
     const { email, globalRole, emailVerified } = req.body as {
       email?: string;
       globalRole?: string;
       emailVerified?: boolean;
     };
 
+    // If ADMIN, check if trying to assign SYSTEM_ADMIN role
+    if (currentUser.globalRole === 'ADMIN' && globalRole === 'SYSTEM_ADMIN') {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'Administrators cannot assign System Administrator role' 
+      });
+    }
+
+    // If ADMIN, check if editing user from different domain (only allow same-domain users)
+    if (currentUser.globalRole === 'ADMIN') {
+      const targetUser = await prisma.user.findUnique({
+        where: { id },
+        select: { email: true },
+      });
+      
+      if (!targetUser) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+      
+      const currentDomain = currentUser.email.split('@')[1];
+      const targetDomain = targetUser.email.split('@')[1];
+      
+      if (currentDomain !== targetDomain && id !== currentUser.userId) {
+        return res.status(403).json({ 
+          success: false, 
+          message: 'You can only edit users from your own domain' 
+        });
+      }
+    }
+
     const updateData: any = {};
     
     if (email) updateData.email = email;
-    if (globalRole) updateData.globalRole = (globalRole === 'SYSTEM_ADMIN' ? 'SYSTEM_ADMIN' : 'USER') as any;
+    if (globalRole) updateData.globalRole = (globalRole === 'SYSTEM_ADMIN' ? 'SYSTEM_ADMIN' : globalRole === 'ADMIN' ? 'ADMIN' : 'USER') as any;
     if (emailVerified !== undefined) updateData.emailVerified = emailVerified;
 
     const user = await prisma.user.update({
@@ -236,9 +285,9 @@ router.delete('/users/:id', authenticateToken, requireSystemAdmin, async (req, r
   }
 });
 
-// Settings - All operations require admin
+// Settings - Get requires admin (read-only for ADMIN), write requires system admin
 // GET /api/system/settings - Get instance settings
-router.get('/settings', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.get('/settings', authenticateToken, requireAdminReadOnlyOrSystemAdmin, async (req, res) => {
   try {
     const settings = await prisma.instanceSettings.findUnique({
       where: { id: 'INSTANCE' },
@@ -272,7 +321,7 @@ router.get('/settings', authenticateToken, requireSystemAdmin, async (req, res) 
   }
 });
 
-// PATCH /api/system/settings - Update general settings
+// PATCH /api/system/settings - Update general settings (System Admin only)
 router.patch('/settings', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { applicationName, passwordTokenTTLHours, defaultTimezone } = req.body;
@@ -295,7 +344,7 @@ router.patch('/settings', authenticateToken, requireSystemAdmin, async (req, res
   }
 });
 
-// PATCH /api/system/settings/smtp - Update SMTP configuration
+// PATCH /api/system/settings/smtp - Update SMTP configuration (System Admin only)
 router.patch('/settings/smtp', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { smtpHost, smtpPort, smtpUsername, smtpPassword, smtpSecure, fromEmail, fromName, replyToEmail } = req.body;
@@ -334,7 +383,7 @@ router.patch('/settings/smtp', authenticateToken, requireSystemAdmin, async (req
   }
 });
 
-// POST /api/system/settings/smtp/test - Test SMTP connection
+// POST /api/system/settings/smtp/test - Test SMTP connection (System Admin only)
 router.post('/settings/smtp/test', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { smtpHost, smtpPort, smtpUsername, smtpPassword, smtpSecure, testEmail, fromEmail, fromName } = req.body;
@@ -404,8 +453,8 @@ router.delete('/settings/smtp', authenticateToken, requireSystemAdmin, async (re
 });
 
 // Logo management endpoints
-// GET /api/system/settings/logo - Get current logo
-router.get('/settings/logo', authenticateToken, requireSystemAdmin, async (req, res) => {
+// GET /api/system/settings/logo - Get current logo (Admin read-only, System Admin full)
+router.get('/settings/logo', authenticateToken, requireAdminReadOnlyOrSystemAdmin, async (req, res) => {
   try {
     const settings = await prisma.instanceSettings.findUnique({
       where: { id: 'INSTANCE' },
@@ -434,7 +483,7 @@ router.get('/settings/logo', authenticateToken, requireSystemAdmin, async (req, 
   }
 });
 
-// POST /api/system/settings/logo - Upload/update logo
+// POST /api/system/settings/logo - Upload/update logo (System Admin only)
 router.post('/settings/logo', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { logoData, mimeType, fileName } = req.body;

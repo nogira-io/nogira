@@ -29,10 +29,11 @@ export default function AdminRoute() {
       if (response.ok) {
         const user = await response.json();
         const isSystemAdmin = user.globalRole === 'SYSTEM_ADMIN';
-        setIsAdmin(isSystemAdmin);
+        const isAdmin = user.globalRole === 'ADMIN';
+        setIsAdmin(isSystemAdmin || isAdmin);
         
-        if (!isSystemAdmin) {
-          console.log('Access denied: User is not a System Administrator');
+        if (!isSystemAdmin && !isAdmin) {
+          console.log('Access denied: User is not an Administrator');
         }
       } else {
         localStorage.removeItem('token');

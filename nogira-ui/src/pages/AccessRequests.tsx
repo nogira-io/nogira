@@ -27,6 +27,7 @@ export default function AccessRequests() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [decisionNotes, setDecisionNotes] = useState('');
   const [decisionStatus, setDecisionStatus] = useState<'APPROVED' | 'DENIED' | null>(null);
+  const [decisionRole, setDecisionRole] = useState<'USER' | 'ADMIN' | 'SYSTEM_ADMIN'>('USER');
 
   useEffect(() => {
     fetchRequests();
@@ -75,6 +76,7 @@ export default function AccessRequests() {
         body: JSON.stringify({
           status: decisionStatus,
           notes: decisionNotes.trim() || null,
+          role: decisionStatus === 'APPROVED' ? decisionRole : undefined,
         }),
       });
 
@@ -88,6 +90,7 @@ export default function AccessRequests() {
       setSelectedRequest(null);
       setDecisionStatus(null);
       setDecisionNotes('');
+      setDecisionRole('USER');
     } catch (error) {
       console.error('Failed to update request:', error);
       alert('Failed to update request');
@@ -350,6 +353,22 @@ export default function AccessRequests() {
                   <strong style={{ display: 'block', marginBottom: 8 }}>
                     {decisionStatus === 'APPROVED' ? 'Approve' : 'Deny'} Request
                   </strong>
+                  {decisionStatus === 'APPROVED' && (
+                    <div style={{ marginBottom: 12 }}>
+                      <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#344054', marginBottom: 6 }}>
+                        Role
+                      </label>
+                      <select
+                        value={decisionRole}
+                        onChange={(e) => setDecisionRole(e.target.value as any)}
+                        style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 14, outline: 'none', background: '#fff' }}
+                      >
+                        <option value="USER">User</option>
+                        <option value="ADMIN">Admin</option>
+                        <option value="SYSTEM_ADMIN">System Admin</option>
+                      </select>
+                    </div>
+                  )}
                   <textarea
                     value={decisionNotes}
                     onChange={e => setDecisionNotes(e.target.value)}

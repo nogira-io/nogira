@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
-import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
+import { authenticateToken, requireSystemAdmin, requireAdminOrSystemAdmin } from '../middleware/auth.js';
 import { sendAccessRequestNotification, sendAccessRequestConfirmation, sendAccessRequestDecision } from '../services/email.js';
 
 const router = Router();
@@ -96,9 +96,19 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Get all access requests (System Admin only)
-router.get('/admin', authenticateToken, requireSystemAdmin, async (req, res) => {
+// Get all access requests (System Admin sees all, ADMIN sees empty)
+router.get('/admin', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
+    const currentUser = (req as any).user as { globalRole: string };
+    
+    // ADMIN sees empty table, SYSTEM_ADMIN sees all
+    if (currentUser.globalRole === 'ADMIN') {
+      return res.json({
+        success: true,
+        requests: [],
+      });
+    }
+
     const { status } = req.query;
 
     const where: any = {};
@@ -146,7 +156,7 @@ router.get('/admin', authenticateToken, requireSystemAdmin, async (req, res) => 
 router.patch('/admin/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, notes } = req.body;
+    const { status, notes, role } = req.body as { status?: string; notes?: string; role?: 'USER' | 'ADMIN' | 'SYSTEM_ADMIN' };
 
     if (!status || (status !== 'APPROVED' && status !== 'DENIED')) {
       return res.status(400).json({ success: false, message: 'Status must be APPROVED or DENIED' });
@@ -209,7 +219,7 @@ router.patch('/admin/:id', authenticateToken, requireSystemAdmin, async (req, re
             timezone: defaultTimezone,
             password: null,
             emailVerified: false,
-            globalRole: 'USER',
+            globalRole: role === 'SYSTEM_ADMIN' ? 'SYSTEM_ADMIN' : role === 'ADMIN' ? 'ADMIN' : 'USER',
           },
         });
 

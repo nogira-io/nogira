@@ -17,6 +17,8 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
   // Get current user to check admin status
   const currentUser = getCurrentUser();
   const isSystemAdmin = currentUser?.globalRole === 'SYSTEM_ADMIN';
+  const isAdmin = currentUser?.globalRole === 'ADMIN';
+  const isAdminOrSystemAdmin = isSystemAdmin || isAdmin;
 
   const handleMenuClick = (path: string) => {
     setSettingsOpen(false);
@@ -63,7 +65,7 @@ export default function Topbar({ sidebarCollapsed }: { sidebarCollapsed: boolean
               </div>
               
               {/* Admin-only items below separator */}
-              {isSystemAdmin && (
+              {isAdminOrSystemAdmin && (
                 <>
                   <div style={{ ...menuDivider }} />
                   <div style={menuItem} onClick={() => handleMenuClick('/settings/system')}>
