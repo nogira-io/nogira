@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
-import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
+import { authenticateToken, requireSystemAdmin, requireAdminOrSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -415,7 +415,7 @@ router.get('/activity-statuses', authenticateToken, async (req, res) => {
 
 // Activity Schemes - Write Operations
 // POST /api/workspace-settings/activity-schemes - Create activity scheme (admin only)
-router.post('/activity-schemes', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.post('/activity-schemes', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { name, description, maxLevels, isDefault } = req.body as {
       name?: string;
@@ -451,7 +451,7 @@ router.post('/activity-schemes', authenticateToken, requireSystemAdmin, async (r
 });
 
 // PATCH /api/workspace-settings/activity-schemes/:id - Update activity scheme (admin only)
-router.patch('/activity-schemes/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.patch('/activity-schemes/:id', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, maxLevels, isDefault } = req.body;
@@ -482,7 +482,7 @@ router.patch('/activity-schemes/:id', authenticateToken, requireSystemAdmin, asy
 });
 
 // PUT /api/workspace-settings/activity-schemes/:id/levels - Update scheme levels (admin only)
-router.put('/activity-schemes/:id/levels', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.put('/activity-schemes/:id/levels', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { levels } = req.body as {
@@ -534,7 +534,7 @@ router.put('/activity-schemes/:id/levels', authenticateToken, requireSystemAdmin
 });
 
 // DELETE /api/workspace-settings/activity-schemes/:id - Delete activity scheme (admin only)
-router.delete('/activity-schemes/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.delete('/activity-schemes/:id', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

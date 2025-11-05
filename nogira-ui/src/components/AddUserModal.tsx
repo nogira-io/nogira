@@ -12,7 +12,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [passwordOption, setPasswordOption] = useState<'password' | 'email'>('password');
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+  const [role, setRole] = useState<'USER' | 'ADMIN' | 'SYSTEM_ADMIN'>('USER');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [smtpEnabled, setSmtpEnabled] = useState(false);
@@ -71,7 +71,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
           email,
           fullName,
           password: passwordOption === 'password' ? password : null,
-          globalRole: isSystemAdmin ? 'SYSTEM_ADMIN' : 'USER',
+          globalRole: role,
           sendEmail: passwordOption === 'email',
         }),
       });
@@ -88,7 +88,7 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
       setFullName('');
       setPassword('');
       setPasswordOption('password');
-      setIsSystemAdmin(false);
+      setRole('USER');
       setLoading(false);
       onCreated?.();
       onClose();
@@ -136,16 +136,20 @@ export default function AddUserModal({ isOpen, onClose, onCreated }: AddUserModa
             />
           </div>
 
-          <div style={checkboxRowStyle}>
-            <input
-              type="checkbox"
-              checked={isSystemAdmin}
-              onChange={(e) => setIsSystemAdmin(e.target.checked)}
-              id="isSystemAdmin"
-            />
-            <label htmlFor="isSystemAdmin" style={{ fontSize: 14, cursor: 'pointer' }}>
-              System Administrator
+          {/* Role selector */}
+          <div style={{ marginBottom: 12 }}>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 500, color: '#344054', marginBottom: 6 }}>
+              Role
             </label>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as any)}
+              style={{ width: '100%', padding: '8px 12px', border: '1px solid #EAECF0', borderRadius: 6, fontSize: 14, outline: 'none', background: '#fff' }}
+            >
+              <option value="USER">User</option>
+              <option value="ADMIN">Admin</option>
+              <option value="SYSTEM_ADMIN">System Admin</option>
+            </select>
           </div>
 
           <div style={radioGroupStyle}>

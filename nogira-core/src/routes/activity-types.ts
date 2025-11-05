@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
-import { authenticateToken, requireSystemAdmin } from '../middleware/auth.js';
+import { authenticateToken, requireAdminOrSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
-// Get all activity types (System Admin only)
-router.get('/', authenticateToken, requireSystemAdmin, async (req, res) => {
+// Get all activity types (Admin or System Admin only)
+router.get('/', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const types = await prisma.activityType.findMany({
       orderBy: { name: 'asc' },
@@ -19,7 +19,7 @@ router.get('/', authenticateToken, requireSystemAdmin, async (req, res) => {
 });
 
 // Create activity type
-router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.post('/', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { key, name, description, icon, color } = req.body as {
       key?: string;
@@ -72,7 +72,7 @@ router.post('/', authenticateToken, requireSystemAdmin, async (req, res) => {
 });
 
 // Update activity type
-router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.patch('/:id', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, icon, color } = req.body;
@@ -100,7 +100,7 @@ router.patch('/:id', authenticateToken, requireSystemAdmin, async (req, res) => 
 });
 
 // Delete activity type
-router.delete('/:id', authenticateToken, requireSystemAdmin, async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdminOrSystemAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

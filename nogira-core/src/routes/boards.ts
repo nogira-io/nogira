@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import prisma from '../prisma.js';
-import { authenticateToken } from '../middleware/auth.js';
+import { authenticateToken, requireWorkspaceAdminOrSystemAdmin } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -187,8 +187,8 @@ router.get('/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// POST /api/boards - Create board
-router.post('/', authenticateToken, async (req, res) => {
+// POST /api/boards - Create board (Workspace Admin or System Admin only)
+router.post('/', authenticateToken, requireWorkspaceAdminOrSystemAdmin(), async (req, res) => {
   try {
     const { name, type, workspaceId } = req.body;
 
@@ -237,8 +237,8 @@ router.post('/', authenticateToken, async (req, res) => {
   }
 });
 
-// PATCH /api/boards/:id - Update board
-router.patch('/:id', authenticateToken, async (req, res) => {
+// PATCH /api/boards/:id - Update board (Workspace Admin or System Admin only)
+router.patch('/:id', authenticateToken, requireWorkspaceAdminOrSystemAdmin(), async (req, res) => {
   try {
     const { id } = req.params;
     const { name, configuration } = req.body;
@@ -266,8 +266,8 @@ router.patch('/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// DELETE /api/boards/:id - Archive board (soft delete)
-router.delete('/:id', authenticateToken, async (req, res) => {
+// DELETE /api/boards/:id - Archive board (Workspace Admin or System Admin only)
+router.delete('/:id', authenticateToken, requireWorkspaceAdminOrSystemAdmin(), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -310,8 +310,8 @@ router.get('/:id/columns', authenticateToken, async (req, res) => {
   }
 });
 
-// POST /api/boards/:id/columns - Create column
-router.post('/:id/columns', authenticateToken, async (req, res) => {
+// POST /api/boards/:id/columns - Create column (Workspace Admin or System Admin only)
+router.post('/:id/columns', authenticateToken, requireWorkspaceAdminOrSystemAdmin(), async (req, res) => {
   try {
     const { id } = req.params;
     const { name, statusMapping, wipLimit, maxLimit, orderIndex } = req.body;
@@ -338,8 +338,8 @@ router.post('/:id/columns', authenticateToken, async (req, res) => {
   }
 });
 
-// PATCH /api/boards/:id/columns/:columnId - Update column
-router.patch('/:id/columns/:columnId', authenticateToken, async (req, res) => {
+// PATCH /api/boards/:id/columns/:columnId - Update column (Workspace Admin or System Admin only)
+router.patch('/:id/columns/:columnId', authenticateToken, requireWorkspaceAdminOrSystemAdmin(), async (req, res) => {
   try {
     const { id, columnId } = req.params;
     const { name, statusMapping, wipLimit, maxLimit, color } = req.body;
@@ -370,8 +370,8 @@ router.patch('/:id/columns/:columnId', authenticateToken, async (req, res) => {
   }
 });
 
-// DELETE /api/boards/:id/columns/:columnId - Delete column
-router.delete('/:id/columns/:columnId', authenticateToken, async (req, res) => {
+// DELETE /api/boards/:id/columns/:columnId - Delete column (Workspace Admin or System Admin only)
+router.delete('/:id/columns/:columnId', authenticateToken, requireWorkspaceAdminOrSystemAdmin(), async (req, res) => {
   try {
     const { id, columnId } = req.params;
 
@@ -394,8 +394,8 @@ router.delete('/:id/columns/:columnId', authenticateToken, async (req, res) => {
   }
 });
 
-// PATCH /api/boards/:id/columns/reorder - Reorder columns
-router.patch('/:id/columns/reorder', authenticateToken, async (req, res) => {
+// PATCH /api/boards/:id/columns/reorder - Reorder columns (Workspace Admin or System Admin only)
+router.patch('/:id/columns/reorder', authenticateToken, requireWorkspaceAdminOrSystemAdmin(), async (req, res) => {
   try {
     const { id } = req.params;
     const { columnIds } = req.body;

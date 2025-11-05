@@ -87,6 +87,46 @@ export const requireSystemAdmin = (req: any, res: any, next: any) => {
   next();
 };
 
+// Require Admin or System Admin
+export const requireAdminOrSystemAdmin = (req: any, res: any, next: any) => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required'
+    });
+  }
+
+  if (req.user.globalRole !== 'SYSTEM_ADMIN' && req.user.globalRole !== 'ADMIN') {
+    return res.status(403).json({
+      success: false,
+      error: 'Administrator access required'
+    });
+  }
+
+  next();
+};
+
+// Require Admin read-only or System Admin write access
+export const requireAdminReadOnlyOrSystemAdmin = (req: any, res: any, next: any) => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required'
+    });
+  }
+
+  if (req.user.globalRole !== 'SYSTEM_ADMIN' && req.user.globalRole !== 'ADMIN') {
+    return res.status(403).json({
+      success: false,
+      error: 'Administrator access required'
+    });
+  }
+
+  // Attach read-only flag for ADMIN role
+  req.isReadOnly = req.user.globalRole === 'ADMIN';
+  next();
+};
+
 // Require Workspace Access (for future - not implementing full logic yet)
 export const requireWorkspaceAccess = (accessLevel: 'read' | 'write') => {
   return async (req: any, res: any, next: any) => {
@@ -104,6 +144,74 @@ export const requireWorkspaceAccess = (accessLevel: 'read' | 'write') => {
 
     // For now, allow all authenticated users
     // TODO: Check WorkspaceMembership when implementing granular permissions
+    next();
+  };
+};
+
+// Require Workspace Admin or System Admin for board operations
+export const requireWorkspaceAdminOrSystemAdmin = () => {
+  return async (req: any, res: any, next: any) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        error: 'Authentication required'
+      });
+    }
+
+    // System Admin has full access
+    if (req.user.globalRole === 'SYSTEM_ADMIN') {
+      return next();
+    }
+
+    // ADMIN role has full access to all workspaces
+    if (req.user.globalRole === 'ADMIN') {
+      return next();
+    }
+
+    // Check workspace membership for WORKSPACE_ADMIN
+    const workspaceId = req.body?.workspaceId || req.query?.workspaceId || req.params?.workspaceId;
+    
+    if (!workspaceId) {
+      // If no workspaceId, check from board lookup (for board detail/update/delete)
+      if (req.params?.id) {
+        const board = await prisma.board.findUnique({
+          where: { id: req.params.id },
+          select: { workspaceId: true },
+        });
+        if (board) {
+          const membership = await prisma.workspaceMembership.findFirst({
+            where: {
+              workspaceId: board.workspaceId,
+              userId: req.user.userId,
+              role: 'ADMIN',
+            },
+          });
+          if (membership) {
+            return next();
+          }
+        }
+      }
+      return res.status(403).json({
+        success: false,
+        error: 'Workspace administrator access required'
+      });
+    }
+
+    const membership = await prisma.workspaceMembership.findFirst({
+      where: {
+        workspaceId,
+        userId: req.user.userId,
+        role: 'ADMIN',
+      },
+    });
+
+    if (!membership) {
+      return res.status(403).json({
+        success: false,
+        error: 'Workspace administrator access required'
+      });
+    }
+
     next();
   };
 };

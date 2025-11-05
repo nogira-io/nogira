@@ -111,9 +111,9 @@ export default function ManageUsers() {
                   <td style={cellStyle}>{user.email}</td>
                   <td style={cellStyle}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {user.globalRole === 'SYSTEM_ADMIN' && <ShieldCheck size={14} color="#7C3AED" />}
-                      <span style={{ fontWeight: user.globalRole === 'SYSTEM_ADMIN' ? 600 : 400 }}>
-                        {user.globalRole === 'SYSTEM_ADMIN' ? 'System Admin' : 'User'}
+                      {(user.globalRole === 'SYSTEM_ADMIN' || user.globalRole === 'ADMIN') && <ShieldCheck size={14} color={user.globalRole === 'SYSTEM_ADMIN' ? "#7C3AED" : "#3B82F6"} />}
+                      <span style={{ fontWeight: (user.globalRole === 'SYSTEM_ADMIN' || user.globalRole === 'ADMIN') ? 600 : 400 }}>
+                        {user.globalRole === 'SYSTEM_ADMIN' ? 'System Admin' : user.globalRole === 'ADMIN' ? 'Admin' : 'User'}
                       </span>
                     </div>
                   </td>
