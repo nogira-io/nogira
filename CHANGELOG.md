@@ -8,6 +8,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 
 | Version | Release notes |
 |---------|----------------|
+| [0.13.11](docs/releases/0.13.11.md) | MCP custom select fields return option labels with option ids; discovery includes screen and published form fields (**NGF-079** / **NG-780** / **NGDEV-600**). No GIF. Sample compose stays on latest. |
 | [0.13.10](docs/releases/0.13.10.md) | Settings hubs + type-scheme remap wizard polish + Schemes/hubs e2e (**NGF-046** / **NGDEV-570** P24–P27). No GIF. Sample compose stays on latest. |
 | [0.13.9](docs/releases/0.13.9.md) | Activities roots/expand perf: page-bounded workspace-scoped `treeHasChildren` + Activity list indexes (**NG-779-P7-perf-opt** / **NGF-101**). No GIF. Sample compose stays on latest. |
 | [0.13.8](docs/releases/0.13.8.md) | Activity hierarchy: independent Add/Link child + capabilities; same-WS + Portfolio leaf bridge; Activities roots include foreign-parent links; portfolio rollup filters; My Work type icon (**NGF-101** / **NG-779-P6/P7/P7.1** / **NGB-117**). No GIF. Sample compose stays on latest. |
