@@ -8,7 +8,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 
 | Version | Release notes |
 |---------|----------------|
-| [0.13.12](docs/releases/0.13.12.md) | Wiki Move / Change parent parity (**NGF-067** / **NG-781** / **NG-781-P1**); MCP `moveWikiPage` + activity attach/list/delete/replace (**NGF-079** / **NG-782**). No GIF. Sample compose stays on latest. |
+| [0.13.12](docs/releases/0.13.12.md) | Wiki Move / Change parent parity (**NGF-067** / **NG-781** / **NG-781-P1**); MCP `moveWikiPage` + activity attach/list/delete/replace (**NGF-079** / **NG-782**); worker Prisma `WorkspaceType` OPS/BIZ_DEV/MARKETING sync (**NG-775**). No GIF. Sample compose stays on latest. |
 | [0.13.11](docs/releases/0.13.11.md) | MCP custom select fields return option labels with option ids; discovery includes screen and published form fields (**NGF-079** / **NG-780** / **NGDEV-600**). No GIF. Sample compose stays on latest. |
 | [0.13.10](docs/releases/0.13.10.md) | Settings hubs + type-scheme remap wizard polish + Schemes/hubs e2e (**NGF-046** / **NGDEV-570** P24–P27). No GIF. Sample compose stays on latest. |
 | [0.13.9](docs/releases/0.13.9.md) | Activities roots/expand perf: page-bounded workspace-scoped `treeHasChildren` + Activity list indexes (**NG-779-P7-perf-opt** / **NGF-101**). No GIF. Sample compose stays on latest. |
