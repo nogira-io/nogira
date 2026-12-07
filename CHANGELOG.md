@@ -8,6 +8,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 
 | Version | Release notes |
 |---------|----------------|
+| [1.1.3](docs/releases/1.1.3.md) | Hosted shared-RDS Prisma pool budget (**NG-789** / **NGB-120**): weighted per-env `connection_limit` (uat=8/demo=6/dev=4/edu=2) to stop `rds_reserved` exhaustion. No GIF. Sample compose stays on latest. |
 | [1.1.2](docs/releases/1.1.2.md) | First catalogue-governed Jenkins QA candidate (**NG-787-P5**): coordinated full-rebuild `qa-promote`, parameterized local QA digests, MCP product-version tools. No GIF. Sample compose stays on latest. |
 | [1.1.1](docs/releases/1.1.1.md) | MCP session lifecycle fix: idle session expiry (30 min), 500-session cap with 503 + Retry-After, shared tool registry + catalog cache, 256 MB Node heap cap, graceful SIGTERM/SIGINT shutdown (**NG-786**). No GIF. Sample compose stays on latest. |
 | [1.1.0](docs/releases/1.1.0.md) | Optional Google tag (GA4) per frontend deployment + www landing; empty measurement ID = no-op; hosted per-env inject; collect/Realtime stub fix. Dual DEMO+EDU. No GIF. Sample compose stays on latest. |
