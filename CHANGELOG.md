@@ -8,7 +8,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 
 | Version | Release notes |
 |---------|----------------|
-| [1.1.5](docs/releases/1.1.5.md) | Stacked candidate: VERSION activity counters (**NG-790** / **NGB-121** / **NGF-045**) + inline email branding / stop handbook vendor-copy (**NG-792** / **NGF-102-A**). No GIF. Sample compose stays on latest. |
+| [1.1.5](docs/releases/1.1.5.md) | Stacked candidate: VERSION counters (**NG-790**) + inline branding (**NG-792** S1) + UI/MCP public-candidate docs (**NG-792** P2/P4). No GIF. Sample compose stays on latest. |
 | [1.1.4](docs/releases/1.1.4.md) | Unified @user / #activity mentions (**NGF-018** / **NG-788**): commit-only notify, REFERENCE edges, QA evidence. No GIF. Sample compose stays on latest. |
 | [1.1.3](docs/releases/1.1.3.md) | Hosted shared-RDS Prisma pool budget (**NG-789** / **NGB-120**): weighted per-env `connection_limit` (uat=8/demo=6/dev=4/edu=2) to stop `rds_reserved` exhaustion. No GIF. Sample compose stays on latest. |
 | [1.1.2](docs/releases/1.1.2.md) | First catalogue-governed Jenkins QA candidate (**NG-787-P5**): coordinated full-rebuild `qa-promote`, parameterized local QA digests, MCP product-version tools. No GIF. Sample compose stays on latest. |
