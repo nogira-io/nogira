@@ -14,14 +14,14 @@ This is **remote MCP-first**: clients connect over HTTP to your MCP hostname.
 | **API** | `https://<tenant>.api.<domain>` |
 | **MCP** | `https://<tenant>.mcp.<domain>/mcp` |
 
-- **Local evaluation**
-  - UI: `http://localhost:3003`
-  - API: `http://localhost:4003`
+- **Local evaluation** (this repo’s `docker compose`)
+  - UI: `http://localhost:3000`
+  - API: `http://localhost:4000`
   - MCP: `http://localhost:3100/mcp`
-- **NoGira deployment** (example: `<domain>=nogira.io`, `<tenant>=uat`)
-  - UI: `https://uat.nogira.io`
-  - API: `https://uat.api.nogira.io`
-  - MCP: `https://uat.mcp.nogira.io/mcp`
+- **Hosted deployment** (example: `<tenant>=acme`, `<domain>=example.com`)
+  - UI: `https://acme.example.com`
+  - API: `https://acme.api.example.com`
+  - MCP: `https://acme.mcp.example.com/mcp`
 - **Customer self-hosted** — operator chooses `<mcp-host>` (e.g. `mcp.company.com`, `acme.mcp.company.com`)
 
 ## Authentication
@@ -101,7 +101,7 @@ Canonical image markup:
 
 Images render in the UI via authenticated fetch (`WikiAuthImage` + JWT), not public storage URLs.
 
-For demo/UAT wiki sync, use MCP tools directly (see `.cursor/rules/core/mcp-wiki-sync.mdc`): upload attachments per page, rewrite `![](path)` to `suggestedMarkup`, then `updateWikiPage`.
+To publish docs that include images via MCP: upload each attachment, rewrite local `![](path)` links to the tool’s `suggestedMarkup`, then call `updateWikiPage`.
 
 ## Cursor setup (header auth)
 

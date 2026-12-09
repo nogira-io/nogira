@@ -1,7 +1,6 @@
-# NoGira single-node evaluation stack (NG-600) — sample compose; keep nogira/* tags on :latest.
+# NoGira single-node evaluation stack — sample compose; keep nogira/* image tags on :latest.
 # Images: https://hub.docker.com/u/nogira
-# On cicd-release.sh --version X.Y.Z: update CHANGELOG.md + docs/releases/X.Y.Z.md only (do not pin this file).
-# See .cursor/rules/devops/nogira-public-installer-release.mdc.
+# On each public release: update CHANGELOG.md and docs/releases/X.Y.Z.md only (do not pin tags in this file).
 
 services:
   nogira-postgres:
