@@ -1,6 +1,7 @@
-# NoGira single-node evaluation stack — sample compose; keep nogira/* image tags on :latest.
-# Images: https://hub.docker.com/u/nogira
+# NoGy single-node evaluation stack — sample compose; keep nogylabs/nogy-* image tags on :latest.
+# Images: https://hub.docker.com/u/nogylabs
 # On each public release: update CHANGELOG.md and docs/releases/X.Y.Z.md only (do not pin tags in this file).
+# Compose service keys and ng-* container names stay stable for installer docs.
 
 services:
   nogira-postgres:
@@ -15,7 +16,7 @@ services:
       - nogira-postgres-data:/var/lib/postgresql/data
 
   nogira-core:
-    image: nogira/nogira-core:latest
+    image: nogylabs/nogy-core:latest
     container_name: ng-core
     restart: unless-stopped
     depends_on:
@@ -41,7 +42,7 @@ services:
       - nogira-core-data:/data
 
   nogira-worker:
-    image: nogira/nogira-worker:latest
+    image: nogylabs/nogy-worker:latest
     container_name: ng-worker
     restart: unless-stopped
     depends_on:
@@ -59,7 +60,7 @@ services:
       NOTIFICATION_CONCURRENCY: '2'
 
   nogira-ui:
-    image: nogira/nogira-ui:latest
+    image: nogylabs/nogy-ui:latest
     container_name: ng-ui
     restart: unless-stopped
     depends_on:
@@ -74,7 +75,7 @@ services:
       REACT_APP_ENVIRONMENT: self-hosted
 
   nogira-mcp:
-    image: nogira/nogira-mcp:latest
+    image: nogylabs/nogy-mcp:latest
     container_name: ng-mcp
     restart: unless-stopped
     depends_on:
