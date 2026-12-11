@@ -115,7 +115,7 @@ Do not commit `.env` to version control.
 The evaluation stack includes **`nogy-mcp`**. AI clients connect over HTTP:
 
 - Local: `http://localhost:3100/mcp`
-- Hosted: `https://team.nogy.cloud/mcp (or env FQDN)/mcp`
+- Public demo (try without self-hosting): `https://demo.nogy.cloud/mcp` — see [mcp.md](mcp.md) for wipe warnings and client setup
 
 See [mcp.md](mcp.md) for client setup and available tools.
 

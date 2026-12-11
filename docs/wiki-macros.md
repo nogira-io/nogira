@@ -313,7 +313,7 @@ These are **structural blocks**, not `{{…}}` macros, but you insert them the s
 |--------|-----------|
 | **Image** | Markdown image / figure with attachment reference |
 | **Mermaid** | ` ```mermaid ` fenced block |
-| **Activity** (slash) | Inline `{{nogira-mention:activity:…}}` inside text |
+| **Activity** (slash) | Inline `{{nogy-mention:activity:…}}` inside text |
 | **Separator** | `---` horizontal rule |
 | **Code** | Fenced code block with language tag |
 

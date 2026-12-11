@@ -149,9 +149,14 @@ Link work items to each other and to wiki pages and whiteboards with system-defi
 
 ## MCP Server
 
-Connect local AI agents (Cursor, Claude Desktop, and other MCP clients) to your **self-hosted** Nogy instance over Streamable HTTP. Create a **Personal Access Token** in the UI, point the client at `http://localhost:3100/mcp`, and use tools to search activities and wiki, read and update work items — same permissions as your account, with data staying on your infrastructure.
+Connect AI apps (Cursor, Claude Desktop, ChatGPT, and other MCP clients) to Nogy so they can search work, open wiki pages, and update activities with your permissions.
 
-See [docs/mcp.md](docs/mcp.md) for URLs, auth, tool list, and Cursor setup.
+| Try this | Product UI | MCP URL |
+|----------|------------|---------|
+| Local Docker (this installer) | `http://localhost:3000` | `http://localhost:3100/mcp` |
+| Public demo (wiped daily — no real data) | `https://demo.nogy.cloud` | `https://demo.nogy.cloud/mcp` |
+
+Create a **Personal Access Token** in the UI (**Manage Account → Personal Access Tokens**), then point your client at the matching MCP URL. Step-by-step Cursor setup: [docs/mcp.md](docs/mcp.md).
 
 ![MCP — Personal Access Tokens and AI client connection](docs/assets/nogy-mcp.gif)
 

@@ -8,6 +8,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 
 | Version | Release notes |
 |---------|----------------|
+| [1.5.1](docs/releases/1.5.1.md) | Patch: `nogy-mention` + dual-read (**NGDEV-682-B2**); residual `nogira` cleanup CSS/storage/markup/worker=core/legal (**NGDEV-682-B4**); clear brand/asset/MCP renames (**NGDEV-525**). No GIF. Sample compose stays on latest. |
 | [1.5.0](docs/releases/1.5.0.md) | Minor rebrand cutover: **NOGY_*** env dual-read (**NG-793**), handbook `nogy_*` Ansible/Jenkins library, `nogy-testing` harness scrub (**NGDEV-525**). No GIF. Sample compose stays on latest. |
 | [1.1.5](docs/releases/1.1.5.md) | Stacked candidate: VERSION counters (**NG-790**) + inline branding (**NG-792** S1) + UI/MCP public-candidate docs (**NG-792** P2/P4). No GIF. Sample compose stays on latest. |
 | [1.1.4](docs/releases/1.1.4.md) | Unified @user / #activity mentions (**NGF-018** / **NG-788**): commit-only notify, REFERENCE edges, QA evidence. No GIF. Sample compose stays on latest. |
@@ -15,7 +16,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 | [1.1.2](docs/releases/1.1.2.md) | First catalogue-governed Jenkins QA candidate (**NG-787-P5**): coordinated full-rebuild `qa-promote`, parameterized local QA digests, MCP product-version tools. No GIF. Sample compose stays on latest. |
 | [1.1.1](docs/releases/1.1.1.md) | MCP session lifecycle fix: idle session expiry (30 min), 500-session cap with 503 + Retry-After, shared tool registry + catalog cache, 256 MB Node heap cap, graceful SIGTERM/SIGINT shutdown (**NG-786**). No GIF. Sample compose stays on latest. |
 | [1.1.0](docs/releases/1.1.0.md) | Optional Google tag (GA4) per frontend deployment + www landing; empty measurement ID = no-op; hosted per-env inject; collect/Realtime stub fix. Dual DEMO+EDU. No GIF. Sample compose stays on latest. |
-| [1.0.0](docs/releases/1.0.0.md) | First 1.x — Hub retag of **0.13.12** digests; dual DEMO+EDU promote (`edu.nogy.cloud`, `db_nogy_edu`, dual-target `cicd-release`) (**NG-783-P4**). No GIF. Sample compose stays on latest. |
+| [1.0.0](docs/releases/1.0.0.md) | First 1.x — Hub retag of **0.13.12** digests; dual DEMO+EDU promote (dual DEMO+EDU promote via `cicd-release`) (**NG-783-P4**). No GIF. Sample compose stays on latest. |
 | [0.13.12](docs/releases/0.13.12.md) | Wiki Move / Change parent parity (**NGF-067** / **NG-781** / **NG-781-P1**); MCP `moveWikiPage` + activity attach/list/delete/replace (**NGF-079** / **NG-782**); worker Prisma `WorkspaceType` OPS/BIZ_DEV/MARKETING sync (**NG-775**). No GIF. Sample compose stays on latest. |
 | [0.13.11](docs/releases/0.13.11.md) | MCP custom select fields return option labels with option ids; discovery includes screen and published form fields (**NGF-079** / **NG-780** / **NGDEV-600**). No GIF. Sample compose stays on latest. |
 | [0.13.10](docs/releases/0.13.10.md) | Settings hubs + type-scheme remap wizard polish + Schemes/hubs e2e (**NGF-046** / **NGDEV-570** P24–P27). No GIF. Sample compose stays on latest. |
