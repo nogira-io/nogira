@@ -8,7 +8,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 
 | Version | Release notes |
 |---------|----------------|
-| [1.5.1](docs/releases/1.5.1.md) | Patch: mention token `nogy-mention` + dual-read (**NGDEV-682-B2**), applicationName default NoGy, clear brand/asset/MCP renames (**NGDEV-525**). No GIF. Sample compose stays on latest. |
+| [1.5.1](docs/releases/1.5.1.md) | Patch: `nogy-mention` + dual-read (**NGDEV-682-B2**); residual `nogira` cleanup CSS/storage/markup/worker=core/legal (**NGDEV-682-B4**); clear brand/asset/MCP renames (**NGDEV-525**). No GIF. Sample compose stays on latest. |
 | [1.5.0](docs/releases/1.5.0.md) | Minor rebrand cutover: **NOGY_*** env dual-read (**NG-793**), handbook `nogy_*` Ansible/Jenkins library, `nogy-testing` harness scrub (**NGDEV-525**). No GIF. Sample compose stays on latest. |
 | [1.1.5](docs/releases/1.1.5.md) | Stacked candidate: VERSION counters (**NG-790**) + inline branding (**NG-792** S1) + UI/MCP public-candidate docs (**NG-792** P2/P4). No GIF. Sample compose stays on latest. |
 | [1.1.4](docs/releases/1.1.4.md) | Unified @user / #activity mentions (**NGF-018** / **NG-788**): commit-only notify, REFERENCE edges, QA evidence. No GIF. Sample compose stays on latest. |
