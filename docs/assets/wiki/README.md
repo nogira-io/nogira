@@ -56,4 +56,4 @@ Commit each file with the **exact** name below. Until then, GitHub shows a broke
 
 | File | Used in |
 |------|---------|
-| `../nogira-wiki-macros.gif` | `wiki.md` overview + README Wiki section |
+| `../nogy-wiki-macros.gif` | `wiki.md` overview + README Wiki section |

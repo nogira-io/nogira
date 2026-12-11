@@ -2,19 +2,19 @@
 
 ## Single-node evaluation
 
-This installer targets a **single-machine evaluation** deployment: one Docker host, bundled PostgreSQL, no HA, no Kubernetes. It is the fastest way to try NoGira; production topologies are a separate Enterprise conversation.
+This installer targets a **single-machine evaluation** deployment: one Docker host, bundled PostgreSQL, no HA, no Kubernetes. It is the fastest way to try Nogy; production topologies are a separate Enterprise conversation.
 
 ## Volumes
 
 | Volume | Purpose |
 |--------|---------|
-| `nogira-postgres-data` | PostgreSQL database files |
-| `nogira-core-data` | NoGira instance config, uploads, and runtime state (`/data` in the core container) |
+| `nogy-postgres-data` | PostgreSQL database files |
+| `nogy-core-data` | Nogy instance config, uploads, and runtime state (`/data` in the core container) |
 
 ### What persists
 
 - All workspaces, activities, and settings in PostgreSQL
-- Files and instance configuration under `nogira-core-data`
+- Files and instance configuration under `nogy-core-data`
 
 ### Safe reset
 
@@ -29,23 +29,23 @@ Do not run `down -v` on a system you intend to keep.
 
 ## Docker Hub
 
-Published images: [hub.docker.com/u/nogira](https://hub.docker.com/u/nogira)
+Published images: [hub.docker.com/u/nogylabs](https://hub.docker.com/u/nogylabs)
 
 | Repository | Role in evaluation compose |
 |------------|----------------------------|
-| `nogira/nogira-core` | API + migrations on startup |
-| `nogira/nogira-ui` | Web UI |
-| `nogira/nogira-worker` | Email delivery and notification jobs |
-| `nogira/nogira-mcp` | MCP server for AI clients (port **3100**) |
-| `nogira/nogira-apps` | Not used by this installer |
+| `nogylabs/nogy-core` | API + migrations on startup |
+| `nogylabs/nogy-ui` | Web UI |
+| `nogylabs/nogy-worker` | Email delivery and notification jobs |
+| `nogylabs/nogy-mcp` | MCP server for AI clients (port **3100**) |
+| `nogylabs/nogy-apps` | Not used by this installer |
 
-## Upgrading NoGira (application)
+## Upgrading Nogy (application)
 
-All `nogira/*` images in `docker-compose.yml` must use the **same version tag** (for example `0.1.14`). Mixed versions are unsupported.
+All `nogy/*` images in `docker-compose.yml` must use the **same version tag** (for example `0.1.14`). Mixed versions are unsupported.
 
 Read [CHANGELOG.md](../CHANGELOG.md) and the matching file under [docs/releases/](releases/) for what changed in each version.
 
-1. Edit all runtime image tags in `docker-compose.yml` (`nogira-core`, `nogira-ui`, `nogira-worker`, `nogira-mcp`) and `REACT_APP_VERSION` on the UI service to the target release.
+1. Edit all runtime image tags in `docker-compose.yml` (`nogy-core`, `nogy-ui`, `nogy-worker`, `nogy-mcp`) and `REACT_APP_VERSION` on the UI service to the target release.
 2. Pull and restart:
 
    ```bash
@@ -53,7 +53,7 @@ Read [CHANGELOG.md](../CHANGELOG.md) and the matching file under [docs/releases/
    docker compose up -d
    ```
 
-**Database schema migrations** for NoGira run **automatically** when the core container starts (`prisma migrate deploy`). You do not run SQL migrations manually for normal upgrades.
+**Database schema migrations** for Nogy run **automatically** when the core container starts (`prisma migrate deploy`). You do not run SQL migrations manually for normal upgrades.
 
 ### Rollback
 
@@ -67,7 +67,7 @@ The compose file pins:
 image: postgres:14
 ```
 
-**NoGira does not automatically perform PostgreSQL major-version upgrades.**
+**Nogy does not automatically perform PostgreSQL major-version upgrades.**
 
 Do **not** change:
 
@@ -81,19 +81,18 @@ to:
 image: postgres:15
 ```
 
-against an existing `nogira-postgres-data` volume without following a proper [PostgreSQL major-version upgrade](https://www.postgresql.org/docs/current/upgrading.html) procedure (dump/restore or `pg_upgrade`). Changing only the image tag will typically prevent PostgreSQL from starting.
+against an existing `nogy-postgres-data` volume without following a proper [PostgreSQL major-version upgrade](https://www.postgresql.org/docs/current/upgrading.html) procedure (dump/restore or `pg_upgrade`). Changing only the image tag will typically prevent PostgreSQL from starting.
 
 Minor updates within PostgreSQL 14 are generally safer; still back up first.
 
 ## Environment variables
 
-Three values are required in `.env`:
+Two values are required in `.env`:
 
 | Variable | Purpose |
 |----------|---------|
-| `POSTGRES_PASSWORD` | PostgreSQL password |
+| `POSTGRES_PASSWORD` | Password for PostgreSQL user `nogy_u` (database `nogy_db`; core and worker share this login) |
 | `JWT_SECRET` | Signing secret for sessions |
-| `NOGIRA_WORKER_DB_PASSWORD` | Alphanumeric password for the `nogira_worker` login. Core sets it on startup. |
 
 Do not commit `.env` to version control.
 
@@ -113,11 +112,11 @@ Do not commit `.env` to version control.
 
 ## MCP (AI clients)
 
-The evaluation stack includes **`nogira-mcp`**. AI clients connect over HTTP:
+The evaluation stack includes **`nogy-mcp`**. AI clients connect over HTTP:
 
 - Local: `http://localhost:3100/mcp`
-- Hosted: `https://<env>.mcp.nogira.io/mcp`
+- Hosted: `https://team.nogy.cloud/mcp (or env FQDN)/mcp`
 
 See [mcp.md](mcp.md) for client setup and available tools.
 
-For Enterprise deployment options, contact NoGira via [www.nogira.io](https://www.nogira.io).
+For Enterprise deployment options, contact Nogy via [www.nogy.app](https://www.nogy.app).

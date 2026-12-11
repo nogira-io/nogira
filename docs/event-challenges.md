@@ -1,12 +1,12 @@
 # Event challenges (admin guide)
 
-Run a **live, presenter-led challenge** during a workshop, meetup, or conference. Attendees register, join with a code or QR, complete timed missions in NoGira (activities, wiki, exploration), and see scores on a big-screen leaderboard.
+Run a **live, presenter-led challenge** during a workshop, meetup, or conference. Attendees register, join with a code or QR, complete timed missions in Nogy (activities, wiki, exploration), and see scores on a big-screen leaderboard.
 
 This guide is for **system administrators** who have never run a challenge before. Attendees use a normal user account; only admins create and drive sessions.
 
 ## Screenshots
 
-![Live event challenges — admin guide](assets/nogira-challenge.gif)
+![Live event challenges — admin guide](assets/nogy-challenge.gif)
 
 *End-to-end admin flow in one view: **Settings → Challenges** list (create session, join token, workspace, status, presenter / manage / delete); then presenter lobby (QR, **Open Queue**, **Start Challenge**), missions, leaderboard, and results. The animation walks through the same steps documented below.*
 
@@ -25,7 +25,7 @@ This guide is for **system administrators** who have never run a challenge befor
 | A projector or large display | **Presenter mode** is built for the room screen. |
 | Stable Wi‑Fi for attendees | Phones join via QR or link; scoring syncs over the API. |
 
-You do **not** need a separate Docker service. Challenges run on the same **nogira-core** and **nogira-ui** images as the rest of NoGira (see [0.1.14 release notes](releases/0.1.14.md)).
+You do **not** need a separate Docker service. Challenges run on the same **nogy-core** and **nogy-ui** images as the rest of Nogy (see [0.1.14 release notes](releases/0.1.14.md)).
 
 ## Overview (30 seconds)
 
@@ -110,7 +110,7 @@ Default missions (MVP1) are fixed for every challenge:
 |-------|----------|-----------------|--------------|
 | **Mission 1** — Complete activity | 45 s | Complete an activity they report on (e.g. move to **Done**) | Base points + bonus for 1st/2nd/3rd finisher |
 | **Mission 2** — Create wiki page | 60 s | Create a wiki page in the workspace | Same race bonus pattern |
-| **Mission 3** — Explore NoGira | 90 s | Visit Activities, Plan, Wiki, Insights; comments/attachments count once | Speed multiplier on exploration actions |
+| **Mission 3** — Explore Nogy | 90 s | Visit Activities, Plan, Wiki, Insights; comments/attachments count once | Speed multiplier on exploration actions |
 
 Mission 1 uses **Activities** in the linked workspace; Mission 2 uses **Wiki**; Mission 3 rewards first-time visits across product surfaces (see [screenshot](#screenshots)).
 
@@ -157,8 +157,8 @@ After **Open Queue**, you **cannot** delete from the UI (participants and scores
 
 | Surface | Local evaluation | Hosted example |
 |---------|------------------|----------------|
-| UI | `http://localhost:3000` | `https://demo.nogira.io` |
-| Join link | `http://localhost:3000/register?game=<JOIN_TOKEN>` | `https://demo.nogira.io/register?game=<JOIN_TOKEN>` |
+| UI | `http://localhost:3000` | `https://demo.nogy.cloud` |
+| Join link | `http://localhost:3000/register?game=<JOIN_TOKEN>` | `https://demo.nogy.cloud/register?game=<JOIN_TOKEN>` |
 | Admin list | `http://localhost:3000/settings/challenges` | `https://<host>/settings/challenges` |
 
 Replace `<JOIN_TOKEN>` with the value from the **Join token** column (not the challenge code).

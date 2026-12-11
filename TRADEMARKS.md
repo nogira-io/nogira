@@ -1,13 +1,13 @@
-# NoGira Trademarks and Brand Use
+# Nogy Trademarks and Brand Use
 
-**NoGira™** and the NoGira logos are pending trademarks of **NoGira Ltd**,  
+**Nogy™** and the Nogy logos are pending trademarks of **NogyLabs Ltd**,  
 Company No. 16777830 (England & Wales).
 
-- You may reference NoGira in factual statements (e.g. “Built for NoGira”) provided
-  it does **not imply endorsement** by NoGira Ltd.
-- You may **not** use the NoGira name, logo, or any confusingly similar mark in
+- You may reference Nogy in factual statements (e.g. “Built for Nogy”) provided
+  it does **not imply endorsement** by NogyLabs Ltd.
+- You may **not** use the Nogy name, logo, or any confusingly similar mark in
   your own product or company branding without written permission.
-- All domain names — `nogira.co.uk`, `nogira.io`, `nogira.es` — are registered and
-  managed by NoGira Ltd.
+- All domain names — `nogy.app`, `nogy.cloud`, `nogy.co.uk`, `nogy.es`, `nogy.eu`,
+  `nogy.work`, `nogy.org`, `nogy.lat` — are registered and managed by NogyLabs Ltd.
 
-For trademark enquiries, email legal@nogira.co.uk.
+For trademark enquiries, email legal@nogylabs.com.
