@@ -248,7 +248,7 @@ Click an icon to expand the panel. Only **one tab** is active at a time. Click *
 
 | Mechanism | Use case |
 |-----------|----------|
-| **`/activity` slash** | Inline mention inside prose — stable `{{nogira-mention:activity:…}}` token |
+| **`/activity` slash** | Inline mention inside prose — stable `{{nogy-mention:activity:…}}` token (older `nogira-mention` tokens are converted on upgrade) |
 | **`{{activity-list}}` macro** | Table of linked activities with configurable columns and filters |
 
 ![Activity slash mention — inline reference in text](assets/wiki/wiki-activity-mention.png)

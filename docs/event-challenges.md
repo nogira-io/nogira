@@ -163,6 +163,8 @@ After **Open Queue**, you **cannot** delete from the UI (participants and scores
 
 Replace `<JOIN_TOKEN>` with the value from the **Join token** column (not the challenge code).
 
+`demo.nogy.cloud` is a **public demo** — wiped on a daily schedule. Do not store real event data there; prefer local evaluation for anything you need to keep.
+
 ---
 
 ## Troubleshooting

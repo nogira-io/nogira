@@ -1,111 +1,55 @@
-# Nogy MCP
+# Connect AI tools to Nogy (MCP)
 
-Nogy exposes a **Model Context Protocol (MCP)** server so AI clients can read and update Nogy using tools.
+Nogy can talk to AI apps such as **Cursor**, **Claude Desktop**, and **ChatGPT** through an **MCP server** (Model Context Protocol). Once connected, the AI can search your work, open wiki pages, and update activities — using the same permissions as your account.
 
-This is **remote MCP-first**: clients connect over HTTP to your MCP hostname.
+You only need two things:
 
-> **NG-716:** URL `?pat=` auth is a temporary bridge for headerless clients (e.g. ChatGPT). Prefer `Authorization: Bearer` when the client supports it.
+1. A running Nogy (local Docker, or the public demo)
+2. A **Personal Access Token** (PAT) from your Nogy account
 
-## URLs
+---
 
-| Service | Pattern |
-|---------|---------|
-| **UI** | `https://<tenant>.<domain>` |
-| **API** | `https://<tenant>.api.<domain>` |
-| **MCP** | `https://<tenant>.mcp.<domain>/mcp` |
+## Quick start: which URL do I use?
 
-- **Local evaluation** (this repo’s `docker compose`)
-  - UI: `http://localhost:3000`
-  - API: `http://localhost:4000`
-  - MCP: `http://localhost:3100/mcp`
-- **Hosted deployment** (example: `<tenant>=acme`, `<domain>=example.com`)
-  - UI: `https://acme.example.com`
-  - API: `https://acme.api.example.com`
-  - MCP: `https://acme.mcp.example.com/mcp`
-- **Customer self-hosted** — operator chooses `<mcp-host>` (e.g. `mcp.company.com`, `acme.mcp.company.com`)
+| Where you run Nogy | Open the product (UI) | Connect MCP here |
+|--------------------|------------------------|------------------|
+| **On your machine** (this installer’s Docker Compose) | `http://localhost:3000` | `http://localhost:3100/mcp` |
+| **Public demo** (try without installing) | `https://demo.nogy.cloud` | `https://demo.nogy.cloud/mcp` |
 
-## Authentication
+API for the local installer (if you need it): `http://localhost:4000`.
 
-Nogy uses **Personal Access Tokens (PATs)**.
+### About the public demo
 
-**Preferred (Cursor, VS Code, etc.):**
+`demo.nogy.cloud` is a shared sandbox hosted by **NogyLabs Ltd**. It is wiped on a **daily** schedule (similar to an EasyBI-style public demo).
 
-- Send `Authorization: Bearer <ng_pat_*>` on each MCP request.
+- Fine for learning and “does MCP work?” checks  
+- **Do not** put real projects, secrets, or anything you need to keep  
+- After a wipe you will need a new account / token on demo
 
-**Headerless fallback (ChatGPT, etc.):**
+For anything serious, use **localhost** (or your own self-hosted instance).
 
-- Embed PAT in the MCP URL: `https://<mcp-host>/mcp?pat=<ng_pat_*>`
-- If both header and `?pat=` are sent, **header wins**.
+---
 
-The MCP server forwards auth to the Nogy API. The API validates the PAT and enforces permissions.
+## Step 1 — Create a token
 
-## Tools (MVP1)
+1. Open the UI (`http://localhost:3000` or `https://demo.nogy.cloud`).
+2. Sign in (or finish the local setup wizard first).
+3. Go to **Manage Account → Personal Access Tokens**.
+4. Create a token and **copy it once** — treat it like a password.
 
-- `searchEverything` — search wiki + activities (title + short summary)
-- `getWikiPage`
-- `createWikiPage` — create wiki page (optional parent)
-- `updateWikiPage` — full body replace
-- `changeWikiPageParent` — reparent wiki page
-- `uploadWikiAttachment` — upload file (base64); returns `suggestedMarkup` for images
-- `listWikiPageAttachments` — list page attachments
-- `replaceWikiAttachmentContent` — replace file bytes (same `attachmentId`)
-- `deleteWikiAttachment` — delete attachment (blocks when referenced in markdown by default)
-- `getActivity`
-- `updateActivity` — UI-parity update surface
+Token values look like `ng_pat_…`.
 
-## Time tracking tools (existing REST only)
+---
 
-These tools call product `/api/activities/*` (and related GETs) with the same PAT. They do **not** add new REST routes, timers, or session confirmation.
+## Step 2 — Connect Cursor (recommended)
 
-| Tool | REST | Notes |
-|------|------|-------|
-| `listActivityWorklogs` | `GET /api/activities/:id/worklogs` | cursor pagination |
-| `logActivityTime` | `POST /api/activities/:id/worklogs` | max **31** `days[]`; minutes 1–1440 |
-| `updateActivityWorklog` | `PATCH …/worklogs/:entryId` | requires `version` (409 on conflict) |
-| `deleteActivityWorklog` | `DELETE …/worklogs/:entryId` | soft-delete; requires `version` |
-| `bulkLogActivityTime` | orchestrates `POST …/worklogs` | max **50** items; per-item results; optional `previewOnly` |
-| `getMyTime` | `GET /api/activities/my-time` | personal only; day/week/month beyond `dayTotals`/`periodTotalMinutes` = **client aggregation** of this payload |
-| `getActivityTimeSummary` | `GET …/time-summary` | use REST totals; do not double-count |
-| `getActivityPendingTimeSuggestions` | `GET …/sessions/pending-suggestions` | read-only |
-| `getWorkspaceEstimationDefaults` | `GET /api/workspaces/:id/estimation-defaults` | |
-| `getSystemWorkingCalendar` | `GET /api/system/settings/working-calendar` | admin-gated (members get 403) |
+1. Open (or create) the file `~/.cursor/mcp.json` on your computer.
+2. Paste **one** of the blocks below.
+3. Replace the placeholder with your real token.
+4. Restart Cursor.
+5. In Chat, try: “List tools from the nogy MCP server” or “Search Nogy for wiki pages about onboarding.”
 
-**Out of scope / deferred:** team time reports, get-by-entry-id, estimate/tracking PATCH via MCP, `sessions/confirm`, start/stop timers.
-
-### Sample prompts
-
-```text
-Log 60 minutes on activity <uuid> for 2026-11-20 with description "docs".
-Show my time from 2026-11-17 to 2026-11-21.
-Get time summary for activity <uuid>.
-```
-
-## Wiki images via MCP (NG-721-P11)
-
-Repo-relative markdown images (`![](assets/…)`) do not render on hosted wiki. Use attachments:
-
-```text
-1. uploadWikiAttachment({ pageId, fileName, mimeType, contentBase64, alt? })
-   → attachmentId + suggestedMarkup
-2. Embed suggestedMarkup in body (or replace ![](path) refs)
-3. updateWikiPage({ pageId, body })
-```
-
-Canonical image markup:
-
-```html
-<figure class="nogy-img-align-center">
-  <img src="/api/wiki/attachments/{id}/download?variant=preview" width="700" alt="…" />
-</figure>
-```
-
-Images render in the UI via authenticated fetch (`WikiAuthImage` + JWT), not public storage URLs.
-
-To publish docs that include images via MCP: upload each attachment, rewrite local `![](path)` links to the tool’s `suggestedMarkup`, then call `updateWikiPage`.
-
-## Cursor setup (header auth)
-
-Create or edit `~/.cursor/mcp.json`:
+### Local (Docker on your machine)
 
 ```json
 {
@@ -121,35 +65,85 @@ Create or edit `~/.cursor/mcp.json`:
 }
 ```
 
-Restart Cursor. Then in Cursor Chat, try:
-
-- “List tools from the `nogy` MCP server.”
-- “Use `nogy.searchEverything` with q=`work`, limit=5.”
-
-## ChatGPT setup (URL `?pat=`)
+### Public demo
 
 ```json
 {
   "mcpServers": {
-    "nogy": {
+    "nogy-demo": {
       "transport": "streamable_http",
-      "url": "https://<tenant>.mcp.<domain>/mcp?pat=<PASTE_YOUR_PAT>"
+      "url": "https://demo.nogy.cloud/mcp",
+      "headers": {
+        "Authorization": "Bearer <PASTE_YOUR_DEMO_PAT>"
+      }
     }
   }
 }
 ```
 
-## Security notes
+Create the demo token on `https://demo.nogy.cloud` — not on localhost.
 
-- Treat PATs like passwords.
-- Revoke tokens you don’t need.
-- Do not paste PATs in screenshots, issues, or docs.
-- Configure reverse proxies so access logs do **not** record `pat` query values.
+---
+
+## ChatGPT and other clients without auth headers
+
+Some clients cannot send an `Authorization` header. For those, put the token in the URL (temporary bridge):
+
+```text
+https://demo.nogy.cloud/mcp?pat=<PASTE_YOUR_PAT>
+```
+
+or, for local:
+
+```text
+http://localhost:3100/mcp?pat=<PASTE_YOUR_PAT>
+```
+
+Prefer the header style (Cursor example above) when your client supports it. If both are present, the header wins.
+
+---
+
+## What can the AI do?
+
+Typical tools include:
+
+- Search activities and wiki  
+- Read / create / update wiki pages  
+- Read / update activities  
+- Time tracking helpers (log time, list worklogs, “my time”, and related reads)
+
+The AI only sees what your token’s user is allowed to see.
+
+---
+
+## Safety
+
+- Treat PATs like passwords; revoke tokens you no longer need  
+- Never paste real tokens into screenshots, GitHub issues, or docs  
+- Demo is public and reset daily — local or your own host for real work  
+
+---
 
 ## Screenshots
 
 ![Personal Access Tokens and MCP in Cursor](../assets/nogy-mcp.gif)
 
-*Create a PAT under **Manage Account → Personal Access Tokens**, then point Cursor (or another MCP client) at `http://localhost:3100/mcp` with `Authorization: Bearer <ng_pat_*>`.*
+*Create a PAT under **Manage Account → Personal Access Tokens**, then point Cursor at `http://localhost:3100/mcp` or `https://demo.nogy.cloud/mcp`.*
 
-Do not paste real PATs in screenshots, issues, or docs.
+---
+
+## More detail (operators / self-host)
+
+If you run your own hostname, MCP is usually:
+
+`https://<your-mcp-host>/mcp`
+
+Examples of hostname layouts some operators use:
+
+| Service | Example pattern |
+|---------|-----------------|
+| UI | `https://acme.example.com` |
+| API | `https://acme.api.example.com` |
+| MCP | `https://acme.mcp.example.com/mcp` |
+
+Full tool catalogue, wiki image upload via MCP, and time-tracking limits are documented in product release notes and in the MCP server itself (your client can list tools after connect).
