@@ -7,22 +7,22 @@ For product overview and positioning, see the [repository README](../README.md).
 A **single-node evaluation** stack:
 
 - PostgreSQL 14 (bundled, internal network only)
-- NoGira Core (API, port **4000**)
-- NoGira UI (port **3000**)
+- Nogy Core (API, port **4000**)
+- Nogy UI (port **3000**)
 - Worker (email delivery and notification jobs; container `ng-worker`)
-- NoGira MCP (AI clients, port **3100**)
+- Nogy MCP (AI clients, port **3100**)
 
 ## Docker images
 
-NoGira runtime images are on [Docker Hub — nogira](https://hub.docker.com/u/nogira):
+Nogy runtime images are on [Docker Hub — nogylabs](https://hub.docker.com/u/nogylabs):
 
 | Image | Used by this installer |
 |-------|-------------------------|
-| [nogira/nogira-core](https://hub.docker.com/r/nogira/nogira-core) | Yes |
-| [nogira/nogira-ui](https://hub.docker.com/r/nogira/nogira-ui) | Yes |
-| [nogira/nogira-worker](https://hub.docker.com/r/nogira/nogira-worker) | Yes |
-| [nogira/nogira-mcp](https://hub.docker.com/r/nogira/nogira-mcp) | Yes |
-| [nogira/nogira-apps](https://hub.docker.com/r/nogira/nogira-apps) | No (other topologies) |
+| [nogylabs/nogy-core](https://hub.docker.com/r/nogylabs/nogy-core) | Yes |
+| [nogylabs/nogy-ui](https://hub.docker.com/r/nogylabs/nogy-ui) | Yes |
+| [nogylabs/nogy-worker](https://hub.docker.com/r/nogylabs/nogy-worker) | Yes |
+| [nogylabs/nogy-mcp](https://hub.docker.com/r/nogylabs/nogy-mcp) | Yes |
+| [nogylabs/nogy-apps](https://hub.docker.com/r/nogylabs/nogy-apps) | No (other topologies) |
 
 `docker compose pull` downloads the pinned tags from `docker-compose.yml`.
 
@@ -31,7 +31,7 @@ NoGira runtime images are on [Docker Hub — nogira](https://hub.docker.com/u/no
 1. Install Docker and Docker Compose v2.
 2. Clone this repository and enter the directory.
 3. Copy `.env.example` to `.env`.
-4. Set `POSTGRES_PASSWORD`, `JWT_SECRET`, and alphanumeric `NOGIRA_WORKER_DB_PASSWORD` in `.env`.
+4. Set `POSTGRES_PASSWORD` and `JWT_SECRET` in `.env` (Postgres user `nogy_u`, database `nogy_db`; core and worker share that login).
 5. Run:
 
    ```bash

@@ -137,7 +137,7 @@ Outcomes below are packaged commercially via **Enterprise Edition** where noted.
 
 ### AI and agent collaboration
 
-- **AI chat** inside NoGira (**NGF-030**)
+- **AI chat** inside Nogy (**NGF-030**)
 - **AI-assisted planning** and documentation
 - **Self-hosted LLM** support (customer-controlled models)
 - **AI agent orchestration** (**NGF-031**)
@@ -190,4 +190,4 @@ Internal-only topics stay out of this public roadmap, for example: license-key g
 
 ---
 
-Questions or enterprise interest: [www.nogira.io](https://www.nogira.io).
+Questions or enterprise interest: [www.nogy.app](https://www.nogy.app).

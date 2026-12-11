@@ -1,12 +1,12 @@
-![NoGira banner](docs/assets/nogira-banner.gif)
+![Nogy banner](docs/assets/nogy-banner.gif)
 
-# NoGira
+# Nogy
 
 *Community Edition — free, self-hosted operational platform for the AI-agent era*
 
-NoGira is a modern self-hosted operational platform designed for enterprises that require flexibility, sovereignty, and AI-ready workflows without the historical limitations of traditional project management systems.
+Nogy is a modern self-hosted operational platform designed for enterprises that require flexibility, sovereignty, and AI-ready workflows without the historical limitations of traditional project management systems.
 
-Built from more than 12 years of enterprise delivery experience across multiple industries, NoGira combines modern architecture, simplified operational governance, and flexible workspace modelling into a platform designed for both human and AI-driven collaboration.
+Built from more than 12 years of enterprise delivery experience across multiple industries, Nogy combines modern architecture, simplified operational governance, and flexible workspace modelling into a platform designed for both human and AI-driven collaboration.
 
 **This repository installs the free Community Edition** on your own infrastructure. Advanced capabilities, commercial support, and enterprise deployment options are available separately.
 
@@ -16,7 +16,7 @@ Built from more than 12 years of enterprise delivery experience across multiple 
 
 | Resource | Description |
 |----------|-------------|
-| [Quick Start](docs/quick-start.md) | Install NoGira in minutes |
+| [Quick Start](docs/quick-start.md) | Install Nogy in minutes |
 | [Deployment Guide](docs/deployment.md) | Upgrades, volumes, platform support |
 | [Wiki guide](docs/wiki.md) | Pages, block editor, slash commands, sidebar |
 | [Wiki macros](docs/wiki-macros.md) | toc, child pages, callouts, activity list |
@@ -26,23 +26,23 @@ Built from more than 12 years of enterprise delivery experience across multiple 
 | [Roadmap](docs/roadmap.md) | Product direction and upcoming capabilities |
 | [Release Notes](CHANGELOG.md) | Version history and releases |
 | [FAQ](docs/faq.md) | Common questions |
-| [Website](https://www.nogira.io) | Product, early access, and Enterprise |
+| [Website](https://www.nogy.app) | Product, early access, and Enterprise |
 
 ---
 
-## Why NoGira Exists
+## Why Nogy Exists
 
 Organisations that depend on self-hosted operational tooling face a narrowing set of viable long-term options. As legacy ALM vendors shift focus away from data-center deployments, teams need an enterprise-grade alternative that preserves sovereignty without inheriting decades of operational complexity.
 
-NoGira addresses that gap with a distributed, container-ready architecture and a workspace-centric model built for modern governance, not a feature checklist aimed at replicating every legacy screen.
+Nogy addresses that gap with a distributed, container-ready architecture and a workspace-centric model built for modern governance, not a feature checklist aimed at replicating every legacy screen.
 
-This repository is the **Community Edition installer**: a free, single-node Docker Compose path to run NoGira on your infrastructure in minutes, with full control over where data lives and how the platform evolves.
+This repository is the **Community Edition installer**: a free, single-node Docker Compose path to run Nogy on your infrastructure in minutes, with full control over where data lives and how the platform evolves.
 
 ---
 
-## What Makes NoGira Different
+## What Makes Nogy Different
 
-Unlike traditional ALM platforms, NoGira was designed from the beginning for workspace hierarchies, portfolio visibility, self-hosted deployments, and AI-assisted operational workflows.
+Unlike traditional ALM platforms, Nogy was designed from the beginning for workspace hierarchies, portfolio visibility, self-hosted deployments, and AI-assisted operational workflows.
 
 ### Modern Self-Hosted Platform
 
@@ -62,7 +62,7 @@ Kanban and Scrum boards, activities, workflows, workspace hierarchy, portfolio w
 
 ### AI-Ready by Architecture
 
-NoGira already exposes an **MCP Server** for AI clients such as Cursor and Claude Desktop.
+Nogy already exposes an **MCP Server** for AI clients such as Cursor and Claude Desktop.
 Future releases will introduce AI-assisted planning, AI-powered documentation, self-hosted LLM integration, and agent-driven operational workflows while keeping data under your control.
 
 ---
@@ -71,7 +71,7 @@ Future releases will introduce AI-assisted planning, AI-powered documentation, s
 
 Home dashboard and instance-wide search with URL-persisted filters, bulk selection, CSV export, and structured workspace navigation, a unified operational entry point across teams.
 
-![Home, search, workspaces, and operational overview](docs/assets/nogira-home.gif)
+![Home, search, workspaces, and operational overview](docs/assets/nogy-home.gif)
 
 ---
 
@@ -79,7 +79,7 @@ Home dashboard and instance-wide search with URL-persisted filters, bulk selecti
 
 Workspace activities with published workflows, custom fields, comments, attachments, and status transitions, with contextual panels on boards plus full detail views for consistent operational execution.
 
-![Activities, workflow, detail, and contextual panels](docs/assets/nogira-activity.gif)
+![Activities, workflow, detail, and contextual panels](docs/assets/nogy-activity.gif)
 
 ---
 
@@ -87,7 +87,7 @@ Workspace activities with published workflows, custom fields, comments, attachme
 
 Kanban boards map published workflow statuses to configurable columns and colours, with drag-and-drop execution aligned to each workspace's delivery model.
 
-![Kanban, boards, columns, and workflow mapping](docs/assets/nogira-board-kanban.gif)
+![Kanban, boards, columns, and workflow mapping](docs/assets/nogy-board-kanban.gif)
 
 ---
 
@@ -95,7 +95,7 @@ Kanban boards map published workflow statuses to configurable columns and colour
 
 Run Scrum with a paginated backlog, planned/active/completed sprint lifecycle, Active Sprint Kanban, Start and Close Sprint flows, Sprint Review with per-assignee activity checklists, retrospectives, story points, and delivery metrics including commitment vs completed work, velocity, scope added after sprint start, and historical trends in activities or story points.
 
-![Scrum, backlog, sprint ceremonies, and delivery metrics](docs/assets/nogira-board-scrum.gif)
+![Scrum, backlog, sprint ceremonies, and delivery metrics](docs/assets/nogy-board-scrum.gif)
 
 ---
 
@@ -103,7 +103,7 @@ Run Scrum with a paginated backlog, planned/active/completed sprint lifecycle, A
 
 Parent and child workspaces with public or private visibility, Owner-led governance, and role-based access (Guest, Member, Manager), organisational hierarchy and isolation without fragmented tooling.
 
-![Workspace hierarchy and governance](docs/assets/nogira-workspace.gif)
+![Workspace hierarchy and governance](docs/assets/nogy-workspace.gif)
 
 ---
 
@@ -111,7 +111,7 @@ Parent and child workspaces with public or private visibility, Owner-led governa
 
 Build hierarchical wiki pages with a **block editor**, **macros** (toc, child-pages, callouts, activity and attachment lists), file and image attachments, and a **Page Context Sidebar** (links, attachments, comments, contents, history). Reparent pages via **Change parent** or tree drag-and-drop; navigation state persists per user. See the **[Wiki guide](docs/wiki.md)** and **[Wiki macros](docs/wiki-macros.md)**.
 
-![Wiki block editor, macros, and Page Context Sidebar](docs/assets/nogira-wiki-macros.gif)
+![Wiki block editor, macros, and Page Context Sidebar](docs/assets/nogy-wiki-macros.gif)
 
 ---
 
@@ -119,7 +119,7 @@ Build hierarchical wiki pages with a **block editor**, **macros** (toc, child-pa
 
 Estimate expected effort, log work manually or from automatic status sessions, confirm pending time, and review personal work in **My Time**. Activity detail shows **Time & Estimate** (Total Spent, Estimated, Current activity / Sub-elements, Time to confirm). Configure the instance **Working Calendar** and workspace **Estimation Defaults**. See the **[Time Tracking guide](docs/time-tracking.md)** and [0.13.0 release notes](docs/releases/0.13.0.md).
 
-![Time tracking — Log Time, Worklogs, Time & Estimate, and My Time](docs/assets/nogira-time-tracking.gif)
+![Time tracking — Log Time, Worklogs, Time & Estimate, and My Time](docs/assets/nogy-time-tracking.gif)
 
 ---
 
@@ -127,7 +127,7 @@ Estimate expected effort, log work manually or from automatic status sessions, c
 
 Brainstorm, sketch architectures, map processes, and collaborate visually on an infinite canvas inside each workspace. Create sticky notes, text, shapes, connectors, and images; pan and zoom; connect shapes with arrows; edit together in real time with presence indicators; changes autosave to your instance. Star boards from the workspace list and open them from **Home → Favorites → Whiteboards**.
 
-![Workspace whiteboards — list, editor, and collaboration](docs/assets/nogira-whiteboards.gif)
+![Workspace whiteboards — list, editor, and collaboration](docs/assets/nogy-whiteboards.gif)
 
 ---
 
@@ -135,7 +135,7 @@ Brainstorm, sketch architectures, map processes, and collaborate visually on an 
 
 Soft-archive individual activities, wiki pages, and whiteboards inside a workspace without deleting the workspace itself. Open **Archive** from the workspace sidebar to browse archived elements by type, bulk restore items, or permanently delete them with typed confirmation. Archive from search, activity lists, boards, wiki, and whiteboard menus; archived content stays out of search and active boards. Users with **View Archive** permission can open archived items read-only; others see a restricted access message.
 
-![Workspace Archive — browse, restore, and manage archived elements](docs/assets/nogira-archive.gif)
+![Workspace Archive — browse, restore, and manage archived elements](docs/assets/nogy-archive.gif)
 
 ---
 
@@ -143,17 +143,17 @@ Soft-archive individual activities, wiki pages, and whiteboards inside a workspa
 
 Link work items to each other and to wiki pages and whiteboards with system-defined relationship types — without a separate issue-link admin layer. On activity detail, use **Links** to add **Blocks**, **Relates To**, or **Duplicates** between activities; **Specification**, **Design**, or **Reference** to wiki pages; and **Reference** to whiteboards. See direct and transitive **Impact** from **Blocks** dependencies, automatic **Used by activities** and **Referenced by** sidebars on wiki and whiteboards, and **Blocks** dependency lines on the workspace **Plan** timeline. Insert activity references from wiki and whiteboard editors with `/activity`; archive and purge flows warn when inbound links exist.
 
-![Activity Links — dependencies, knowledge, whiteboards, and plan lines](docs/assets/nogira-links.gif)
+![Activity Links — dependencies, knowledge, whiteboards, and plan lines](docs/assets/nogy-links.gif)
 
 ---
 
 ## MCP Server
 
-Connect local AI agents (Cursor, Claude Desktop, and other MCP clients) to your **self-hosted** NoGira instance over Streamable HTTP. Create a **Personal Access Token** in the UI, point the client at `http://localhost:3100/mcp`, and use tools to search activities and wiki, read and update work items — same permissions as your account, with data staying on your infrastructure.
+Connect local AI agents (Cursor, Claude Desktop, and other MCP clients) to your **self-hosted** Nogy instance over Streamable HTTP. Create a **Personal Access Token** in the UI, point the client at `http://localhost:3100/mcp`, and use tools to search activities and wiki, read and update work items — same permissions as your account, with data staying on your infrastructure.
 
 See [docs/mcp.md](docs/mcp.md) for URLs, auth, tool list, and Cursor setup.
 
-![MCP — Personal Access Tokens and AI client connection](docs/assets/nogira-mcp.gif)
+![MCP — Personal Access Tokens and AI client connection](docs/assets/nogy-mcp.gif)
 
 ---
 
@@ -163,7 +163,7 @@ Run **live event challenges** to onboard teams in an interactive way: presenters
 
 See **[docs/event-challenges.md](docs/event-challenges.md)** for a step-by-step **admin guide** (first-time presenters).
 
-![Challenges — admin sessions, join tokens, and live missions](docs/assets/nogira-challenge.gif)
+![Challenges — admin sessions, join tokens, and live missions](docs/assets/nogy-challenge.gif)
 
 ---
 
@@ -171,7 +171,7 @@ See **[docs/event-challenges.md](docs/event-challenges.md)** for a step-by-step 
 
 Publish a direct link, `/form/:code`, that creates a real Activity. The same page works for a signed-in visitor and, when the form is Public, for someone who is not signed in. Opening the link does not add them to the workspace.
 
-![Enabling Forms — list, wizard, public page, and submitted request](docs/assets/nogira-forms.gif)
+![Enabling Forms — list, wizard, public page, and submitted request](docs/assets/nogy-forms.gif)
 
 ---
 
@@ -179,7 +179,7 @@ Publish a direct link, `/form/:code`, that creates a real Activity. The same pag
 
 Organisation-shared **Products**, **Services**, **Components**, and product **Versions** live in one catalogue (`/home/products-services`). Browse list or relationship graph, attach entities to workspaces, manage editors and kind grants, seed a starter sample, and pick catalogue fields when creating activities — so delivery work stays tied to what you ship.
 
-![Products, Services, Components catalogue](docs/assets/nogira-catalogue.gif)
+![Products, Services, Components catalogue](docs/assets/nogy-catalogue.gif)
 
 ---
 
@@ -187,13 +187,13 @@ Organisation-shared **Products**, **Services**, **Components**, and product **Ve
 
 Desktop **My Work** is a personal five-column Kanban across your discoverable workspaces — Needs Attention, Ready to Start, Active Work, Waiting, and Recently Completed — with Customize, workflow-valid drag-and-drop, and the same board chrome as workspace Kanban and Active Scrum.
 
-![My Work Universal Kanban](docs/assets/nogira-catalogue.gif)
+![My Work Universal Kanban](docs/assets/nogy-catalogue.gif)
 
 ---
 
 ## Architecture Philosophy
 
-NoGira is a **distributed platform**, not a single monolithic service. Runtime roles split across bounded containers: API server (workflows and domain logic), web UI, and a background notification worker. Additional workers and app marketplace nodes are on the roadmap. All share a workspace-centric data model for activities, workflows, boards, and wiki. Community images ship as versioned containers on [Docker Hub](https://hub.docker.com/u/nogira); this installer pins one version across API, UI, and notification worker.
+Nogy is a **distributed platform**, not a single monolithic service. Runtime roles split across bounded containers: API server (workflows and domain logic), web UI, and a background notification worker. Additional workers and app marketplace nodes are on the roadmap. All share a workspace-centric data model for activities, workflows, boards, and wiki. Community images ship as versioned containers on [Docker Hub](https://hub.docker.com/u/nogylabs); this installer pins one version across API, UI, and notification worker.
 
 The compose file in this repository targets **single-node evaluation**: straightforward secrets, internal PostgreSQL, and automatic application schema migrations on core startup. Production-style topologies (Kubernetes, private cloud, HA, enterprise governance) are part of the product direction, see [docs/deployment.md](docs/deployment.md) and [docs/roadmap.md](docs/roadmap.md) for what is supported today versus planned.
 
@@ -205,21 +205,20 @@ Install the **free Community Edition** with Docker Compose.
 
 **Prerequisites:** [Docker](https://docs.docker.com/get-docker/) and Docker Compose v2.
 
-**Community Edition images** are published on [Docker Hub, nogira](https://hub.docker.com/u/nogira) (`nogira/nogira-core`, `nogira/nogira-ui`, `nogira/nogira-worker`, `nogira/nogira-mcp`). This installer pins a single version on those images (see `docker-compose.yml`).
+**Community Edition images** are published on [Docker Hub, nogylabs](https://hub.docker.com/u/nogylabs) (`nogylabs/nogy-core`, `nogylabs/nogy-ui`, `nogylabs/nogy-worker`, `nogylabs/nogy-mcp`). This installer pins a single version on those images (see `docker-compose.yml`).
 
 ```bash
-git clone https://github.com/nogira-io/nogira.git
-cd nogira
+git clone https://github.com/nogylabs/nogy.git
+cd nogy
 cp .env.example .env
 ```
 
 Edit `.env` and set:
 
-- `POSTGRES_PASSWORD`, database password (choose a strong value)
+- `POSTGRES_PASSWORD`, database password for user `nogy_u` / database `nogy_db` (core and worker share this login)
 - `JWT_SECRET`, long random string (session signing)
-- `NOGIRA_WORKER_DB_PASSWORD`, alphanumeric password for the worker database login
 
-Then start NoGira:
+Then start Nogy:
 
 ```bash
 docker compose up -d
@@ -235,14 +234,14 @@ See [docs/quick-start.md](docs/quick-start.md) for more detail.
 
 ## Editions (open core)
 
-NoGira follows an **open-core** model: a free self-hosted Community Edition and a commercial Enterprise offering.
+Nogy follows an **open-core** model: a free self-hosted Community Edition and a commercial Enterprise offering.
 
 | Edition | Price | What you get |
 |---------|-------|--------------|
 | **Community Edition** | **Free** (self-hosted) | Full core platform: workspaces, workflows, Kanban and Scrum boards, wiki, whiteboards, activity Links and traceability, notifications, search, export, and collaboration from the Community image set |
-| **Enterprise** | Commercial | LDAP, SAML/OIDC, advanced governance, enterprise licensing, high availability, marketplace capabilities, and commercial support — [contact NoGira](https://www.nogira.io) |
+| **Enterprise** | Commercial | LDAP, SAML/OIDC, advanced governance, enterprise licensing, high availability, marketplace capabilities, and commercial support — [contact Nogy](https://www.nogy.app) |
 
-This repository is the **Community Edition installer** only. Application source publication will evolve on a separate roadmap. Request early access or a hosted demo at **[www.nogira.io](https://www.nogira.io)**.
+This repository is the **Community Edition installer** only. Application source publication will evolve on a separate roadmap. Request early access or a hosted demo at **[www.nogy.app](https://www.nogy.app)**.
 
 ---
 
@@ -265,7 +264,7 @@ This repository is the **Community Edition installer** only. Application source 
 
 Application database migrations run **automatically** when the core container starts.
 
-To upgrade NoGira: edit the image tags in `docker-compose.yml` (all `nogira/*` services must use the **same version**), then:
+To upgrade Nogy: edit the image tags in `docker-compose.yml` (all `nogy/*` services must use the **same version**), then:
 
 ```bash
 docker compose pull

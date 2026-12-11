@@ -1,10 +1,10 @@
 # Workspace Wiki
 
-NoGira wiki pages live inside each workspace. Use them for runbooks, specs, onboarding, and knowledge that sits next to boards and activities.
+Nogy wiki pages live inside each workspace. Use them for runbooks, specs, onboarding, and knowledge that sits next to boards and activities.
 
 This guide covers **creating and editing pages**, the **block editor**, **formatting**, **slash commands**, and the **Page Context Sidebar**. For macro syntax and configuration, see **[Wiki macros](wiki-macros.md)**.
 
-> Shipped in **NoGira 0.2.0** (NGF-067); layout polish in **0.2.1** (NG-721-P9). Requires a workspace with **View Wiki** permission; editing needs **Edit Wiki**; reparenting and tree drag-and-drop need **Manage Wiki**.
+> Shipped in **Nogy 0.2.0** (NGF-067); layout polish in **0.2.1** (NG-721-P9). Requires a workspace with **View Wiki** permission; editing needs **Edit Wiki**; reparenting and tree drag-and-drop need **Manage Wiki**.
 
 ## Open the wiki
 
@@ -289,7 +289,7 @@ If you lack permission, edit actions and some sidebar controls are hidden.
 
 ## Overview (animated)
 
-![Wiki block editor, slash menu, macros, and Page Context Sidebar](assets/nogira-wiki-macros.gif)
+![Wiki block editor, slash menu, macros, and Page Context Sidebar](assets/nogy-wiki-macros.gif)
 
 *Editor tab with slash insert, macro blocks, Configure panel, and the Page Context Sidebar.*
 

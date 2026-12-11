@@ -8,11 +8,14 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 
 | Version | Release notes |
 |---------|----------------|
+| [1.5.0](docs/releases/1.5.0.md) | Minor rebrand cutover: **NOGY_*** env dual-read (**NG-793**), handbook `nogy_*` Ansible/Jenkins library, `nogy-testing` harness scrub (**NGDEV-525**). No GIF. Sample compose stays on latest. |
+| [1.1.5](docs/releases/1.1.5.md) | Stacked candidate: VERSION counters (**NG-790**) + inline branding (**NG-792** S1) + UI/MCP public-candidate docs (**NG-792** P2/P4). No GIF. Sample compose stays on latest. |
+| [1.1.4](docs/releases/1.1.4.md) | Unified @user / #activity mentions (**NGF-018** / **NG-788**): commit-only notify, REFERENCE edges, QA evidence. No GIF. Sample compose stays on latest. |
 | [1.1.3](docs/releases/1.1.3.md) | Hosted shared-RDS Prisma pool budget (**NG-789** / **NGB-120**): weighted per-env `connection_limit` (uat=8/demo=6/dev=4/edu=2) to stop `rds_reserved` exhaustion. No GIF. Sample compose stays on latest. |
 | [1.1.2](docs/releases/1.1.2.md) | First catalogue-governed Jenkins QA candidate (**NG-787-P5**): coordinated full-rebuild `qa-promote`, parameterized local QA digests, MCP product-version tools. No GIF. Sample compose stays on latest. |
 | [1.1.1](docs/releases/1.1.1.md) | MCP session lifecycle fix: idle session expiry (30 min), 500-session cap with 503 + Retry-After, shared tool registry + catalog cache, 256 MB Node heap cap, graceful SIGTERM/SIGINT shutdown (**NG-786**). No GIF. Sample compose stays on latest. |
 | [1.1.0](docs/releases/1.1.0.md) | Optional Google tag (GA4) per frontend deployment + www landing; empty measurement ID = no-op; hosted per-env inject; collect/Realtime stub fix. Dual DEMO+EDU. No GIF. Sample compose stays on latest. |
-| [1.0.0](docs/releases/1.0.0.md) | First 1.x — Hub retag of **0.13.12** digests; dual DEMO+EDU promote (`edu.nogira.io`, `db_nogira_edu`, dual-target `cicd-release`) (**NG-783-P4**). No GIF. Sample compose stays on latest. |
+| [1.0.0](docs/releases/1.0.0.md) | First 1.x — Hub retag of **0.13.12** digests; dual DEMO+EDU promote (`edu.nogy.cloud`, `db_nogy_edu`, dual-target `cicd-release`) (**NG-783-P4**). No GIF. Sample compose stays on latest. |
 | [0.13.12](docs/releases/0.13.12.md) | Wiki Move / Change parent parity (**NGF-067** / **NG-781** / **NG-781-P1**); MCP `moveWikiPage` + activity attach/list/delete/replace (**NGF-079** / **NG-782**); worker Prisma `WorkspaceType` OPS/BIZ_DEV/MARKETING sync (**NG-775**). No GIF. Sample compose stays on latest. |
 | [0.13.11](docs/releases/0.13.11.md) | MCP custom select fields return option labels with option ids; discovery includes screen and published form fields (**NGF-079** / **NG-780** / **NGDEV-600**). No GIF. Sample compose stays on latest. |
 | [0.13.10](docs/releases/0.13.10.md) | Settings hubs + type-scheme remap wizard polish + Schemes/hubs e2e (**NGF-046** / **NGDEV-570** P24–P27). No GIF. Sample compose stays on latest. |
@@ -42,7 +45,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 | [0.11.0](docs/releases/0.11.0.md) | Products, Services, Components & Versions (NGF-045 / NG-759) plus Create sprint selector (NG-760) and mobile create/move/filter extras (NG-726-P15–P17). GIF placeholder. Sample compose stays on latest. |
 | [0.10.2](docs/releases/0.10.2.md) | Wiki Export PDF progress modal (spinner → Download) on desktop + mobile (NG-758 / NGF-079 / NGF-082). No GIF. Sample compose stays on latest. |
 | [0.10.1](docs/releases/0.10.1.md) | My Work Kanban card width parity with board Kanban (fixed 280px columns + gap 16) (NG-757-P12 / NGF-098). No GIF. Sample compose stays on latest. |
-| [0.10.0](docs/releases/0.10.0.md) | My Work Universal Kanban (NGF-098 / NG-757 P0–P9): five-column desktop Kanban, Customize, Jira-like drag chrome, Scrum SegmentedTabs + Complete Sprint, Metrics unit tabs, saturated board accents, Activities Review activity key. GIF placeholder `nogira-my-work-universal-kanban.gif`. Sample compose stays on latest. |
+| [0.10.0](docs/releases/0.10.0.md) | My Work Universal Kanban (NGF-098 / NG-757 P0–P9): five-column desktop Kanban, Customize, Jira-like drag chrome, Scrum SegmentedTabs + Complete Sprint, Metrics unit tabs, saturated board accents, Activities Review activity key. GIF placeholder `nogy-my-work-universal-kanban.gif`. Sample compose stays on latest. |
 | [0.9.0](docs/releases/0.9.0.md) | System appearance ModeCards + Custom primary, contrast-safe titles, Account configure-layout (Follow enterprise/Custom), notice modals, theme-aware brand logos, email CID branding; QA look-and-feel e2e (NG-756 P0–P4 + PX–PX11 / NGF-093/094). Desktop Light↔Standard GIF. Sample compose stays on latest. |
 | [0.8.12](docs/releases/0.8.12.md) | Home Search: saved-filter columns restore; export uses displayed columns; Created/Resolved; drop Last activity (NG-755 / NGB-101 / NGF-008 / NGF-013). Sample compose stays on latest. No GIF. |
 | [0.8.11](docs/releases/0.8.11.md) | Forms Disabled tab re-enable via green/gray toggle; Enable reuses publish API (NG-753 / NGB-100 / NGF-083). Sample compose stays on latest. No GIF. |
@@ -55,12 +58,12 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 | [0.8.4](docs/releases/0.8.4.md) | Mobile own-work pin is default-on-entry only; Apply filters preserved on Search/Activities (NGB-092; NG-734-P26). No GIF. Installer compose not bumped this slice. |
 | [0.8.3](docs/releases/0.8.3.md) | Mobile own-work pin + wizard-off first-login Search (NGB-088–091; NG-734-P22–P25), outbound jobs SegmentedTabs (NG-734-P19), hosted cleanup + CLC enrollment tooling (P21 / P18–P20 enroll). No GIF. |
 | [0.8.2](docs/releases/0.8.2.md) | Settings list chrome + SegmentedTabs, wiki lazy nav/DnD, purge wiki/whiteboard, home counters, CLC load scripts (NGB-072–087; NG-735–738, NG-734-P15/P17). No GIF. |
-| [0.8.1](docs/releases/0.8.1.md) | Login right-panel colors aligned with the NoGira onboarding black, white, and green theme. No GIF required. |
+| [0.8.1](docs/releases/0.8.1.md) | Login right-panel colors aligned with the Nogy onboarding black, white, and green theme. No GIF required. |
 | [0.8.0](docs/releases/0.8.0.md) | First-install token + resumable wizard, Core/DB Error 503 states, atomic activity keys, shared authentication UI, and three release GIFs (NGF-011/012/084, NG-734, NGB-066–070). |
 | [0.7.3](docs/releases/0.7.3.md) | NGB-065 Move activity to another workspace (mobile + desktop), mobile list total and workspace filter navigate. No screenshot. |
 | [0.7.2](docs/releases/0.7.2.md) | NGB-065 Configure Columns shows the stored field value on home search and workspace Activities. No screenshot. |
 | [0.7.1](docs/releases/0.7.1.md) | NGB-065 single-select values on the ticket, field-scheme save keeps missing system fields, and Configure Columns lists every field on home search and the workspace field scheme on Activities. No screenshot. |
-| [0.7.0](docs/releases/0.7.0.md) | `nogira-worker` replaces the notification worker. Email and notification modes, worker health, and QA password fix (NGF-086, NG-733 P1–P8, NGB-064). GIF reserved. |
+| [0.7.0](docs/releases/0.7.0.md) | `nogy-worker` replaces the notification worker. Email and notification modes, worker health, and QA password fix (NGF-086, NG-733 P1–P8, NGB-064). GIF reserved. |
 | [0.6.1](docs/releases/0.6.1.md) | Activity create checks the workspace permission matrix. A Guest and a non-member receive 403 (NGB-061, NG-730, NGF-027). No screenshot. |
 | [0.6.0](docs/releases/0.6.0.md) | NGF-084 Application version on the expanded menu, public form, sign-in pages, email footer, and `/api/health` (NG-730). |
 | [0.5.2](docs/releases/0.5.2.md) | NGB-062 Notification jobs page 50 rows, checkbox delete, clear sent and failed, and clear unsent pending events (NG-729). No screenshot. |
@@ -86,7 +89,7 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 | [0.1.16](docs/releases/0.1.16.md) | NG-713.4 Manage Users full name column and Edit User full name editing |
 | [0.1.15](docs/releases/0.1.15.md) | NGF-051 user lifecycle (self-delete, archive/anonymize, Manage Users source column, wizard gate, email reuse fix) |
 | [0.1.14](docs/releases/0.1.14.md) | NGF-048 Event Challenge Engine (presenter/attendee flows, PlatformEvent scoring) |
-| [0.1.13](docs/releases/0.1.13.md) | NGF-026 MCP (`nogira-mcp`, PAT/Cursor docs) |
+| [0.1.13](docs/releases/0.1.13.md) | NGF-026 MCP (`nogy-mcp`, PAT/Cursor docs) |
 | [0.1.12](docs/releases/0.1.12.md) | NGF-046 complete: plan polish, wiki Mermaid, rich activity description, portfolio ↔ development rollup |
 | [0.1.11](docs/releases/0.1.11.md) | NGF-046 polish: global FTS search, My Work deeplinks, Scrum parity, onboarding wizard + catalog v5 |
 | [0.1.10](docs/releases/0.1.10.md) | Hosted/self-hosted catalogue seeds on core startup; workspace create fails loud on template clone errors |
@@ -105,4 +108,4 @@ Release notes are split by version under [`docs/releases/`](docs/releases/). Thi
 | [0.0.1](docs/releases/0.0.1.md) | Notification system foundation |
 | [0.0.0](docs/releases/0.0.0.md) | Core API and product UI foundation |
 
-**Upgrade:** see [docs/deployment.md](docs/deployment.md). Application schema migrations run automatically on core startup; edit image tags in `docker-compose.yml` together (same semver on core, UI, nogira-worker, and nogira-mcp).
+**Upgrade:** see [docs/deployment.md](docs/deployment.md). Application schema migrations run automatically on core startup; edit image tags in `docker-compose.yml` together (same semver on core, UI, nogy-worker, and nogy-mcp).

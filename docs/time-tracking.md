@@ -1,4 +1,4 @@
-# NoGira Time Tracking & Effort Estimation
+# Nogy Time Tracking & Effort Estimation
 
 Estimate how much work an activity should take, capture time as people progress work, log time by hand when needed, confirm automatic suggestions, and review your own work across workspaces in **My Time**.
 
@@ -10,13 +10,13 @@ Time tracking and effort estimation are related but separate:
 | **Confirmed time** | Worklogs that count in **Total Spent** (manual logs and confirmed automatic suggestions). |
 | **Pending / Time to confirm** | Automatic session time waiting for review — not yet part of Total Spent. |
 
-NoGira does **not** require a continuous start/stop stopwatch. Automatic tracking follows **activity status**: when work moves into **In Progress**, a session starts; when it leaves that status, the session ends and suggested hours are calculated from the instance **Working Calendar**.
+Nogy does **not** require a continuous start/stop stopwatch. Automatic tracking follows **activity status**: when work moves into **In Progress**, a session starts; when it leaves that status, the session ends and suggested hours are calculated from the instance **Working Calendar**.
 
 Shipped in installer **[0.13.0](releases/0.13.0.md)**.
 
 ## Screenshots
 
-![Time tracking — Log Time, Worklogs, Time & Estimate, and My Time](assets/nogira-time-tracking.gif)
+![Time tracking — Log Time, Worklogs, Time & Estimate, and My Time](assets/nogy-time-tracking.gif)
 
 *Activity Time & Estimate, Log Time / Worklogs, confirmation of pending automatic time, and the My Time account overview.*
 
@@ -27,10 +27,10 @@ Shipped in installer **[0.13.0](releases/0.13.0.md)**.
 ### Lifecycle (simple example)
 
 1. You open a Story and move it to **In Progress**.
-2. NoGira records when that session started (UTC timestamps).
+2. Nogy records when that session started (UTC timestamps).
 3. You do the work — you can close the browser; the session stays open while the activity remains In Progress.
 4. You move the Story to **Done** (or any non–In Progress status). The automatic session stops.
-5. NoGira calculates suggested time by intersecting the session with **working days and hours** (and holidays) from **Settings → Working Calendar**.
+5. Nogy calculates suggested time by intersecting the session with **working days and hours** (and holidays) from **Settings → Working Calendar**.
 6. You review **Date** and **Spent** suggestions, adjust if needed, then **Confirm** — or choose **No time needed**.
 7. Confirmed minutes become worklogs and increase **Total Spent**. Pending time disappears until a new unreviewed session segment exists.
 
@@ -56,7 +56,7 @@ After **Confirm**, each day with minutes &gt; 0 becomes a worklog. Totals and hi
 
 ### Manual time
 
-Use **Log Time** anytime (subject to tracking mode and permissions). Manual entries coexist with automatic suggestions — NoGira does **not** subtract manual logs from pending automatic suggestions. You may create **multiple worklogs on the same date**.
+Use **Log Time** anytime (subject to tracking mode and permissions). Manual entries coexist with automatic suggestions — Nogy does **not** subtract manual logs from pending automatic suggestions. You may create **multiple worklogs on the same date**.
 
 ---
 
@@ -73,7 +73,7 @@ Use **Log Time** anytime (subject to tracking mode and permissions). Manual entr
 9. Scroll to **Worklogs** (below Comments) to see confirmed entries.
 10. Open your profile menu → **My Time** to see personal time across workspaces.
 
-**Worked example:** Maria moves `NGDEV-42` to In Progress on Tuesday 09:00 and to Done on Tuesday 13:00. With an 08:00–16:00 working day, NoGira suggests about **4h**. She confirms. Total Spent shows `4h`; Worklogs lists one entry for that date.
+**Worked example:** Maria moves `NGDEV-42` to In Progress on Tuesday 09:00 and to Done on Tuesday 13:00. With an 08:00–16:00 working day, Nogy suggests about **4h**. She confirms. Total Spent shows `4h`; Worklogs lists one entry for that date.
 
 ---
 
@@ -346,7 +346,7 @@ Exact workspace role names used by the API include `WORKSPACE_OWNER`, `WORKSPACE
 
 ## Frequently Asked Questions
 
-**Does NoGira automatically track my time?**  
+**Does Nogy automatically track my time?**  
 Only when the activity’s tracking mode is **Automatic** and the status is **In Progress**.
 
 **Do I need to start a timer?**  
@@ -475,4 +475,4 @@ Pending = Time to confirm. Confirmed = Worklogs → Total Spent.
 
 ---
 
-*Installer documentation for the public NoGira evaluation images. Behaviour described here matches the shipped **0.13.0** product surfaces.*
+*Installer documentation for the public Nogy evaluation images. Behaviour described here matches the shipped **0.13.0** product surfaces.*
