@@ -126,7 +126,7 @@ The AI only sees what your token’s user is allowed to see.
 
 ## Screenshots
 
-![Personal Access Tokens and MCP in Cursor](../assets/nogy-mcp.gif)
+![Personal Access Tokens and MCP in Cursor](assets/nogy-mcp.gif)
 
 *Create a PAT under **Manage Account → Personal Access Tokens**, then point Cursor at `http://localhost:3100/mcp` or `https://demo.nogy.cloud/mcp`.*
 
